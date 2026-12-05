@@ -1,0 +1,123 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{estilo_eda}[2026/11/05 Estilo para Coleccion de 100 Ejercicios de Pseudocodigo EDA]
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage[a4paper,margin=2.2cm,top=2.5cm,headheight=16pt,headsep=16pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{tcolorbox}
+\tcbuselibrary{breakable,skins,listings}
+\usepackage{hyperref}
+
+\definecolor{edaBlue}{RGB}{20,65,130}
+\definecolor{edaBg}{RGB}{247,249,252}
+\definecolor{edaFrame}{RGB}{190,205,225}
+\definecolor{edaComment}{RGB}{35,120,60}
+\definecolor{edaKeyword}{RGB}{15,55,140}
+\definecolor{edaWarnBg}{RGB}{255,248,238}
+\definecolor{edaWarnFrame}{RGB}{220,150,50}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=edaBlue,
+    urlcolor=edaBlue
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+
+\lstdefinelanguage{EDAPseudocodigo}{
+    morekeywords={
+        constantes,constante,tipos,tipo,variables,variable,
+        registro,freg,vector,de,fichero,texto,
+        booleano,caracter,natural,entero,real,cadena,
+        verdad,falso,nil,NIL,
+        procedimiento,funcion,devuelve,principio,fin,
+        ent,sal,
+        si,entonces,sino,sino_si,fsi,
+        seleccion,otrosCasos,fseleccion,
+        para,hasta,descendiendo,hacer,fpara,
+        mientrasQue,mientras,fmq,repetir,que,
+        modulo,generico,importa,exporta,implementacion,parametros,parametro,con,concreta,
+        and,or,not,andthen,and_then,orelse,or_else,div,mod,
+        nuevoDato,disponer,long,escribir,escribirLinea,leer,leerLinea
+    },
+    sensitive=true,
+    morecomment=[s]{\{}{\}},
+    morestring=[b]",
+    morestring=[b]'
+}
+
+\lstset{
+    language=EDAPseudocodigo,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\bfseries\color{edaKeyword},
+    commentstyle=\itshape\color{edaComment},
+    stringstyle=\color{purple!70!black},
+    showstringspaces=false,
+    breaklines=true,
+    breakatwhitespace=true,
+    tabsize=4,
+    columns=fullflexible,
+    keepspaces=true,
+    frame=single,
+    backgroundcolor=\color{edaBg},
+    rulecolor=\color{edaFrame},
+    framesep=6pt,
+    xleftmargin=4pt,
+    xrightmargin=4pt,
+    aboveskip=0.6em,
+    belowskip=0.6em,
+    literate=
+        {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'\i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+        {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+        {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {ü}{{\"u}}1 {Ü}{{\"U}}1
+        {¿}{{?`}}1 {¡}{{!`}}1
+        {↑}{{$\uparrow$}}1
+        {≠}{{$\neq$}}1
+        {≤}{{$\le$}}1
+        {≥}{{$\ge$}}1
+        {→}{{$\rightarrow$}}1
+        {←}{{$\leftarrow$}}1
+        {…}{{$\ldots$}}1
+        {“}{{``}}1 {”}{{''}}1
+}
+
+\newtcolorbox{cajaEjercicio}[2]{
+    breakable,
+    enhanced,
+    colback=white,
+    colframe=edaBlue,
+    coltitle=white,
+    fonttitle=\bfseries\small,
+    title={#1 \hfill \mbox{\footnotesize\normalfont\textit{#2}}},
+    boxrule=0.9pt,
+    arc=2mm,
+    top=6pt,
+    bottom=6pt,
+    left=8pt,
+    right=8pt,
+    before skip=1.1em,
+    after skip=1.1em
+}
+
+\newtcolorbox{cajaEstrategia}{
+    breakable,
+    enhanced,
+    colback=edaWarnBg,
+    colframe=edaWarnFrame,
+    boxrule=0.7pt,
+    arc=1.5mm,
+    top=4pt,
+    bottom=4pt,
+    left=7pt,
+    right=7pt,
+    before skip=0.4em,
+    after skip=0.4em
+}

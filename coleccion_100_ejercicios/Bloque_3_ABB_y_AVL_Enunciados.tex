@@ -1,0 +1,668 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{estilo_eda}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\textbf{EDA --- 100 Ejercicios (Enunciados)}}
+\rhead{\small\textbf{Bloque 3: ABB, ABB Aumentados y AVL (Ej. 41--60)}}
+\cfoot{Página \thepage}
+
+\begin{document}
+
+\begin{center}
+    {\LARGE \textbf{Estructuras de Datos y Algoritmos (EDA)}}\\[0.4em]
+    {\Large \textbf{Colección de 100 Ejercicios Inéditos de Pseudocódigo}}\\[0.6em]
+    {\large \textbf{BLOQUE 3: Árboles Binarios de Búsqueda (ABB), ABB Aumentados y AVL}}\\[0.2em]
+    {\normalsize \textit{Cuaderno de Enunciados (Ejercicios 41 al 60)}}
+\end{center}
+
+\vspace{0.5em}
+\hrule
+\vspace{0.8em}
+
+\subsection*{Índice y Estructura del Bloque 3}
+Este bloque aborda el diseño e implementación de algoritmos eficientes sobre \textbf{Árboles Binarios de Búsqueda (ABB)}, \textbf{ABB con campos aumentados} y \textbf{Árboles equilibrados en altura (AVL)}. En todos los ejercicios es fundamental explotar la propiedad de orden estricto del ABB para podar subárboles innecesarios y mantener los invariantes estructurales y los campos aumentados en tiempo óptimo.
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Nivel 1 --- Calentamiento y Propiedad de Orden en ABB (Ejercicios 41--45):}
+    \begin{itemize}
+        \item \textbf{Ej. 41:} \texttt{sucesorYPredecesorEstricto} --- Búsqueda simultánea en un camino $O(h)$.
+        \item \textbf{Ej. 42:} \texttt{contarEnRangoConPoda} --- Recorrido acotado con poda de ramas fuera de $[a, b]$.
+        \item \textbf{Ej. 43:} \texttt{ancestroComunABB} --- Ancestro común más bajo iterativo con verificación de existencia.
+        \item \textbf{Ej. 44:} \texttt{verificarPropiedadABBLineal} --- Comprobación estricta de ABB en $O(N)$ (cotas e in-orden).
+        \item \textbf{Ej. 45:} \texttt{recortarFueraDeRangoABB} --- Poda y liberación de nodos fuera de $[a, b]$ preservando el ABB.
+    \end{itemize}
+    \item \textbf{Nivel 2 --- Intermedio: Rotaciones, Reconstrucción y Listas Ordenadas (Ejercicios 46--50):}
+    \begin{itemize}
+        \item \textbf{Ej. 46:} \texttt{insertarEnRaizPorRotaciones} --- Inserción en hoja y ascenso a la raíz con rotaciones simples.
+        \item \textbf{Ej. 47:} \texttt{abbAListaDobleInPlace} --- Conversión in-place a lista doblemente enlazada sin reservar memoria.
+        \item \textbf{Ej. 48:} \texttt{listaEnlazadaAABBEquilibrado} --- Construcción bottom-up en $O(N)$ desde lista simple.
+        \item \textbf{Ej. 49:} \texttt{interseccionDosABBsEnLista} --- Intersección ordenada de dos ABBs en tiempo lineal $O(N_1 + N_2)$.
+        \item \textbf{Ej. 50:} \texttt{repararDosNodosIntercambiadosABB} --- Detección y corrección de dos claves permutadas en $O(N)$.
+    \end{itemize}
+    \item \textbf{Nivel 3 --- Nivel Examen Estándar: ABB Aumentados y AVL (Ejercicios 51--55):}
+    \begin{itemize}
+        \item \textbf{Ej. 51:} \texttt{kEsimoYRankingABBAumentado} --- Selección por rango e inserción manteniendo \texttt{tamIzq} en $O(h)$.
+        \item \textbf{Ej. 52:} \texttt{rotacionDobleYActualizacionFE\_AVL} --- Rotaciones dobles ID/DI y ajuste exacto de \texttt{fe} en $O(1)$.
+        \item \textbf{Ej. 53:} \texttt{partirABBPorClave} --- División in-place de un ABB en dos árboles por clave pivote en $O(h)$.
+        \item \textbf{Ej. 54:} \texttt{eliminarRangoEnABBAumentadoSuma} --- Borrado de intervalo con poda $O(1)$ de subárboles íntegros.
+        \item \textbf{Ej. 55:} \texttt{verificarYCorregirAlturasAVL} --- Auditoría de propiedad ABB/AVL y reparación de alturas y \texttt{fe}.
+    \end{itemize}
+    \item \textbf{Nivel 4 --- Nivel Examen Difícil / Boss: ABBs Especializados (Ejercicios 56--60):}
+    \begin{itemize}
+        \item \textbf{Ej. 56:} \texttt{eliminarEnABBDeIntervalos} --- Supresión de un entero en un ABB de intervalos disjuntos.
+        \item \textbf{Ej. 57:} \texttt{unirDosABBsConCosteLineal} --- Fusión in-place de dos ABBs en un único ABB equilibrado en $O(N_1+N_2)$.
+        \item \textbf{Ej. 58:} \texttt{abbConContadoresYBorradoMasivo} --- Eliminación de los $k$ menores elementos en un ABB multiconjunto.
+        \item \textbf{Ej. 59:} \texttt{rebalancearNodoDesequilibradoConAlturas} --- Borrado en un AVL con propagación de reequilibrado.
+        \item \textbf{Ej. 60:} \texttt{consultarDominancia2D\_ABBAumentado} --- Consulta ortogonal 2D con poda por coordenada $X$ y \texttt{maxYSubarbol}.
+    \end{itemize}
+\end{itemize}
+
+\vspace{0.5em}
+\hrule
+\newpage
+
+% =========================================================================
+% NIVEL 1 (Ejercicios 41 - 45)
+% =========================================================================
+\section*{Nivel 1 --- Calentamiento y Propiedad de Orden en ABB (Ejercicios 41--45)}
+
+\begin{cajaEjercicio}{Ejercicio 41: sucesorYPredecesorEstricto}{Nivel 1 --- Propiedad de Orden en ABB}
+\textbf{Descripción del problema:}
+Dado un Árbol Binario de Búsqueda (\texttt{abb}) de números enteros sin claves repetidas y un valor entero \texttt{x} (que puede estar presente o no en el árbol), se desea encontrar simultáneamente su \textbf{predecesor estricto} (el mayor elemento del árbol que es estrictamente menor que \texttt{x}) y su \textbf{sucesor estricto} (el menor elemento del árbol que es estrictamente mayor que \texttt{x}). Si el predecesor estricto no existe, el booleano \texttt{hayPred} devolverá \texttt{falso}; análogamente, si el sucesor estricto no existe, \texttt{haySuc} devolverá \texttt{falso}.
+
+\begin{lstlisting}
+tipos
+    abb = ↑nodoABB
+    nodoABB = registro
+        dato: entero
+        izq, der: abb
+    freg
+
+procedimiento sucesorYPredecesorEstricto(ent a: abb, ent x: entero,
+                                         sal hayPred: booleano, sal pred: entero,
+                                         sal haySuc: booleano, sal suc: entero)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Sea el ABB con elementos $\{10, 20, 30, 40, 50\}$ cuya raíz es $30$, hijo izquierdo $15$ (con hijos $10$ y $20$) e hijo derecho $40$ (con hijo derecho $50$).
+\begin{itemize}
+    \item Para \texttt{x = 20}: \texttt{hayPred = verdad, pred = 15}, \texttt{haySuc = verdad, suc = 30}.
+    \item Para \texttt{x = 25} (no está en el árbol): \texttt{hayPred = verdad, pred = 20}, \texttt{haySuc = verdad, suc = 30}.
+    \item Para \texttt{x = 10}: \texttt{hayPred = falso}, \texttt{haySuc = verdad, suc = 15}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(h)$ en el caso peor, siendo $h$ la altura del árbol, y coste espacial adicional $O(1)$ (implementación iterativa descendiendo por un único camino o a lo sumo dos ramas desde el nodo \texttt{x}). Queda terminantemente prohibido realizar un recorrido in-orden completo del árbol.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 42: contarEnRangoConPoda}{Nivel 1 --- Propiedad de Orden en ABB}
+\textbf{Descripción del problema:}
+Dado un ABB de enteros sin elementos repetidos y dos enteros \texttt{a} y \texttt{b} tales que $a \le b$, implementar un procedimiento que calcule el número total de nodos cuyas claves pertenecen al intervalo cerrado $[a, b]$ y la suma aritmética de dichas claves.
+
+\begin{lstlisting}
+tipos
+    abb = ↑nodoABB
+    nodoABB = registro
+        dato: entero
+        izq, der: abb
+    freg
+
+procedimiento contarEnRangoConPoda(ent t: abb, ent a, b: entero,
+                                   sal cuenta: natural, sal suma: entero)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+En un ABB con claves $\{5, 12, 18, 25, 30, 42\}$ e intervalo $[a, b] = [10, 28]$:
+\begin{itemize}
+    \item Los nodos dentro del rango son $12, 18, 25$.
+    \item Salida: \texttt{cuenta = 3}, \texttt{suma = 55}. Además, si $5$ es hijo izquierdo de $12$, el subárbol izquierdo de $5$ jamás debe visitarse; y si $42$ es hijo derecho de $30$, el subárbol derecho de $30$ tampoco debe visitarse.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Es obligatorio aplicar \textbf{poda dirigida por el orden del ABB}: si el dato del nodo actual es menor que $a$, no se debe explorar su subárbol izquierdo; si es mayor que $b$, no se debe explorar su subárbol derecho. El coste temporal debe ser $O(h + k)$, donde $h$ es la altura del árbol y $k$ el número de nodos en $[a, b]$.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 43: ancestroComunABB}{Nivel 1 --- Propiedad de Orden en ABB}
+\textbf{Descripción del problema:}
+Dados un ABB \texttt{t} de enteros sin repetidos y dos valores enteros \texttt{x} e \texttt{y} (sin garantía de que $x \le y$ ni de que pertenezcan al árbol), se pide comprobar si \textbf{ambos} valores existen realmente en el ABB y, en caso afirmativo, devolver un puntero al nodo que constituye su \textbf{ancestro común más bajo} (el nodo más profundo del árbol que es ancestro tanto del nodo con clave \texttt{x} como del nodo con clave \texttt{y}). Si alguno de los dos valores no existe en \texttt{t}, se devolverá \texttt{existeAmbos = falso} y \texttt{lca = nil}.
+
+\begin{lstlisting}
+tipos
+    abb = ↑nodoABB
+    nodoABB = registro
+        dato: entero
+        izq, der: abb
+    freg
+
+procedimiento ancestroComunABB(ent t: abb, ent x, y: entero,
+                               sal existeAmbos: booleano, sal lca: abb)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+En un ABB con raíz $20$, subárbol izquierdo con raíz $10$ (hijos $5$ y $15$) y subárbol derecho con raíz $30$:
+\begin{itemize}
+    \item Si \texttt{x = 5, y = 15}: ambos existen y su ancestro común más bajo es el puntero al nodo $10$.
+    \item Si \texttt{x = 5, y = 10}: ambos existen y su ancestro común más bajo es el propio nodo $10$.
+    \item Si \texttt{x = 5, y = 18}: aunque el camino se bifurcaría en $10$, como $18$ no está en el árbol, devuelve \texttt{existeAmbos = falso} y \texttt{lca = nil}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Tiempo $O(h)$ en el caso peor y espacio auxiliar $O(1)$ (estrictamente iterativo, sin recursión ni estructuras auxiliares).
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 44: verificarPropiedadABBLineal}{Nivel 1 --- Propiedad de Orden en ABB}
+\textbf{Descripción del problema:}
+Dado un árbol binario general \texttt{t} de números enteros, determinar si cumple estrictamente la propiedad estructural de ser un Árbol Binario de Búsqueda sin duplicados (para todo nodo del árbol, todas las claves de su subárbol izquierdo son estrictamente menores que la clave del nodo, y todas las claves de su subárbol derecho son estrictamente mayores).
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+funcion verificarPropiedadABBLineal(ent t: arbin) devuelve booleano
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Un árbol con raíz $20$, hijo izquierdo $10$ (el cual tiene hijo derecho $25$) e hijo derecho $30$ \textbf{no} es un ABB, porque aunque $10 < 20 < 30$ y $25 > 10$, el nodo $25$ está en el subárbol izquierdo de $20$ y viola $25 < 20$. La función debe devolver \texttt{falso}.
+
+\textbf{Requisitos de eficiencia:}
+El coste temporal debe ser estrictamente lineal $O(N)$ en el caso peor, visitando cada nodo una única vez (queda prohibido llamar a funciones \texttt{maximo}/\texttt{minimo} en cada nodo que eleven el coste a $O(N^2)$). En el solucionario se valorará conocer tanto la técnica de propagación de cotas como la de seguimiento del nodo anterior en in-orden.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 45: recortarFueraDeRangoABB}{Nivel 1 --- Propiedad de Orden en ABB}
+\textbf{Descripción del problema:}
+Dado un ABB \texttt{t} de enteros y un intervalo cerrado $[a, b]$ con $a \le b$, modificar el árbol \texttt{t} in-place eliminando (y liberando con \texttt{disponer}) todos aquellos nodos cuya clave sea estrictamente menor que $a$ o estrictamente mayor que $b$, de tal forma que los nodos restantes sigan formando un ABB válido y no se produzcan fugas de memoria.
+
+\begin{lstlisting}
+tipos
+    abb = ↑nodoABB
+    nodoABB = registro
+        dato: entero
+        izq, der: abb
+    freg
+
+procedimiento recortarFueraDeRangoABB(e/s t: abb, ent a, b: entero)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Sea un ABB con raíz $20$, hijo izquierdo $10$ (con hijo izquierdo $4$ e hijo derecho $15$) e hijo derecho $30$ (con hijo izquierdo $25$ e hijo derecho $40$). Si se recorta al rango $[12, 28]$:
+\begin{itemize}
+    \item El nodo $10$ y todo su subárbol izquierdo ($4$) son menores que $12$, por lo que se liberan enteros y el nodo $15$ pasa a ser el nuevo hijo izquierdo de $20$.
+    \item El nodo $30$ y todo su subárbol derecho ($40$) son mayores que $28$, por lo que se liberan y el nodo $25$ pasa a ser el nuevo hijo derecho de $20$.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(N)$ en el peor caso (y $O(h + \text{nodos eliminados})$ aprovechando que si un nodo es $< a$, todo su subárbol izquierdo también es $< a$ y puede liberarse directamente sin comparar con $a$ ni $b$). Prohibido usar el procedimiento genérico de borrado nodo a nodo ni reservar memoria con \texttt{nuevoDato}.
+\end{cajaEjercicio}
+
+\newpage
+% =========================================================================
+% NIVEL 2 (Ejercicios 46 - 50)
+% =========================================================================
+\section*{Nivel 2 --- Intermedio: Rotaciones, Reconstrucción y Listas Ordenadas (Ejercicios 46--50)}
+
+\begin{cajaEjercicio}{Ejercicio 46: insertarEnRaizPorRotaciones}{Nivel 2 --- Rotaciones en ABB}
+\textbf{Descripción del problema:}
+Diseñar un procedimiento recursivo que inserte un entero \texttt{x} en un ABB \texttt{t} de manera que, tras finalizar la operación, el nodo con clave \texttt{x} ocupe la \textbf{raíz} del árbol \texttt{t} manteniendo la propiedad de ABB. Si el valor \texttt{x} no existía en \texttt{t}, se creará en su posición de hoja correspondiente y se ascenderá hasta la raíz mediante rotaciones simples a derecha (\texttt{rotarDer}) y a izquierda (\texttt{rotarIzq}) al regresar de la recursión. Si \texttt{x} ya existía en el árbol, no se creará ningún nodo nuevo, pero el nodo existente con clave \texttt{x} también deberá quedar subido hasta la raíz mediante rotaciones.
+
+\begin{lstlisting}
+tipos
+    abb = ↑nodoABB
+    nodoABB = registro
+        dato: entero
+        izq, der: abb
+    freg
+
+procedimiento insertarEnRaizPorRotaciones(e/s t: abb, ent x: entero, sal eraNuevo: booleano)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Si en el ABB con raíz $20$, hijo izquierdo $10$ e hijo derecho $30$ se inserta \texttt{x = 15}:
+\begin{enumerate}
+    \item $15$ se inserta como hijo derecho de $10$.
+    \item Al regresar al nodo $10$, se aplica una rotación simple a la izquierda: $15$ sube con hijo izquierdo $10$.
+    \item Al regresar a la raíz $20$, se aplica una rotación simple a la derecha: $15$ queda en la raíz con hijo izquierdo $10$ e hijo derecho $20$ (que conserva su hijo derecho $30$).
+\end{enumerate}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(h)$ y espacio auxiliar $O(h)$ por la pila de recursión. Cada rotación simple debe realizarse en $O(1)$ moviendo únicamente punteros.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 47: abbAListaDobleInPlace}{Nivel 2 --- Reconstrucción In-Place}
+\textbf{Descripción del problema:}
+Dado un ABB \texttt{t}, transformarlo \textbf{in-place} en una lista doblemente enlazada ordenada de menor a mayor, reutilizando exactamente los mismos nodos del árbol sin usar \texttt{nuevoDato} ni \texttt{disponer}. En la lista resultante, el puntero \texttt{izq} de cada nodo actuará como puntero al nodo \textbf{anterior} (\texttt{ant}) y el puntero \texttt{der} actuará como puntero al nodo \textbf{siguiente} (\texttt{sig}). El procedimiento debe devolver los punteros \texttt{pri} (primero, menor elemento, con \texttt{pri$\uparrow$.izq = nil}) y \texttt{ult} (último, mayor elemento, con \texttt{ult$\uparrow$.der = nil}), y dejar \texttt{t = nil}.
+
+\begin{lstlisting}
+tipos
+    abb = ↑nodoABB
+    nodoABB = registro
+        dato: entero
+        izq, der: abb
+    freg
+
+procedimiento abbAListaDobleInPlace(e/s t: abb, sal pri, ult: abb)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Dado un ABB con raíz $20$, hijo izquierdo $10$ e hijo derecho $30$:
+\begin{itemize}
+    \item Tras la llamada: \texttt{t = nil}, \texttt{pri} apunta al nodo $10$, \texttt{ult} apunta al nodo $30$.
+    \item Enlaces: $\text{nil} \leftarrow 10 \leftrightarrow 20 \leftrightarrow 30 \rightarrow \text{nil}$.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal estrictamente $O(N)$ (queda prohibido recorrer listas parciales para buscar su último elemento en cada paso recursivo) y cero reservas de memoria dinámica (\texttt{nuevoDato} prohibido).
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 48: listaEnlazadaAABBEquilibrado}{Nivel 2 --- Construcción Óptima Bottom-Up}
+\textbf{Descripción del problema:}
+Dada una lista simple enlazada \texttt{L} de enteros ordenada de forma estrictamente creciente, construir un ABB \texttt{t} perfectamente equilibrado en altura (en cada nodo, el número de nodos de sus subárboles izquierdo y derecho difiere a lo sumo en $1$).
+
+\begin{lstlisting}
+tipos
+    lista = ↑nodoLista
+    nodoLista = registro
+        dato: entero
+        sig: lista
+    freg
+
+    abb = ↑nodoABB
+    nodoABB = registro
+        dato: entero
+        izq, der: abb
+    freg
+
+procedimiento listaEnlazadaAABBEquilibrado(ent L: lista, sal t: abb)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Si \texttt{L} es $1 \to 2 \to 3 \to 4 \to 5 \to 6 \to 7$, el ABB resultante tendrá raíz $4$, subárbol izquierdo con raíz $2$ (hijos $1$ y $3$) y subárbol derecho con raíz $6$ (hijos $5$ y $7$).
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal estrictamente $O(N)$, siendo $N$ la longitud de la lista. \textbf{Atención:} como una lista enlazada no tiene acceso aleatorio en $O(1)$, buscar el nodo central avanzando desde el principio en cada llamada recursiva daría un coste $O(N \log N)$, lo cual se considera ineficiente. Debe resolverse calculando primero la longitud $N$ en una pasada y construyendo el árbol de abajo arriba en orden in-orden a medida que un puntero a la lista (pasado por \texttt{e/s}) avanza un nodo tras otro.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 49: interseccionDosABBsEnLista}{Nivel 2 --- Recorrido Sincronizado}
+\textbf{Descripción del problema:}
+Dados dos ABBs de enteros sin repetidos \texttt{a1} y \texttt{a2} (de tamaños $N_1$ y $N_2$), construir y devolver una lista simple enlazada \texttt{L} ordenada de menor a mayor que contenga exactamente los elementos comunes a ambos árboles ($a_1 \cap a_2$), sin modificar ni destruir los árboles de entrada.
+
+\begin{lstlisting}
+tipos
+    abb = ↑nodoABB
+    nodoABB = registro
+        dato: entero
+        izq, der: abb
+    freg
+
+    lista = ↑nodoLista
+    nodoLista = registro
+        dato: entero
+        sig: lista
+    freg
+
+procedimiento interseccionDosABBsEnLista(ent a1, a2: abb, sal L: lista)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Si \texttt{a1} contiene $\{5, 10, 15, 20, 25\}$ y \texttt{a2} contiene $\{3, 10, 18, 20, 30\}$, la lista devuelta será \texttt{L}: $10 \to 20 \to \text{nil}$.
+
+\textbf{Requisitos de eficiencia:}
+El coste temporal debe ser $O(N_1 + N_2)$ en el caso peor. Buscar cada elemento de \texttt{a1} dentro de \texttt{a2} tiene coste $O(N_1 \cdot h_2)$, que en árboles degenerados es $O(N_1 \cdot N_2)$ y no cumple la cota lineal pedida. Se pide volcar/recorrer en in-orden y fusionar linealmente liberando los nodos no comunes, o bien usar dos pilas de iteración in-orden simultánea.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 50: repararDosNodosIntercambiadosABB}{Nivel 2 --- Diagnóstico en In-Orden}
+\textbf{Descripción del problema:}
+Se dispone de un ABB \texttt{t} con al menos $2$ nodos que originalmente cumplía la propiedad de orden estricto, pero por un fallo de memoria los campos \texttt{dato} de \textbf{exactamente dos nodos} del árbol fueron intercambiados entre sí, rompiendo el orden. Implementar un procedimiento que localice ambos nodos y restaure sus valores intercambiándolos de nuevo, dejando el ABB perfectamente válido.
+
+\begin{lstlisting}
+tipos
+    abb = ↑nodoABB
+    nodoABB = registro
+        dato: entero
+        izq, der: abb
+    freg
+
+procedimiento repararDosNodosIntercambiadosABB(e/s t: abb)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+El recorrido in-orden de un ABB sano sería $10, 20, 30, 40, 50, 60$.
+\begin{itemize}
+    \item \textbf{Caso 1 (nodos no adyacentes en in-orden):} si se intercambian $20$ y $50$, el in-orden es $10, \mathbf{50}, 30, 40, \mathbf{20}, 60$ (hay dos inversiones: $50 > 30$ y $40 > 20$).
+    \item \textbf{Caso 2 (nodos adyacentes en in-orden):} si se intercambian $30$ y $40$, el in-orden es $10, 20, \mathbf{40}, \mathbf{30}, 50, 60$ (hay una sola inversión: $40 > 30$).
+\end{itemize}
+En ambos casos el procedimiento debe detectar los punteros a los dos nodos anómalos e intercambiar sus campos \texttt{dato}.
+
+\textbf{Requisitos de eficiencia:}
+Tiempo $O(N)$ mediante un único recorrido in-orden y espacio adicional $O(h)$ de la pila de recursión (prohibido usar vectores o listas auxiliares para almacenar los nodos o claves).
+\end{cajaEjercicio}
+
+\newpage
+% =========================================================================
+% NIVEL 3 (Ejercicios 51 - 55)
+% =========================================================================
+\section*{Nivel 3 --- Nivel Examen Estándar: ABB Aumentados y AVL (Ejercicios 51--55)}
+
+\begin{cajaEjercicio}{Ejercicio 51: kEsimoYRankingABBAumentado}{Nivel 3 --- ABB Aumentado con Cardinal Izquierdo}
+\textbf{Descripción del problema:}
+En un ABB aumentado para estadísticas de orden, cada nodo almacena además de su clave \texttt{dato} el campo \texttt{tamIzq: natural}, que indica el número exacto de nodos que contiene su subárbol izquierdo. Se pide implementar dos operaciones sobre esta estructura:
+\begin{enumerate}
+    \item \texttt{elementoEnPosicion(t, k, exito, val)}: dado un índice $k \ge 1$ (donde $k=1$ es el menor elemento del árbol), devuelve en \texttt{val} el $k$-ésimo menor elemento del ABB y \texttt{exito = verdad}, o \texttt{exito = falso} si $k$ supera el número total de nodos del árbol.
+    \item \texttt{insertarActualizandoTamIzq(t, x, insertado)}: inserta la clave \texttt{x} en el ABB si no existía, actualizando correctamente el campo \texttt{tamIzq} de todos los ancestros afectados sin recalcular tamaños desde cero. Cuidado: si \texttt{x} ya existía en el árbol, ningún \texttt{tamIzq} debe verse incrementado por error.
+\end{enumerate}
+
+\begin{lstlisting}
+tipos
+    abbAum = ↑nodoAum
+    nodoAum = registro
+        dato: entero
+        tamIzq: natural
+        izq, der: abbAum
+    freg
+
+procedimiento elementoEnPosicion(ent t: abbAum, ent k: natural,
+                                 sal exito: booleano, sal val: entero)
+
+procedimiento insertarActualizandoTamIzq(e/s t: abbAum, ent x: entero,
+                                         sal insertado: booleano)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Si el ABB contiene $\{10, 20, 30, 40\}$ con raíz $30$ ($\texttt{tamIzq} = 2$), hijo izquierdo $10$ ($\texttt{tamIzq} = 0$) que tiene hijo derecho $20$ ($\texttt{tamIzq} = 0$), e hijo derecho de la raíz $40$ ($\texttt{tamIzq} = 0$):
+\begin{itemize}
+    \item \texttt{elementoEnPosicion(t, 2, exito, val)}: en la raíz $30$, como $\texttt{tamIzq} + 1 = 3 > 2$, baja a la izquierda buscando $k=2$; en $10$, como $\texttt{tamIzq} + 1 = 1 < 2$, baja a la derecha buscando $k = 2 - 1 = 1$; en $20$, $\texttt{tamIzq} + 1 = 1$, devuelve \texttt{val = 20}.
+    \item Al insertar $25$, se añade como hijo derecho de $20$ y solo el \texttt{tamIzq} de la raíz $30$ pasa de $2$ a $3$.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Ambas operaciones deben ejecutarse en tiempo $O(h)$ en el caso peor. Queda prohibido implementar una función \texttt{contarNodos(t)} que recorra subárboles enteros.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 52: rotacionDobleYActualizacionFE\_AVL}{Nivel 3 --- Mecánica Exacta de Árboles AVL}
+\textbf{Descripción del problema:}
+En un árbol AVL sin campo altura explícito, cada nodo almacena su factor de equilibrio $\texttt{fe} \in \{-1, 0, +1\}$, definido como $\texttt{fe}(u) = \text{altura}(u\uparrow.\text{der}) - \text{altura}(u\uparrow.\text{izq})$. Tras una inserción, un nodo \texttt{p} ha pasado temporalmente a tener factor de equilibrio $-2$ (con su hijo izquierdo \texttt{q} teniendo $\texttt{fe} = +1$) o bien $+2$ (con su hijo derecho \texttt{q} teniendo $\texttt{fe} = -1$). Implementar los dos procedimientos de rotación doble:
+\begin{itemize}
+    \item \texttt{rotacionDobleIzqDer(p)}: corrige el caso Izquierda-Derecha ($\texttt{p}\uparrow.\texttt{fe} = -2$ y $\texttt{p}\uparrow.\texttt{izq}\uparrow.\texttt{fe} = +1$).
+    \item \texttt{rotacionDobleDerIzq(p)}: corrige el caso Derecha-Izquierda ($\texttt{p}\uparrow.\texttt{fe} = +2$ y $\texttt{p}\uparrow.\texttt{der}\uparrow.\texttt{fe} = -1$).
+\end{itemize}
+Ambos procedimientos deben reestructurar los punteros de los tres nodos implicados (\texttt{p}, su hijo \texttt{q} y su nieto \texttt{r}) y dejar sus tres campos \texttt{fe} exactamente actualizados en función del valor previo de $\texttt{r}\uparrow.\texttt{fe} \in \{-1, 0, +1\}$.
+
+\begin{lstlisting}
+tipos
+    avl = ↑nodoAVL
+    nodoAVL = registro
+        dato: entero
+        fe: entero   { altura(der) - altura(izq), en {-1, 0, +1} }
+        izq, der: avl
+    freg
+
+procedimiento rotacionDobleIzqDer(e/s p: avl)
+procedimiento rotacionDobleDerIzq(e/s p: avl)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+En \texttt{rotacionDobleIzqDer(p)}, sean $p$ la raíz desequilibrada ($fe=-2$), $q = p\uparrow.\text{izq}$ ($fe=+1$) y $r = q\uparrow.\text{der}$. Tras subir $r$ a la raíz (con hijo izquierdo $q$ e hijo derecho $p$):
+\begin{itemize}
+    \item Si antes de rotar era $r\uparrow.fe = -1$ (el subárbol izquierdo de $r$ era más alto): quedan $r\uparrow.fe = 0$, $q\uparrow.fe = 0$ y $p\uparrow.fe = +1$.
+    \item Si antes de rotar era $r\uparrow.fe = +1$: quedan $r\uparrow.fe = 0$, $q\uparrow.fe = -1$ y $p\uparrow.fe = 0$.
+    \item Si antes de rotar era $r\uparrow.fe = 0$ ($r$ era la hoja recién insertada): quedan $r\uparrow.fe = 0$, $q\uparrow.fe = 0$ y $p\uparrow.fe = 0$.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal y espacial estrictamente $O(1)$ (sin calcular alturas recorriendo el árbol).
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 53: partirABBPorClave}{Nivel 3 --- Cirugía de Punteros en ABB}
+\textbf{Descripción del problema:}
+Dado un ABB \texttt{t} y un valor pivote \texttt{x}, dividir el árbol \texttt{t} \textbf{in-place} en dos ABBs independientes \texttt{tMenores} (que contendrá todos los nodos de \texttt{t} con clave estrictamente menor que \texttt{x}) y \texttt{tMayores} (que contendrá todos los nodos de \texttt{t} con clave estrictamente mayor que \texttt{x}). Si en \texttt{t} existía un nodo con clave exactamente igual a \texttt{x}, dicho nodo deberá ser eliminado y liberado con \texttt{disponer}. Al finalizar, \texttt{t} quedará a \texttt{nil}.
+
+\begin{lstlisting}
+tipos
+    abb = ↑nodoABB
+    nodoABB = registro
+        dato: entero
+        izq, der: abb
+    freg
+
+procedimiento partirABBPorClave(e/s t: abb, ent x: entero,
+                                sal tMenores, tMayores: abb)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+En un ABB con raíz $20$, hijo izquierdo $10$ (con hijos $5$ y $15$) e hijo derecho $30$, al partir por \texttt{x = 12}:
+\begin{itemize}
+    \item En la raíz $20 > 12$: $20$ (junto con su subárbol derecho $30$) va a \texttt{tMayores}, y su hijo izquierdo en \texttt{tMayores} será la parte $>12$ que provenga de partir el subárbol izquierdo ($10$).
+    \item En $10 < 12$: $10$ (junto con su subárbol izquierdo $5$) va a \texttt{tMenores}, y su hijo derecho en \texttt{tMenores} será la parte $<12$ que provenga de partir su subárbol derecho ($15$).
+    \item Resultado: \texttt{tMenores} tiene raíz $10$ con hijo izquierdo $5$; \texttt{tMayores} tiene raíz $20$ con hijo izquierdo $15$ e hijo derecho $30$.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(h)$ en el caso peor (solo se visitan y reenganchan los nodos del camino de búsqueda de \texttt{x}; los subárboles que quedan íntegros a un lado se cuelgan en $O(1)$). Prohibido usar \texttt{nuevoDato}.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 54: eliminarRangoEnABBAumentadoSuma}{Nivel 3 --- Poda $O(1)$ con Campos Aumentados}
+\textbf{Descripción del problema:}
+Se tiene un ABB aumentado donde cada nodo almacena, además de su clave \texttt{dato: entero}, tres campos aumentados:
+\begin{itemize}
+    \item \texttt{sumaSub}: suma de las claves de todos los nodos de su subárbol (incluido él mismo).
+    \item \texttt{minSub}: menor clave presente en su subárbol.
+    \item \texttt{maxSub}: mayor clave presente en su subárbol.
+\end{itemize}
+Implementar un procedimiento que elimine (con \texttt{disponer}) todos los nodos cuya clave pertenezca al intervalo cerrado $[a, b]$ ($a \le b$), devolviendo en \texttt{sumaEliminada} la suma total de las claves eliminadas y dejando todos los campos aumentados (\texttt{sumaSub}, \texttt{minSub}, \texttt{maxSub}) de los nodos supervivientes perfectamente actualizados.
+
+\begin{lstlisting}
+tipos
+    abbSuma = ↑nodoSuma
+    nodoSuma = registro
+        dato: entero
+        sumaSub, minSub, maxSub: entero
+        izq, der: abbSuma
+    freg
+
+procedimiento eliminarRangoEnABBAumentadoSuma(e/s t: abbSuma, ent a, b: entero,
+                                              sal sumaEliminada: entero)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Si un subárbol tiene $\texttt{minSub} = 15$, $\texttt{maxSub} = 28$ y $\texttt{sumaSub} = 110$, y se invoca con $[a, b] = [10, 30]$: como $[15..28] \subseteq [10..30]$, sabemos inmediatamente en $O(1)$ que la suma eliminada en este subárbol es $110$ y se libera el subárbol entero. Si por el contrario un subárbol tiene $\texttt{maxSub} < 10$ o $\texttt{minSub} > 30$, se corta la llamada en $O(1)$ sin inspeccionar sus hijos.
+
+\textbf{Requisitos de eficiencia:}
+Debe podar en $O(1)$ la recursión cuando el rango $[\texttt{minSub}, \texttt{maxSub}]$ del subárbol sea disjunto de $[a, b]$, y actualizar los campos aumentados de cada nodo modificado en tiempo $O(1)$ a partir de los campos de sus hijos.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 55: verificarYCorregirAlturasAVL}{Nivel 3 --- Auditoría y Reparación Postorden}
+\textbf{Descripción del problema:}
+Dado un árbol binario \texttt{t} cuyos nodos contienen \texttt{dato: entero}, \texttt{altura: natural} y \texttt{fe: entero}, pero donde los campos \texttt{altura} y \texttt{fe} pueden haberse corrompido o desactualizado (y donde además no se sabe a priori si las claves cumplen el orden de ABB ni si el árbol está equilibrado en altura), se pide implementar un procedimiento que en \textbf{una única pasada} $O(N)$:
+\begin{enumerate}
+    \item Corrija y deje grabados en \textbf{todos} los nodos del árbol sus valores reales de \texttt{altura} (convención: hoja tiene altura $1$, árbol vacío altura $0$) y de \texttt{fe} ($\text{altura}(\text{der}) - \text{altura}(\text{izq})$).
+    \item Determine en el parámetro de salida \texttt{esValidoAVL} si el árbol cumple simultáneamente la propiedad estricta de orden de ABB y la condición de equilibrio AVL ($|\texttt{fe}| \le 1$ en todos sus nodos).
+\end{enumerate}
+
+\begin{lstlisting}
+tipos
+    avlAudit = ↑nodoAudit
+    nodoAudit = registro
+        dato: entero
+        altura: natural
+        fe: entero
+        izq, der: avlAudit
+    freg
+
+procedimiento verificarYCorregirAlturasAVL(e/s t: avlAudit, sal esValidoAVL: booleano)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Si una hoja tiene grabado $\texttt{altura} = 5$ y $\texttt{fe} = -2$, el procedimiento le grabará $\texttt{altura} = 1$ y $\texttt{fe} = 0$. Si todos los nodos cumplen $|\texttt{fe real}| \le 1$ y las claves están en orden estricto de ABB, devolverá \texttt{esValidoAVL = verdad}.
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(N)$ en una sola pasada (incluso si en mitad del recorrido se detecta que no es AVL o no es ABB, se debe terminar de corregir \texttt{altura} y \texttt{fe} en todos los nodos del árbol).
+\end{cajaEjercicio}
+
+\newpage
+% =========================================================================
+% NIVEL 4 (Ejercicios 56 - 60)
+% =========================================================================
+\section*{Nivel 4 --- Nivel Examen Difícil / Boss: ABBs Especializados (Ejercicios 56--60)}
+
+\begin{cajaEjercicio}{Ejercicio 56: eliminarEnABBDeIntervalos}{Nivel 4 --- ABB de Intervalos Disjuntos}
+\textbf{Descripción del problema:}
+Un conjunto de números enteros se representa de forma compacta mediante un ABB de intervalos cerrados disjuntos $[ini..fin]$ (con $ini \le fin$). Si dos intervalos $[a..b]$ y $[c..d]$ están en el ABB, son disjuntos y no contiguos ($b + 1 < c$ o $d + 1 < a$), por lo que el orden entre nodos está unívocamente definido. Implementar el procedimiento \texttt{borrarNumero(C, num, borrado)} que elimine el entero \texttt{num} del conjunto \texttt{C} manteniendo la estructura de ABB de intervalos disjuntos:
+\begin{itemize}
+    \item Si \texttt{num} no pertenece a ningún intervalo del árbol, devuelve \texttt{borrado = falso}.
+    \item Si \texttt{num} pertenece a un nodo con intervalo unitario $[num..num]$, se elimina dicho nodo del ABB (usando borrado estándar de ABB y \texttt{disponer}).
+    \item Si \texttt{num} coincide con el extremo izquierdo ($num = ini < fin$) o derecho ($ini < num = fin$), basta con ajustar dicho extremo en $O(1)$ ($ini \leftarrow ini + 1$ o $fin \leftarrow fin - 1$).
+    \item Si \texttt{num} está estrictamente en el interior del intervalo ($ini < num < fin$), el intervalo se parte en dos: el nodo actual pasa a representar $[ini..num-1]$ y se debe insertar en su subárbol derecho el nuevo intervalo $[num+1..fin]$.
+\end{itemize}
+
+\begin{lstlisting}
+tipos
+    abbInterv = ↑nodoInterv
+    nodoInterv = registro
+        ini, fin: entero
+        izq, der: abbInterv
+    freg
+
+procedimiento borrarNumero(e/s C: abbInterv, ent num: entero, sal borrado: booleano)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Si el árbol tiene raíz $[10..20]$ con hijo izquierdo $[2..5]$ e hijo derecho $[25..30]$:
+\begin{itemize}
+    \item \texttt{borrarNumero(C, 15, b)}: la raíz pasa a ser $[10..14]$ y se inserta $[16..20]$ en su subárbol derecho (como hijo izquierdo de $[25..30]$).
+    \item \texttt{borrarNumero(C, 10, b)} sobre el original: la raíz se actualiza in-place a $[11..20]$.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(h)$ en el caso peor, aprovechando que si un intervalo se parte en $[ini..num-1]$ y $[num+1..fin]$, todos los intervalos que ya estaban en el subárbol derecho del nodo tenían extremo inicial $> fin > num+1$, por lo que $[num+1..fin]$ se inserta siempre como el mínimo del subárbol derecho del nodo actual.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 57: unirDosABBsConCosteLineal}{Nivel 4 --- Fusión In-Place en Tiempo Lineal}
+\textbf{Descripción del problema:}
+Dados dos ABBs de enteros sin elementos repetidos \texttt{a1} y \texttt{a2} (de tamaños $N_1$ y $N_2$, pudiendo existir claves comunes en ambos árboles), fundirlos en \texttt{a1} para obtener un único ABB \textbf{perfectamente equilibrado en altura} que contenga la unión sin duplicados de ambos conjuntos ($a_1 \cup a_2$), dejando \texttt{a2 = nil}.
+
+\begin{lstlisting}
+tipos
+    abb = ↑nodoABB
+    nodoABB = registro
+        dato: entero
+        izq, der: abb
+    freg
+
+procedimiento unirDosABBsConCosteLineal(e/s a1, a2: abb)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Si \texttt{a1} es un árbol degenerado hacia la derecha $10 \to 20 \to 30$ y \texttt{a2} es otro árbol con $\{20, 40, 50\}$:
+\begin{itemize}
+    \item El nodo duplicado $20$ de \texttt{a2} se libera con \texttt{disponer}.
+    \item Los $5$ nodos únicos $\{10, 20, 30, 40, 50\}$ se reorganizan en \texttt{a1} formando un ABB equilibrado (raíz $30$, hijo izquierdo $10$ con derecho $20$, hijo derecho $40$ con derecho $50$), y \texttt{a2 = nil}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal estrictamente $O(N_1 + N_2)$ y \textbf{cero llamadas a \texttt{nuevoDato}} (toda la operación debe reutilizar los propios nodos de \texttt{a1} y \texttt{a2}: aplastando ambos árboles in-place a listas simples enlazadas mediante su puntero \texttt{der} con \texttt{izq = nil}, fusionando ambas listas ordenadas eliminando duplicados con \texttt{disponer}, y reconstruyendo el ABB equilibrado bottom-up en $O(N)$).
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 58: abbConContadoresYBorradoMasivo}{Nivel 4 --- ABB Multiconjunto Aumentado}
+\textbf{Descripción del problema:}
+Un multiconjunto de números enteros se almacena en un ABB aumentado donde cada nodo contiene:
+\begin{itemize}
+    \item \texttt{dato: entero}: la clave almacenada.
+    \item \texttt{frec: natural}: número de apariciones (multiplicidad $\ge 1$) de \texttt{dato}.
+    \item \texttt{totalSub: natural}: suma total de las frecuencias (\texttt{frec}) de todos los nodos del subárbol con raíz en este nodo (incluido él mismo).
+\end{itemize}
+Implementar el procedimiento \texttt{eliminarKMenores(t, k, eliminados)} que elimine del multiconjunto los $k$ elementos más pequeños (teniendo en cuenta sus multiplicidades), devuelva en \texttt{eliminados} cuántos elementos individuales se han eliminado realmente ($\min(k, \text{total del árbol})$), libere con \texttt{disponer} los nodos cuya frecuencia llegue a $0$, y deje actualizados los campos \texttt{totalSub} de todos los nodos supervivientes.
+
+\begin{lstlisting}
+tipos
+    abbMulti = ↑nodoMulti
+    nodoMulti = registro
+        dato: entero
+        frec: natural
+        totalSub: natural
+        izq, der: abbMulti
+    freg
+
+procedimiento eliminarKMenores(e/s t: abbMulti, ent k: natural, sal eliminados: natural)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Sea un ABB multiconjunto con raíz $(20, \text{frec}=4, \text{totalSub}=10)$, hijo izquierdo $(10, \text{frec}=3, \text{totalSub}=3)$ e hijo derecho $(30, \text{frec}=3, \text{totalSub}=3)$. Si se invoca \texttt{eliminarKMenores(t, 5, elim)}:
+\begin{enumerate}
+    \item El subárbol izquierdo tiene $\texttt{totalSub} = 3 \le 5$: se libera entero en bloque ($3$ elementos eliminados, restan $2$ por eliminar).
+    \item En la raíz $20$, como su $\texttt{frec} = 4 > 2$, no se borra el nodo: se le resta $2$ a su frecuencia ($\texttt{frec} \leftarrow 2$) y su $\texttt{totalSub}$ se actualiza a $2 + 0 + 3 = 5$. Devuelve \texttt{elim = 5}.
+\end{enumerate}
+
+\textbf{Requisitos de eficiencia:}
+Si un subárbol tiene $\texttt{totalSub} \le k$, debe liberarse directamente sin comparar claves ni hacer borrados individuales. El coste temporal debe ser $O(h + M)$, donde $M$ es el número de nodos liberados con \texttt{disponer}.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 59: rebalancearNodoDesequilibradoConAlturas}{Nivel 4 --- Borrado Completo en AVL}
+\textbf{Descripción del problema:}
+En un árbol AVL donde cada nodo almacena explícitamente su campo \texttt{altura: natural} (con la convención de que una hoja tiene $\texttt{altura} = 1$ y un árbol vacío tiene altura $0$), la eliminación de un nodo puede provocar desequilibrios ($|\text{altura}(\text{der}) - \text{altura}(\text{izq})| = 2$) en varios ancestros a lo largo del camino de regreso hasta la raíz. Implementar el procedimiento completo \texttt{borrarAVL(t, x, borrado)} que elimine la clave \texttt{x} (si existe), libere el nodo eliminado con \texttt{disponer}, y al regresar por el camino de búsqueda actualice las alturas y aplique las rotaciones necesarias (simples o dobles, incluyendo el caso especial del borrado donde el hijo del lado más alto tiene factor de equilibrio $0$) para garantizar que el árbol resultante siga siendo un AVL válido.
+
+\begin{lstlisting}
+tipos
+    avlAlt = ↑nodoAVLAlt
+    nodoAVLAlt = registro
+        dato: entero
+        altura: natural
+        izq, der: avlAlt
+    freg
+
+procedimiento borrarAVL(e/s t: avlAlt, ent x: entero, sal borrado: booleano)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Si el árbol tiene raíz $20$ ($\text{alt}=3$), hijo izquierdo $10$ ($\text{alt}=1$) e hijo derecho $30$ ($\text{alt}=2$, con ambos hijos $25$ y $40$ de altura $1$), y se borra $10$:
+\begin{itemize}
+    \item La raíz $20$ queda con subárbol izquierdo vacío ($\text{alt}=0$) y subárbol derecho $30$ ($\text{alt}=2$), desequilibrio $+2$.
+    \item Como el hijo derecho $30$ tiene ambos subárboles de altura $1$ (empate, $\text{dif} = 0$), basta una rotación simple a la izquierda sobre $20$: $30$ sube a la raíz ($\text{alt}=3$) con hijo izquierdo $20$ ($\text{alt}=2$, que tiene hijo derecho $25$) e hijo derecho $40$ ($\text{alt}=1$).
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(\log N)$ en el caso peor. Es imprescindible modularizar mediante funciones auxiliares \texttt{alturaNodo(t)}, \texttt{actualizarAltura(t)}, \texttt{rotarIzq(t)}, \texttt{rotarDer(t)} y \texttt{reequilibrar(t)} en coste $O(1)$ cada una.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 60: consultarDominancia2D\_ABBAumentado}{Nivel 4 --- ABB Aumentado Geométrico 2D}
+\textbf{Descripción del problema:}
+Se almacena un conjunto de puntos del plano $(x, y)$ (con coordenadas enteras y sin dos puntos con la misma coordenada $x$) en un ABB ordenado por la coordenada \texttt{x}. Además, cada nodo está aumentado con el campo \texttt{maxYSub: entero}, que guarda el mayor valor de la coordenada \texttt{y} entre todos los puntos pertenecientes a su subárbol (incluido el propio nodo). Dado un punto umbral $(x_0, y_0)$, implementar un procedimiento que devuelva en una lista enlazada \texttt{L} (ordenada por coordenada $x$ creciente) todos los puntos $(x, y)$ del árbol que dominan al umbral, es decir, aquellos que cumplen simultáneamente $x \ge x_0$ e $y \ge y_0$.
+
+\begin{lstlisting}
+tipos
+    abb2D = ↑nodo2D
+    nodo2D = registro
+        x, y: entero
+        maxYSub: entero
+        izq, der: abb2D
+    freg
+
+    listaPuntos = ↑nodoPunto
+    nodoPunto = registro
+        x, y: entero
+        sig: listaPuntos
+    freg
+
+procedimiento consultarDominancia2D_ABBAumentado(ent t: abb2D, ent x0, y0: entero,
+                                                 sal L: listaPuntos)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Sea la raíz el punto $(20, 5)$ con $\texttt{maxYSub} = 40$, hijo izquierdo $(10, 40)$ con $\texttt{maxYSub} = 40$ e hijo derecho $(30, 8)$ con $\texttt{maxYSub} = 8$. Si se consulta con $(x_0, y_0) = (15, 10)$:
+\begin{itemize}
+    \item En la raíz $(20, 5)$, como $\texttt{maxYSub} = 40 \ge 10$, no se poda por $Y$. Como $20 \ge 15$, hay que mirar ambos subárboles, pero al intentar bajar al hijo derecho $(30, 8)$, vemos en $O(1)$ que su $\texttt{maxYSub} = 8 < 10$, por lo que se aborta inmediatamente todo el subárbol derecho sin visitarlo.
+    \item En el hijo izquierdo $(10, 40)$, como $10 < 15$, se poda su rama izquierda y solo se explora su rama derecha (si la tuviera).
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Se exige \textbf{doble poda simultánea}:
+\begin{enumerate}
+    \item \textbf{Poda por coordenada $Y$ (campo aumentado):} antes de inspeccionar cualquier subárbol, si $\texttt{t}\uparrow.\texttt{maxYSub} < y_0$, se aborta la llamada inmediatamente en $O(1)$.
+    \item \textbf{Poda por coordenada $X$ (orden del ABB):} si $\texttt{t}\uparrow.\texttt{x} < x_0$, queda prohibido descender al subárbol izquierdo.
+\end{enumerate}
+Además, la lista \texttt{L} debe quedar ordenada por $x$ creciente sin invertir listas al final (construyendo en in-orden inverso e insertando en cabeza en $O(1)$).
+\end{cajaEjercicio}
+
+\end{document}

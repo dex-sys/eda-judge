@@ -1,0 +1,590 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{estilo_eda}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\textbf{EDA --- 100 Ejercicios (Enunciados)}}
+\rhead{\small\textbf{Bloque 1: Listas, Pilas y Colas (Ej. 1--20)}}
+\cfoot{Página \thepage}
+
+\begin{document}
+
+\begin{center}
+    {\LARGE\bfseries\color{edaBlue} Estructuras de Datos y Algoritmos (EDA)}\\[0.4em]
+    {\Large\bfseries Colección de 100 Ejercicios Inéditos de Pseudocódigo}\\[0.5em]
+    {\large\textbf{BLOQUE 1: Listas Enlazadas, Pilas y Colas Dinámicas (Ejercicios 1 al 20)}}\\[0.3em]
+    \textit{Cuaderno de Enunciados}
+\end{center}
+\vspace{0.5em}
+\hrule
+\vspace{0.8em}
+
+\noindent\textbf{Índice por niveles de dificultad:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.2em]
+    \item \textbf{Nivel 1 (Ejercicios 1--5):} \textit{Calentamiento y Mecánica de Punteros} --- recorridos lineales, enlace y desenlace básico, pilas y colas.
+    \item \textbf{Nivel 2 (Ejercicios 6--10):} \textit{Intermedio: Centinelas, Cabeceras y Listas Ordenadas} --- uso de nodo ficticio (centinela), listas con punteros de cabecera y fusión/filtrado in-place.
+    \item \textbf{Nivel 3 (Ejercicios 11--15):} \textit{Nivel Examen Estándar: Cirugía Compleja de Punteros} --- problemas en una única pasada $O(N)$, inversión e intercalado sin memoria adicional, intervalos y rachas.
+    \item \textbf{Nivel 4 (Ejercicios 16--20):} \textit{Nivel Examen Difícil / Boss: Listas Multinivel, Circulares y Dispersas} --- combinación de estructuras dinámicas, anillos circulares, polinomios y matrices dispersas.
+\end{itemize}
+\vspace{0.4em}
+\hrule
+\vspace{1em}
+
+% =========================================================================
+% NIVEL 1: EJERCICIOS 1 AL 5
+% =========================================================================
+\section*{Nivel 1 --- Calentamiento y Mecánica de Punteros (Ejercicios 1--5)}
+
+\begin{cajaEjercicio}{Ejercicio 1: \texttt{compactarSignos}}{Nivel 1 --- Calentamiento}
+Dada una lista simplemente enlazada \texttt{L} de números enteros \textbf{no nulos} (positivos o negativos), se desea compactarla \textit{in-place} de manera que nunca queden dos elementos consecutivos con el mismo signo. Para ello, siempre que un nodo tenga el mismo signo que su predecesor inmediato en la lista resultante, dicho nodo debe ser desenganchado de la lista y su memoria liberada mediante \texttt{disponer}. Además, el procedimiento debe devolver en el parámetro de salida \texttt{borrados} el número total de nodos eliminados.
+
+\begin{lstlisting}
+tipos
+    lista = ↑nodo
+    nodo = registro
+        dato: entero
+        sig: lista
+    freg
+
+procedimiento compactarSignos(e/s L: lista; sal borrados: natural)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.15em]
+    \item \textbf{Entrada:} \texttt{L = [4, 7, 2, -3, -8, 5, -1, -9, -4, 6]}
+    \item \textbf{Salida:} \texttt{L = [4, -3, 5, -1, 6]}, \texttt{borrados = 5} (se eliminan \texttt{7, 2}, luego \texttt{-8}, y luego \texttt{-9, -4}).
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:} Coste temporal $O(N)$ en una única pasada sobre la lista de $N$ nodos. Coste espacial adicional $O(1)$ en la versión iterativa. Prohibido usar \texttt{nuevoDato}; es obligatorio liberar cada nodo eliminado con \texttt{disponer}.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 2: \texttt{rotarBloqueCabecera}}{Nivel 1 --- Calentamiento}
+Se dispone de una lista enlazada con registro de cabecera \texttt{listaCab} que mantiene punteros al primer nodo (\texttt{pri}), al último nodo (\texttt{ult}) y el número de elementos almacenados (\texttt{numElem}). Dado un natural $k$, se pide rotar la lista hacia la izquierda moviendo los primeros $k$ nodos al final de la lista, manteniendo su orden relativo. Si $k \ge \texttt{L.numElem}$ o la lista tiene menos de 2 elementos, se tomará el desplazamiento efectivo $k' = k \bmod \texttt{L.numElem}$ (si $\texttt{L.numElem} = 0$, la lista queda intacta).
+
+\begin{lstlisting}
+tipos
+    pNodo = ↑nodo
+    nodo = registro
+        dato: entero
+        sig: pNodo
+    freg
+    listaCab = registro
+        pri, ult: pNodo
+        numElem: natural
+    freg
+
+procedimiento rotarBloqueCabecera(e/s L: listaCab; ent k: natural)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.15em]
+    \item \textbf{Entrada:} \texttt{L = (pri -> [10, 20, 30, 40, 50], ult -> [50], numElem = 5)}, \texttt{k = 2}
+    \item \textbf{Salida:} \texttt{L = (pri -> [30, 40, 50, 10, 20], ult -> [20], numElem = 5)}
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:} Coste temporal $O(k \bmod N)$, donde $N = \texttt{L.numElem}$, gracias al puntero \texttt{ult}. Coste espacial $O(1)$. Prohibido utilizar \texttt{nuevoDato} y \texttt{disponer}; únicamente se deben reasignar enlaces.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 3: \texttt{intercalarColas}}{Nivel 1 --- Calentamiento}
+Dadas dos colas dinámicas de enteros \texttt{c1} y \texttt{c2} representadas directamente mediante registros con punteros al principio (\texttt{pri}) y al final (\texttt{ult}), se desea transferir todos los nodos de \texttt{c2} dentro de \texttt{c1} intercalándolos en las posiciones pares ($2, 4, 6\dots$). Si \texttt{c2} tiene más elementos que \texttt{c1}, los nodos sobrantes de \texttt{c2} quedarán enlazados al final de \texttt{c1}. Al terminar la operación, la cola \texttt{c2} debe quedar completamente vacía (\texttt{pri = nil} y \texttt{ult = nil}) y los punteros \texttt{pri} y \texttt{ult} de \texttt{c1} perfectamente actualizados.
+
+\begin{lstlisting}
+tipos
+    pNodo = ↑nodoCola
+    nodoCola = registro
+        elem: entero
+        sig: pNodo
+    freg
+    cola = registro
+        pri, ult: pNodo
+    freg
+
+procedimiento intercalarColas(e/s c1, c2: cola)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.15em]
+    \item \textbf{Entrada:} \texttt{c1 = [1, 3, 5]}, \texttt{c2 = [2, 4, 6, 8, 10]}
+    \item \textbf{Salida:} \texttt{c1 = [1, 2, 3, 4, 5, 6, 8, 10]} (con \texttt{c1.pri} apuntando a \texttt{1} y \texttt{c1.ult} apuntando a \texttt{10}), \texttt{c2 = []} (\texttt{c2.pri = nil}, \texttt{c2.ult = nil}).
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:} Coste temporal $O(\min(N_1, N_2))$ aprovechando el enlace directo de la cola sobrante y el puntero \texttt{ult}. Coste espacial adicional $O(1)$. Prohibido usar \texttt{nuevoDato} o \texttt{disponer}.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 4: \texttt{invertirTramosPila}}{Nivel 1 --- Calentamiento}
+Utilizando exclusivamente las operaciones exportadas por el TAD \texttt{pila} (\texttt{esVacia}, \texttt{apilar}, \texttt{desapilar}, \texttt{cima}) y diseño recursivo (sin utilizar vectores, listas ni pilas auxiliares adicionales), implemente un procedimiento que invierta el orden de los $k$ elementos situados más cerca de la cima de la pila \texttt{P}, dejando el resto del fondo de la pila intacto. Si la pila tiene menos de $k$ elementos, se invertirá toda la pila.
+
+\begin{lstlisting}
+{ Operaciones disponibles del TAD pila(elemento):
+  funcion esVacia(ent p: pila) devuelve booleano
+  procedimiento apilar(e/s p: pila; ent x: elemento)
+  procedimiento desapilar(e/s p: pila)
+  funcion cima(ent p: pila) devuelve elemento }
+
+procedimiento invertirTramosPila(e/s P: pila; ent k: natural)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.15em]
+    \item \textbf{Entrada (cima a la izquierda):} \texttt{P = [10, 20, 30, 40, 50, 60>}, \texttt{k = 4}
+    \item \textbf{Salida (cima a la izquierda):} \texttt{P = [40, 30, 20, 10, 50, 60>}
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:} Prohibido crear ninguna estructura de datos auxiliar; toda la manipulación debe realizarse mediante la pila de llamadas recursivas y operaciones del TAD \texttt{pila}. Coste temporal $O(\min(k, N)^2)$ llamadas primitivas al TAD y profundidad de recursión $O(\min(k, N))$.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 5: \texttt{insertarDiferenciaEntrePares}}{Nivel 1 --- Calentamiento}
+Dada una lista simplemente enlazada \texttt{L} de números enteros, se desea recorrerla e insertar un nuevo nodo (creado con \texttt{nuevoDato}) inmediatamente entre cada pareja de nodos consecutivos de la lista original cuyos valores sean \textbf{ambos pares}. El campo \texttt{dato} del nuevo nodo insertado deberá ser la semidiferencia entera $(\texttt{actual.dato} - \texttt{siguiente.dato}) \text{ div } 2$. Los nodos recién insertados \textbf{no} deben volver a emparejarse en la misma pasada.
+
+\begin{lstlisting}
+tipos
+    lista = ↑nodo
+    nodo = registro
+        dato: entero
+        sig: lista
+    freg
+
+procedimiento insertarDiferenciaEntrePares(e/s L: lista)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.15em]
+    \item \textbf{Entrada:} \texttt{L = [10, 4, -2, 7, 8, 12]}
+    \item \textbf{Salida:} \texttt{L = [10, 3, 4, 3, -2, 7, 8, -2, 12]} (entre \texttt{10} y \texttt{4} se inserta $(10-4)\text{ div }2 = 3$; entre \texttt{4} y \texttt{-2} se inserta $(4-(-2))\text{ div }2 = 3$; entre \texttt{8} y \texttt{12} se inserta $(8-12)\text{ div }2 = -2$).
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:} Coste temporal $O(N)$ en una sola pasada y coste espacial adicional $O(1)$ (sin contar los nodos creados).
+\end{cajaEjercicio}
+
+\newpage
+% =========================================================================
+% NIVEL 2: EJERCICIOS 6 AL 10
+% =========================================================================
+\section*{Nivel 2 --- Intermedio: Centinelas, Cabeceras y Listas Ordenadas (Ejercicios 6--10)}
+
+\begin{cajaEjercicio}{Ejercicio 6: \texttt{extraerMesetas}}{Nivel 2 --- Intermedio}
+Dada una lista simplemente enlazada \texttt{L} de enteros \textbf{ordenada de menor a mayor} (con posibles valores repetidos), llamamos \textit{meseta} a toda secuencia maximal de 3 o más nodos consecutivos con el mismo valor. Se pide construir una nueva lista ordenada \texttt{Lmesetas} que contenga exactamente \textbf{un nodo} por cada meseta encontrada en \texttt{L}, eliminando de \texttt{L} \textbf{todas} las apariciones de los valores que formaban meseta. Para ello, por cada meseta de longitud $m \ge 3$ en \texttt{L}, se debe reutilizar uno de sus nodos para engancharlo al final de \texttt{Lmesetas} y liberar los $m-1$ nodos restantes mediante \texttt{disponer}. Los elementos que aparezcan 1 o 2 veces en \texttt{L} deben permanecer en \texttt{L}.
+
+\begin{lstlisting}
+tipos
+    lista = ↑nodo
+    nodo = registro
+        dato: entero
+        sig: lista
+    freg
+
+procedimiento extraerMesetas(e/s L: lista; sal Lmesetas: lista)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.15em]
+    \item \textbf{Entrada:} \texttt{L = [2, 2, 5, 5, 5, 7, 8, 8, 8, 8, 10]}
+    \item \textbf{Salida:} \texttt{L = [2, 2, 7, 10]}, \texttt{Lmesetas = [5, 8]} (se liberan con \texttt{disponer} dos nodos con valor \texttt{5} y tres nodos con valor \texttt{8}).
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:} Coste temporal $O(N)$ en una única pasada sobre \texttt{L}. Prohibido usar \texttt{nuevoDato} para los nodos de \texttt{Lmesetas} (excepto si se usa un nodo centinela temporal liberado al final).
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 7: \texttt{diferenciaSimetricaInPlace}}{Nivel 2 --- Intermedio}
+Dadas dos listas simplemente enlazadas \texttt{L1} y \texttt{L2} de enteros \textbf{estrictamente crecientes} (sin duplicados dentro de la misma lista), se pide transformar \texttt{L1} \textit{in-place} para que contenga la diferencia simétrica $(L_1 \cup L_2) \setminus (L_1 \cap L_2)$ ordenada de menor a mayor. Es decir, \texttt{L1} debe contener los elementos que estaban en \texttt{L1} o en \texttt{L2}, pero \textbf{no en ambas}. Los nodos con elementos exclusivos de \texttt{L2} deben transferirse a \texttt{L1} reenganchando punteros; los nodos con valores comunes a ambas listas deben eliminarse de las dos listas liberando su memoria con \texttt{disponer}; y \texttt{L2} debe quedar igual a \texttt{nil}.
+
+\begin{lstlisting}
+tipos
+    lista = ↑nodo
+    nodo = registro
+        dato: entero
+        sig: lista
+    freg
+
+procedimiento diferenciaSimetricaInPlace(e/s L1, L2: lista)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.15em]
+    \item \textbf{Entrada:} \texttt{L1 = [1, 3, 5, 7, 9]}, \texttt{L2 = [2, 3, 6, 7, 10]}
+    \item \textbf{Salida:} \texttt{L1 = [1, 2, 5, 6, 9, 10]}, \texttt{L2 = nil} (se liberan con \texttt{disponer} los dos nodos del \texttt{3} y los dos nodos del \texttt{7}).
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:} Coste temporal $O(N_1 + N_2)$ en un único recorrido simultáneo. Prohibido usar \texttt{nuevoDato} para crear nodos de datos.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 8: \texttt{particionarPorPivoteEstable}}{Nivel 2 --- Intermedio}
+Dada una lista enlazada con cabecera \texttt{L} (con campos \texttt{pri}, \texttt{ult} y \texttt{long}) y un entero \texttt{pivote}, se pide reorganizar los nodos de \texttt{L} \textit{in-place} de forma que aparezcan primero todos los elementos estrictamente menores que \texttt{pivote}, a continuación todos los iguales a \texttt{pivote}, y finalmente todos los estrictamente mayores que \texttt{pivote}. La partición debe ser \textbf{estable}: dentro de cada uno de los tres grupos, los nodos deben conservar exactamente el mismo orden relativo que tenían en la lista original. Los punteros \texttt{L.pri} y \texttt{L.ult} deben quedar correctamente actualizados.
+
+\begin{lstlisting}
+tipos
+    pNodo = ↑nodo
+    nodo = registro
+        dato: entero
+        sig: pNodo
+    freg
+    listaCab = registro
+        pri, ult: pNodo
+        long: natural
+    freg
+
+procedimiento particionarPorPivoteEstable(e/s L: listaCab; ent pivote: entero)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.15em]
+    \item \textbf{Entrada:} \texttt{L = [8, 3, 5, 2, 5, 9, 1, 5]}, \texttt{pivote = 5}
+    \item \textbf{Salida:} \texttt{L = [3, 2, 1, 5, 5, 5, 8, 9]} (\texttt{pri} apunta a \texttt{3}, \texttt{ult} apunta a \texttt{9}).
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:} Coste temporal $O(N)$ en una sola pasada y coste espacial adicional $O(1)$. Prohibido usar \texttt{nuevoDato}, \texttt{disponer} o intercambiar campos \texttt{dato} (deben moverse los nodos reenganchando sus punteros \texttt{sig}).
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 9: \texttt{emparejarSumaObjetivo}}{Nivel 2 --- Intermedio}
+Dada una lista simplemente enlazada \texttt{L} de enteros \textbf{estrictamente crecientes} y un entero \texttt{S}, se desea comprobar si el \textbf{primer} elemento de la lista (\texttt{L↑.dato}) forma pareja con algún otro nodo posterior de \texttt{L} tal que la suma de ambos sea igual a \texttt{S}, y repetir este proceso de manera anidada/recursiva entre los extremos: más general, extraer de \texttt{L} todas las parejas de nodos $(x, y)$ con $x < y$ tales que $x + y = S$, construyendo con los propios nodos extraídos una lista \texttt{Lpares} donde cada pareja ocupe dos nodos consecutivos $(x \to y)$, ordenada por valor creciente de $x$.
+
+\textit{Pista:} Aproveche la recursión o el avance sobre la lista para emparejar nodos simétricos o buscar el complemento sin reservar estructuras auxiliares.
+
+\begin{lstlisting}
+tipos
+    lista = ↑nodo
+    nodo = registro
+        dato: entero
+        sig: lista
+    freg
+
+procedimiento emparejarSumaObjetivo(e/s L: lista; ent S: entero; sal Lpares: lista)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.15em]
+    \item \textbf{Entrada:} \texttt{L = [1, 2, 4, 5, 6, 8, 9]}, \texttt{S = 10}
+    \item \textbf{Salida:} \texttt{L = [5]}, \texttt{Lpares = [1, 9, 2, 8, 4, 6]}
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:} Prohibido usar \texttt{nuevoDato} y \texttt{disponer}: \texttt{Lpares} se forma exclusivamente reenganchando los nodos desenganchados de \texttt{L}.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 10: \texttt{clonarVentanaDeslizante}}{Nivel 2 --- Intermedio}
+Dada una lista simplemente enlazada \texttt{L} de números reales y dos posiciones enteras $i, j$ ($1 \le i < j$, indexando el primer nodo de \texttt{L} en la posición $1$), construir y devolver en \texttt{Lmedias} una nueva lista enlazada que contenga las medias aritméticas $(\texttt{actual} + \texttt{siguiente}) / 2.0$ de cada par de elementos consecutivos situados ambos dentro de la ventana de posiciones $[i..j]$ de \texttt{L}. Si la lista \texttt{L} tiene menos de $i+1$ elementos, \texttt{Lmedias} será \texttt{nil}; si termina antes de la posición $j$, se procesarán los pares disponibles desde $i$ hasta el final de \texttt{L}. La lista \texttt{L} original no debe modificarse.
+
+\begin{lstlisting}
+tipos
+    listaReales = ↑nodoReal
+    nodoReal = registro
+        valor: real
+        sig: listaReales
+    freg
+
+procedimiento clonarVentanaDeslizante(ent L: listaReales; ent i, j: natural;
+                                      sal Lmedias: listaReales)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.15em]
+    \item \textbf{Entrada:} \texttt{L = [10.0, 2.0, 4.0, 8.0, 6.0, 20.0]}, \texttt{i = 2}, \texttt{j = 5} (sublista en $[2..5]$: \texttt{[2.0, 4.0, 8.0, 6.0]})
+    \item \textbf{Salida:} \texttt{Lmedias = [3.0, 6.0, 7.0]}
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:} Coste temporal $O(\min(j, N))$ deteniendo el recorrido tan pronto se alcance la posición $j$. Inserción al final de \texttt{Lmedias} en $O(1)$ por nodo mediante puntero al último.
+\end{cajaEjercicio}
+
+\newpage
+% =========================================================================
+% NIVEL 3: EJERCICIOS 11 AL 15
+% =========================================================================
+\section*{Nivel 3 --- Nivel Examen Estándar: Cirugía Compleja de Punteros (Ejercicios 11--15)}
+
+\begin{cajaEjercicio}{Ejercicio 11: \texttt{reordenarAlternandoExtremos}}{Nivel 3 --- Nivel Examen}
+Dada una lista simplemente enlazada \texttt{L} con elementos $a_1 \to a_2 \to a_3 \to \dots \to a_{n-1} \to a_n$, se pide reordenarla \textit{in-place} para que adopte la secuencia alternante entre principio y final:
+$$a_1 \to a_n \to a_2 \to a_{n-1} \to a_3 \to a_{n-2} \to \dots$$
+Para lograrlo en tiempo lineal y memoria constante, deberá dividir la lista por su punto medio (usando la técnica del puntero lento y rápido), invertir \textit{in-place} la segunda mitad y entrelazar ambas mitades reenganchando punteros.
+
+\begin{lstlisting}
+tipos
+    lista = ↑nodo
+    nodo = registro
+        dato: entero
+        sig: lista
+    freg
+
+procedimiento reordenarAlternandoExtremos(e/s L: lista)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.15em]
+    \item \textbf{Entrada:} \texttt{L = [1, 2, 3, 4, 5, 6]} $\implies$ \textbf{Salida:} \texttt{L = [1, 6, 2, 5, 3, 4]}
+    \item \textbf{Entrada:} \texttt{L = [10, 20, 30, 40, 50]} $\implies$ \textbf{Salida:} \texttt{L = [10, 50, 20, 40, 30]}
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:} Coste temporal estrictamente $O(N)$ y coste espacial adicional $O(1)$ (iterativo, sin recursión ni estructuras auxiliares). Prohibido usar \texttt{nuevoDato}, \texttt{disponer} o modificar el campo \texttt{dato} de los nodos.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 12: \texttt{fusionarIntervalosSolapados}}{Nivel 3 --- Nivel Examen}
+Se representa una secuencia de intervalos cerrados de números enteros $[ini, fin]$ (con $ini \le fin$) mediante una lista simplemente enlazada \texttt{L} \textbf{ordenada por \texttt{ini} creciente} (y en caso de empate, por \texttt{fin} creciente). Dos intervalos $[a, b]$ y $[c, d]$ con $a \le c$ deben fusionarse en uno solo $[\min(a,c), \max(b,d)]$ si se solapan o son contiguos, es decir, si $c \le b + 1$. Implemente un procedimiento que fusione \textit{in-place} todos los intervalos solapados o contiguos de \texttt{L}, liberando con \texttt{disponer} todos los nodos absorbidos.
+
+\begin{lstlisting}
+tipos
+    listaInterv = ↑nodoInterv
+    nodoInterv = registro
+        ini, fin: entero
+        sig: listaInterv
+    freg
+
+procedimiento fusionarIntervalosSolapados(e/s L: listaInterv)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.15em]
+    \item \textbf{Entrada:} \texttt{L = [[1, 3], [2, 6], [7, 8], [10, 15], [12, 13], [18, 20]]}
+    \item \textbf{Salida:} \texttt{L = [[1, 8], [10, 15], [18, 20]]} (se fusionan \texttt{[1,3]}, \texttt{[2,6]} y el contiguo \texttt{[7,8]} en \texttt{[1,8]}; \texttt{[12,13]} queda absorbido en \texttt{[10,15]}; se liberan 3 nodos).
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:} Coste temporal $O(N)$ en una sola pasada y coste espacial $O(1)$. Prohibido usar \texttt{nuevoDato}.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 13: \texttt{descomprimirRLEInPlace}}{Nivel 3 --- Nivel Examen}
+Una lista comprimida mediante \textit{Run-Length Encoding} (RLE) almacena en cada nodo un carácter \texttt{simbolo} y un contador natural \texttt{rep} ($\ge 0$). Se pide transformar la lista \texttt{L} \textit{in-place} para descomprimirla bajo las siguientes reglas:
+\begin{enumerate}[leftmargin=1.8em, itemsep=0.1em]
+    \item Si un nodo tiene \texttt{rep = 0}, es un nodo nulo y debe eliminarse de la lista liberándolo con \texttt{disponer}.
+    \item Si un nodo tiene \texttt{rep = 1}, se conserva tal cual.
+    \item Si un nodo tiene \texttt{rep = k > 1}, su campo \texttt{rep} se actualiza a \texttt{1} y se insertan inmediatamente detrás de él $k-1$ nuevos nodos (con \texttt{nuevoDato}) con el mismo \texttt{simbolo} y \texttt{rep = 1}.
+\end{enumerate}
+
+\begin{lstlisting}
+tipos
+    listaRLE = ↑nodoRLE
+    nodoRLE = registro
+        simbolo: caracter
+        rep: natural
+        sig: listaRLE
+    freg
+
+procedimiento descomprimirRLEInPlace(e/s L: listaRLE)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.15em]
+    \item \textbf{Entrada:} \texttt{L = [('A', 0), ('B', 3), ('C', 0), ('D', 1), ('E', 2)]}
+    \item \textbf{Salida:} \texttt{L = [('B', 1), ('B', 1), ('B', 1), ('D', 1), ('E', 1), ('E', 1)]}
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:} Coste temporal $O(N_{\text{original}} + N_{\text{final}})$ en una única pasada y espacio auxiliar $O(1)$.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 14: \texttt{purgarSubsecuenciasDecrecientes}}{Nivel 3 --- Nivel Examen}
+Dada una lista simplemente enlazada \texttt{L} de enteros (no necesariamente ordenada), llamamos \textit{racha decreciente} a toda subsecuencia maximal de \textbf{2 o más nodos consecutivos} cuyos valores sean estrictamente decrecientes ($x_1 > x_2 > \dots > x_k$ con $k \ge 2$). Se pide desconectar de \texttt{L} \textbf{todos} los nodos pertenecientes a cualquier racha decreciente (incluyendo el primer y el último nodo de cada racha) y pasarlos, conservando su orden original de aparición, a la lista de salida \texttt{Lpurgados}.
+
+\begin{lstlisting}
+tipos
+    lista = ↑nodo
+    nodo = registro
+        dato: entero
+        sig: lista
+    freg
+
+procedimiento purgarSubsecuenciasDecrecientes(e/s L: lista; sal Lpurgados: lista)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.15em]
+    \item \textbf{Entrada:} \texttt{L = [3, 8, 5, 2, 6, 6, 9, 4, 10]}
+    \item \textbf{Salida:} \texttt{L = [3, 6, 6, 10]}, \texttt{Lpurgados = [8, 5, 2, 9, 4]} (las rachas estrictamente decrecientes de longitud $\ge 2$ eran \texttt{8 > 5 > 2} y \texttt{9 > 4}).
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:} Coste temporal $O(N)$ en una única pasada sobre \texttt{L}. Prohibido usar \texttt{nuevoDato} y \texttt{disponer} para los nodos de datos: todos los nodos se reenganchan entre \texttt{L} y \texttt{Lpurgados}.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 15: \texttt{sincronizarLogsTemporales}}{Nivel 3 --- Nivel Examen}
+Se dispone de dos listas de eventos \texttt{logA} y \texttt{logB}, ambas \textbf{ordenadas crecientemente por su instante de tiempo \texttt{t}} (natural). Dado un margen de tolerancia $\Delta t$ (\texttt{delta: natural}), se desea extraer de \texttt{logA} (desenganchándolos sin copiar nodos) todos aquellos eventos cuyo instante $t_A$ esté a distancia menor o igual que $\Delta t$ de algún evento $t_B$ de \texttt{logB} (es decir, $|t_A - t_B| \le \Delta t$), pasándolos en el mismo orden a la lista de salida \texttt{Lcoincidentes}. La lista \texttt{logB} solo se consulta y no debe modificarse.
+
+\begin{lstlisting}
+tipos
+    listaEventos = ↑nodoEvento
+    nodoEvento = registro
+        t: natural
+        codigo: entero
+        sig: listaEventos
+    freg
+
+procedimiento sincronizarLogsTemporales(e/s logA: listaEventos; ent logB: listaEventos;
+                                        ent delta: natural; sal Lcoincidentes: listaEventos)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.15em]
+    \item \textbf{Entrada:} \texttt{logA = [(2,101), (10,102), (15,103), (25,104), (30,105)]}, \texttt{logB = [(8,201), (28,202)]}, \texttt{delta = 3}
+    \item \textbf{Salida:} \texttt{logA = [(2,101), (15,103)]}, \texttt{Lcoincidentes = [(10,102), (25,104), (30,105)]} (\texttt{10} está a distancia $2$ de \texttt{8}; \texttt{25} y \texttt{30} están a distancia $\le 3$ de \texttt{28}).
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:} Coste temporal estrictamente lineal $O(N_A + N_B)$ mediante avance coordinado de dos punteros (un recorrido anidado $O(N_A \cdot N_B)$ se calificará con $0$ puntos). Prohibido usar \texttt{nuevoDato}.
+\end{cajaEjercicio}
+
+\newpage
+% =========================================================================
+% NIVEL 4: EJERCICIOS 16 AL 20
+% =========================================================================
+\section*{Nivel 4 --- Nivel Examen Difícil / Boss: Listas Multinivel, Circulares y Dispersas (Ejercicios 16--20)}
+
+\begin{cajaEjercicio}{Ejercicio 16: \texttt{aplanarListaMultinivelPorPrioridad}}{Nivel 4 --- Nivel Boss}
+Un gestor de proyectos organiza sus tareas en una lista simplemente enlazada de categorías (\texttt{listaCat}). Cada nodo categoría almacena su \texttt{nombreCat} y un puntero \texttt{tareas} a una sublista simplemente enlazada de tareas (\texttt{listaTareas}) que está \textbf{ordenada de menor a mayor por \texttt{idTarea}} (sin duplicados de \texttt{idTarea} en todo el sistema). Dado un entero \texttt{umbralPrio}, se pide:
+\begin{enumerate}[leftmargin=1.8em, itemsep=0.1em]
+    \item Desenganchar de todas las sublistas aquellas tareas que cumplan $\texttt{prioridad} \ge \texttt{umbralPrio}$ y fusionarlas todas en una única lista de salida \texttt{Lurgentes} que quede \textbf{ordenada crecientemente por \texttt{idTarea}}.
+    \item Eliminar de la lista principal \texttt{L} (liberando su nodo categoría con \texttt{disponer}) toda categoría cuya sublista \texttt{tareas} quede vacía tras la extracción.
+\end{enumerate}
+
+\begin{lstlisting}
+tipos
+    listaTareas = ↑nodoTarea
+    nodoTarea = registro
+        idTarea: natural
+        prioridad: entero
+        sig: listaTareas
+    freg
+
+    listaCat = ↑nodoCat
+    nodoCat = registro
+        nombreCat: cadena
+        tareas: listaTareas
+        sig: listaCat
+    freg
+
+procedimiento aplanarListaMultinivelPorPrioridad(e/s L: listaCat; ent umbralPrio: entero;
+                                                 sal Lurgentes: listaTareas)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.15em]
+    \item \textbf{Entrada:} \texttt{umbralPrio = 5}, \texttt{L = [ ("Red", [(10, 7), (30, 2)]), ("BBDD", [(20, 9), (40, 8)]), ("UI", [(15, 1)]) ]}
+    \item \textbf{Salida:} \texttt{L = [ ("Red", [(30, 2)]), ("UI", [(15, 1)]) ]} (la categoría \texttt{"BBDD"} se libera con \texttt{disponer}), \texttt{Lurgentes = [(10, 7), (20, 9), (40, 8)]}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:} Prohibido usar \texttt{nuevoDato} para nodos de tarea (se reutilizan los nodos extraídos fusionándolos ordenadamente). Las categorías vacías deben liberarse con \texttt{disponer}.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 17: \texttt{repartirAnilloEnTurnos}}{Nivel 4 --- Nivel Boss}
+Un planificador \textit{Round-Robin} gestiona un conjunto de procesos mediante una \textbf{lista circular simplemente enlazada} a la que se accede a través de un único puntero \texttt{anillo} que apunta a su \textbf{último} nodo (de modo que \texttt{anillo↑.sig} es el primer proceso del anillo; si el anillo está vacío, \texttt{anillo = nil}). Dado un cuanto de tiempo $Q > 0$ y un número de rondas $R \ge 1$, se pide simular hasta $R$ vueltas completas al anillo. En cada turno de un proceso:
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item Se resta $Q$ a su campo \texttt{rafagaRestante}.
+    \item Si tras la resta $\texttt{rafagaRestante} \le 0$, se fija $\texttt{rafagaRestante} := 0$, el nodo se \textbf{desengancha} del anillo circular y se encola al final de la cola dinámica \texttt{finalizados} (inicialmente vacía, con punteros \texttt{pri} y \texttt{ult}).
+\end{itemize}
+Si el anillo se queda sin procesos antes de completar las $R$ rondas, la simulación termina inmediatamente.
+
+\begin{lstlisting}
+tipos
+    pProceso = ↑nodoProceso
+    nodoProceso = registro
+        pid: natural
+        rafagaRestante: entero
+        sig: pProceso
+    freg
+    colaProcesos = registro
+        pri, ult: pProceso
+    freg
+
+procedimiento repartirAnilloEnTurnos(e/s anillo: pProceso; ent Q, R: natural;
+                                     sal finalizados: colaProcesos)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.15em]
+    \item \textbf{Entrada:} Anillo con primero $\to$ último \texttt{[(1, 5), (2, 12), (3, 3), (4, 8)]} (\texttt{anillo} apunta al nodo \texttt{(4, 8)}), \texttt{Q = 4}, \texttt{R = 2}.
+    \item \textbf{Tras Ronda 1:} \texttt{(3,0)} termina; quedan \texttt{[(1, 1), (2, 8), (4, 4)]}.
+    \item \textbf{Tras Ronda 2:} \texttt{(1,0)} y \texttt{(4,0)} terminan; queda en \texttt{anillo} solo \texttt{[(2, 4)]} apuntándose a sí mismo. \texttt{finalizados = [(3, 0), (1, 0), (4, 0)]}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:} Coste $O(R \cdot N)$ en tiempo y $O(1)$ en espacio adicional. Prohibido usar \texttt{nuevoDato} y \texttt{disponer}; los nodos se transfieren directamente del anillo a la cola \texttt{finalizados}. Cuidado especial con el caso de un único nodo en el anillo.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 18: \texttt{multiplicarPolinomiosDispersos}}{Nivel 4 --- Nivel Boss}
+Un polinomio disperso $P(x) = \sum c_i x^{g_i}$ se representa como una lista simplemente enlazada de monomios \textbf{ordenada en orden estrictamente decreciente de \texttt{grado}}, almacenando únicamente aquellos términos con coeficiente no nulo ($|\texttt{coef}| > 10^{-9}$). Dados dos polinomios \texttt{P1} y \texttt{P2}, implemente una función o procedimiento que construya un nuevo polinomio \texttt{Prod} correspondiente al producto algebraico $P_1(x) \cdot P_2(x)$, agrupando los términos del mismo grado y \textbf{eliminando (liberando con \texttt{disponer})} cualquier nodo cuyo coeficiente resultante se anule tras sumar términos de igual grado.
+
+\begin{lstlisting}
+tipos
+    polinomio = ↑monomio
+    monomio = registro
+        coef: real
+        grado: natural
+        sig: polinomio
+    freg
+
+procedimiento multiplicarPolinomiosDispersos(ent P1, P2: polinomio; sal Prod: polinomio)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.15em]
+    \item \textbf{Entrada:} $P_1(x) = 2x^3 - 3x + 1 \equiv \texttt{[(2.0, 3), (-3.0, 1), (1.0, 0)]}$, $P_2(x) = 2x^2 + 3 \equiv \texttt{[(2.0, 2), (3.0, 0)]}$
+    \item \textbf{Salida:} $Prod(x) = 4x^5 + 2x^2 - 9x + 3 \equiv \texttt{[(4.0, 5), (2.0, 2), (-9.0, 1), (3.0, 0)]}$ (el término de grado $3$ se cancela: $2\cdot 3x^3 + (-3)\cdot 2x^3 = 0x^3$, por lo que no debe figurar en \texttt{Prod}).
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:} Las listas de entrada \texttt{P1} y \texttt{P2} no deben modificarse. Ningún nodo con coeficiente $0.0$ puede permanecer en \texttt{Prod}.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 19: \texttt{reconstruirSaltosAdelante}}{Nivel 4 --- Nivel Boss}
+Dada una lista enlazada \texttt{L} donde cada nodo dispone, además de su puntero habitual \texttt{sig}, de un segundo puntero \texttt{salto: lista}, se desea rellenar en tiempo lineal $O(N)$ el campo \texttt{salto} de todos los nodos de la lista. Para cada nodo $u$, \texttt{u↑.salto} debe apuntar al \textbf{primer nodo posterior} $v$ en la lista tal que $\texttt{v↑.dato} > \texttt{u↑.dato}$, o valer \texttt{nil} si no existe ningún nodo a su derecha con dato estrictamente mayor.
+
+\textit{Indicación:} Mantenga una pila auxiliar enlazada de punteros a aquellos nodos pendientes que aún no han encontrado un elemento mayor (pila monótona decreciente).
+
+\begin{lstlisting}
+tipos
+    listaSaltos = ↑nodoSalto
+    nodoSalto = registro
+        dato: entero
+        sig: listaSaltos
+        salto: listaSaltos
+    freg
+
+procedimiento reconstruirSaltosAdelante(e/s L: listaSaltos)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.15em]
+    \item \textbf{Entrada:} \texttt{L = [5 -> 3 -> 4 -> 8 -> 6 -> 2]}
+    \item \textbf{Salida:}
+    \begin{itemize}[itemsep=0em]
+        \item El nodo \texttt{5} tiene \texttt{salto} $\to$ nodo \texttt{8}.
+        \item El nodo \texttt{3} tiene \texttt{salto} $\to$ nodo \texttt{4}.
+        \item El nodo \texttt{4} tiene \texttt{salto} $\to$ nodo \texttt{8}.
+        \item Los nodos \texttt{8}, \texttt{6} y \texttt{2} tienen \texttt{salto = nil}.
+    \end{itemize}
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:} Coste temporal estrictamente $O(N)$ en el caso peor (cada nodo entra y sale a lo sumo una vez de la pila auxiliar; un doble bucle $O(N^2)$ no es válido). Toda la memoria auxiliar usada por la pila debe quedar liberada antes de terminar.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 20: \texttt{compactarMatrizDispersaFilas}}{Nivel 4 --- Nivel Boss}
+Una matriz cuadrada dispersa $M$ de reales se representa como una lista simplemente enlazada de filas no vacías (\texttt{listaFilas}), ordenada por \texttt{indiceFila} creciente. Cada nodo de fila apunta a una lista simplemente enlazada de celdas no nulas (\texttt{listaCols}), ordenada por \texttt{indiceCol} creciente. Dado un umbral de tolerancia $\varepsilon > 0$ (\texttt{eps: real}), se pide recorrer la matriz y, para cada fila $i$:
+\begin{enumerate}[leftmargin=1.8em, itemsep=0.1em]
+    \item Eliminar de la fila $i$ (liberando con \texttt{disponer}) todas las celdas fuera de la diagonal principal ($\texttt{indiceCol} \neq i$) cuyo valor cumpla $|\texttt{valor}| < \varepsilon$, acumulando la suma algebraica $S_i$ de los valores eliminados en esa fila.
+    \item Si $S_i \neq 0.0$, sumar $S_i$ al elemento diagonal $(i, i)$ de esa fila (creando e insertando ordenadamente el nodo $(i, i)$ con \texttt{nuevoDato} si no existía).
+    \item Si tras esto el propio elemento diagonal $(i, i)$ tiene $|\texttt{valor}| < \varepsilon$, eliminarlo también con \texttt{disponer}.
+    \item Si la lista de columnas de la fila $i$ queda completamente vacía, eliminar el nodo de la fila $i$ de \texttt{listaFilas} con \texttt{disponer}.
+\end{enumerate}
+
+\begin{lstlisting}
+tipos
+    listaCols = ↑nodoCol
+    nodoCol = registro
+        indiceCol: natural
+        valor: real
+        sig: listaCols
+    freg
+
+    listaFilas = ↑nodoFila
+    nodoFila = registro
+        indiceFila: natural
+        columnas: listaCols
+        sig: listaFilas
+    freg
+
+procedimiento compactarMatrizDispersaFilas(e/s M: listaFilas; ent eps: real)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.15em]
+    \item \textbf{Entrada (\texttt{eps = 0.5}):}
+    \begin{itemize}[itemsep=0em]
+        \item Fila 1: \texttt{[(col 1, 2.0), (col 3, 0.2), (col 5, 0.1)]} $\implies$ se borran col 3 y col 5 ($S_1 = 0.3$), se suma a la diagonal $(1,1)$ quedando \texttt{[(col 1, 2.3)]}.
+        \item Fila 2: \texttt{[(col 1, 0.3), (col 4, -0.3)]} $\implies$ se borran ambas ($S_2 = 0.0$), la fila queda sin celdas y el nodo de la Fila 2 se elimina de \texttt{M}.
+        \item Fila 3: \texttt{[(col 1, 0.4), (col 2, 0.3)]} $\implies$ se borran ambas ($S_3 = 0.7 \ge 0.5$), se crea el nodo diagonal $(3,3)$ quedando \texttt{[(col 3, 0.7)]}.
+    \end{itemize}
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:} Coste temporal $O(\text{número total de celdas no nulas})$ y coste espacial adicional $O(1)$.
+\end{cajaEjercicio}
+
+\end{document}

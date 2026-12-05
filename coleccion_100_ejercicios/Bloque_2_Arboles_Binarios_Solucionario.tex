@@ -1,0 +1,1473 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{estilo_eda}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\textbf{EDA --- 100 Ejercicios (Solucionario)}}
+\rhead{\small\textbf{Bloque 2: Árboles Binarios (Ej. 21--40)}}
+\cfoot{Página \thepage}
+
+\begin{document}
+
+\begin{center}
+    {\LARGE \textbf{Colección de 100 Ejercicios Inéditos de Pseudocódigo (EDA)}}\\[0.4em]
+    {\Large \textbf{BLOQUE 2: Árboles Binarios Generales (\texttt{arbin}) --- Solucionario (Ejercicios 21 al 40)}}\\[0.4em]
+    {\normalsize Universidad de Zaragoza --- Estructuras de Datos y Algoritmos}
+\end{center}
+\vspace{0.3em}
+\hrule
+\vspace{0.8em}
+
+\tableofcontents
+\vspace{0.8em}
+\hrule
+\newpage
+
+% =========================================================================
+% NIVEL 1
+% =========================================================================
+\section{Nivel 1 --- Calentamiento y Recorridos Básicos (Soluciones 21--25)}
+
+\begin{cajaEjercicio}{Solución Ejercicio 21: contarNodosUnigenitos}{Nivel 1}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:}
+Realizamos un recorrido recursivo directo sobre el árbol binario. En cada nodo no vacío comprobamos si es unigénito (tiene hijo izquierdo no nulo y derecho nulo, o viceversa) y, en tal caso, verificamos si su \texttt{dato} supera estrictamente al \texttt{dato} de ese único hijo. Sumamos $1$ o $0$ según cumpla la condición al resultado de las llamadas recursivas sobre los subárboles izquierdo y derecho.
+
+\textbf{Trampa habitual de examen:}
+Intentar acceder a \texttt{a↑.izq↑.dato} o \texttt{a↑.der↑.dato} antes de haber comprobado que el puntero correspondiente no es \texttt{nil} (desreferencia de puntero nulo), o cortar la recursión cuando un nodo es unigénito olvidando que su único hijo puede contener a su vez más nodos unigénitos debajo.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+funcion contarNodosUnigenitos(ent a: arbin) devuelve natural
+    variables
+        cuentaActual: natural
+principio
+    si a = nil entonces
+        devuelve 0
+    sino
+        cuentaActual := 0
+        si (a↑.izq ≠ nil) and (a↑.der = nil) entonces
+            si a↑.dato > a↑.izq↑.dato entonces
+                cuentaActual := 1
+            fsi
+        sino_si (a↑.izq = nil) and (a↑.der ≠ nil) entonces
+            si a↑.dato > a↑.der↑.dato entonces
+                cuentaActual := 1
+            fsi
+        fsi
+        devuelve cuentaActual + contarNodosUnigenitos(a↑.izq)
+                              + contarNodosUnigenitos(a↑.der)
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} Sea $N$ el número de nodos del árbol. Cada nodo es visitado exactamente una vez y en cada visita se realizan comparaciones y sumas de coste constante $O(1)$. Por tanto, el tiempo total es $\Theta(N)$ en todos los casos.
+    \item \textbf{Coste espacial:} El espacio adicional corresponde a los registros de activación en la pila de recursión, cuya profundidad máxima coincide con la altura $h$ del árbol: $O(h)$, siendo $O(\log N)$ en árboles equilibrados y $O(N)$ en el caso peor (árbol degenerado).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 22: espejoSelectivoPorNivel}{Nivel 1}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:}
+Como la cabecera pública \texttt{espejoSelectivoPorNivel(a)} no recibe el nivel actual, diseñamos un procedimiento auxiliar por inmersión \texttt{espejoNivelRec(a, nivel)} pasando \texttt{nivel = 0} en la llamada inicial desde la raíz. Si \texttt{nivel mod 2 = 0}, intercambiamos los punteros \texttt{a↑.izq} y \texttt{a↑.der} mediante una variable auxiliar de tipo puntero \texttt{arbin}, y continuamos recursivamente hacia ambos hijos con \texttt{nivel + 1}.
+
+\textbf{Trampa habitual de examen:}
+Intercambiar los valores (\texttt{a↑.izq↑.dato} con \texttt{a↑.der↑.dato}) en vez de los punteros (\texttt{a↑.izq} con \texttt{a↑.der}), lo cual falla estrepitosamente cuando uno de los hijos es \texttt{nil} o cuando los subárboles tienen descendientes que deben moverse junto con su raíz.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+procedimiento espejoNivelRec(e/s a: arbin; ent nivel: natural)
+    variables
+        aux: arbin
+principio
+    si a ≠ nil entonces
+        si (nivel mod 2) = 0 entonces
+            aux := a↑.izq
+            a↑.izq := a↑.der
+            a↑.der := aux
+        fsi
+        espejoNivelRec(a↑.izq, nivel + 1)
+        espejoNivelRec(a↑.der, nivel + 1)
+    fsi
+fin
+
+procedimiento espejoSelectivoPorNivel(e/s a: arbin)
+principio
+    espejoNivelRec(a, 0)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} Se visita cada uno de los $N$ nodos del árbol exactamente una vez, realizando un intercambio de punteros en $O(1)$ en los niveles pares. Coste temporal $\Theta(N)$.
+    \item \textbf{Coste espacial:} $O(1)$ memoria dinámica (cero llamadas a \texttt{nuevoDato}) y $O(h)$ espacio en la pila de recursión, donde $h$ es la altura del árbol.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 23: existeCaminoMonotono}{Nivel 1}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:}
+En cada nodo no nulo necesitamos comprobar si es hoja (en cuyo caso hemos completado un camino estrictamente creciente y devolvemos \texttt{verdad}) o si alguno de sus hijos no nulos tiene un valor estrictamente mayor que el nodo actual y permite alcanzar una hoja de forma monótona. Usando el operador en cortocircuito \texttt{orelse}, si la rama izquierda ya contiene un camino válido, ni siquiera se explora la rama derecha.
+
+\textbf{Trampa habitual de examen:}
+Devolver \texttt{verdad} al llegar a un puntero \texttt{nil} cuando el padre tenía un solo hijo (confundiendo un hijo nulo de un nodo unigénito con una hoja real). Un camino raíz-hoja solo termina en un nodo $v$ tal que \texttt{v↑.izq = nil} y \texttt{v↑.der = nil}.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+funcion existeCaminoMonotono(ent a: arbin) devuelve booleano
+    variables
+        okIzq, okDer: booleano
+principio
+    si a = nil entonces
+        devuelve falso
+    sino_si (a↑.izq = nil) and (a↑.der = nil) entonces
+        { Hemos llegado a una hoja cumpliendo el crecimiento estricto }
+        devuelve verdad
+    sino
+        okIzq := (a↑.izq ≠ nil) andthen (a↑.izq↑.dato > a↑.dato)
+                 andthen existeCaminoMonotono(a↑.izq)
+        si okIzq entonces
+            devuelve verdad
+        sino
+            okDer := (a↑.der ≠ nil) andthen (a↑.der↑.dato > a↑.dato)
+                     andthen existeCaminoMonotono(a↑.der)
+            devuelve okDer
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} En el caso peor (cuando ningún camino es monótono o el único válido está en la última rama explorada), se visita cada nodo a lo sumo una vez con trabajo $O(1)$ por nodo, dando un coste temporal $O(N)$. En el mejor caso, poda ramas en cuanto un hijo no supera al padre, pudiendo terminar en $O(h)$.
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión, siendo $h$ la altura del árbol.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 24: profundidadHojaMasCercana}{Nivel 1}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:}
+Realizamos una inmersión o cálculo recursivo bottom-up: si el árbol es vacío devolvemos $-1$. Si el nodo actual es una hoja (\texttt{izq = nil} y \texttt{der = nil}), devolvemos $0$ si su \texttt{dato > 0}, o $-1$ si su \texttt{dato <= 0}. Si es un nodo interno, calculamos recursivamente la profundidad mínima en el subárbol izquierdo (\texttt{dIzq}) y en el derecho (\texttt{dDer}): si ambos son $-1$, devolvemos $-1$; si solo uno es $\ge 0$, devolvemos ese valor $+ 1$; y si ambos son $\ge 0$, devolvemos $1 + \min(\texttt{dIzq}, \texttt{dDer})$.
+
+\textbf{Trampa habitual de examen:}
+Tomar simplemente $\min(\texttt{dIzq}, \texttt{dDer})$ sin filtrar el valor centinela $-1$: como $-1$ es menor que cualquier distancia positiva, un simple mínimo elegiría siempre $-1$ y arruinaría el resultado.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+funcion profundidadHojaMasCercana(ent a: arbin) devuelve entero
+    variables
+        dIzq, dDer: entero
+principio
+    si a = nil entonces
+        devuelve -1
+    sino_si (a↑.izq = nil) and (a↑.der = nil) entonces
+        si a↑.dato > 0 entonces
+            devuelve 0
+        sino
+            devuelve -1
+        fsi
+    sino
+        dIzq := profundidadHojaMasCercana(a↑.izq)
+        dDer := profundidadHojaMasCercana(a↑.der)
+        si (dIzq = -1) and (dDer = -1) entonces
+            devuelve -1
+        sino_si dIzq = -1 entonces
+            devuelve 1 + dDer
+        sino_si dDer = -1 entonces
+            devuelve 1 + dIzq
+        sino_si dIzq <= dDer entonces
+            devuelve 1 + dIzq
+        sino
+            devuelve 1 + dDer
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} Cada uno de los $N$ nodos del árbol se visita exactamente una vez, ejecutando operaciones aritméticas y condicionales en $O(1)$. Coste temporal $\Theta(N)$.
+    \item \textbf{Coste espacial:} $O(h)$ registros de activación en la pila de recursión, donde $h$ es la altura del árbol.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 25: reemplazarPorSumaHijosInmediatos}{Nivel 1}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:}
+Hay dos formas limpias de evitar que la modificación de un hijo altere el cálculo de su padre:
+1) Actualizar en \textbf{preorden} (de arriba abajo): como cada nodo interno solo necesita los valores \textit{originales} de sus hijos inmediatos (\texttt{a↑.izq↑.dato} y \texttt{a↑.der↑.dato}), si el padre lee los datos de sus hijos y actualiza su propio \texttt{a↑.dato} \textbf{antes} de invocar recursivamente sobre \texttt{a↑.izq} y \texttt{a↑.der}, cuando los hijos modifiquen su \texttt{dato} el padre ya habrá leído sus valores originales.
+2) O bien en postorden devolviendo el valor antiguo por un parámetro \texttt{sal}. La opción en preorden es directa, no requiere inmersión y resuelve el problema en $O(N)$ con código minimalista.
+
+\textbf{Trampa habitual de examen:}
+Hacer la actualización en postorden leyendo directamente \texttt{a↑.izq↑.dato + a↑.der↑.dato} después de las llamadas recursivas (lo que sumaría los valores ya modificados de los hijos, propagando sumas de niveles inferiores hacia arriba), o modificar también las hojas poniéndolas a $0$.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+procedimiento reemplazarPorSumaHijosInmediatos(e/s a: arbin)
+    variables
+        sumaHijos: entero
+principio
+    si a ≠ nil entonces
+        { Solo se modifican los nodos internos (al menos un hijo no nulo) }
+        si (a↑.izq ≠ nil) or (a↑.der ≠ nil) entonces
+            sumaHijos := 0
+            si a↑.izq ≠ nil entonces
+                sumaHijos := sumaHijos + a↑.izq↑.dato
+            fsi
+            si a↑.der ≠ nil entonces
+                sumaHijos := sumaHijos + a↑.der↑.dato
+            fsi
+            { Actualizamos el padre ANTES de transformar a sus hijos }
+            a↑.dato := sumaHijos
+            reemplazarPorSumaHijosInmediatos(a↑.izq)
+            reemplazarPorSumaHijosInmediatos(a↑.der)
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} Recorrido único en preorden que visita cada nodo del árbol exactamente una vez con coste $O(1)$ por nodo $\implies \Theta(N)$.
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión, siendo $h$ la altura del árbol.
+\end{itemize}
+\end{cajaEjercicio}
+
+\newpage
+% =========================================================================
+% NIVEL 2
+% =========================================================================
+\section{Nivel 2 --- Intermedio: Inmersión Postorden y Construcción de Listas (Soluciones 26--30)}
+
+\begin{cajaEjercicio}{Solución Ejercicio 26: esArbolSuma}{Nivel 2}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:}
+Para comprobar en una única pasada $O(N)$ si todo nodo interno vale la suma de todos los nodos de sus subárboles izquierdo y derecho, diseñamos un procedimiento inmersivo en postorden \texttt{esArbolSumaRec(a, ok, sumaTotal)} que devuelve dos parámetros \texttt{sal}: el booleano \texttt{ok} (si el subárbol cumple la propiedad) y el entero \texttt{sumaTotal} (la suma de todos los nodos del subárbol \texttt{a}, incluido su raíz).
+\textit{Detalle elegante:} Si un nodo interno cumple la propiedad ($\texttt{a↑.dato} = \texttt{sumaIzq} + \texttt{sumaDer}$), la suma total de su subárbol es simplemente $\texttt{a↑.dato} + \texttt{sumaIzq} + \texttt{sumaDer} = 2 \cdot \texttt{a↑.dato}$.
+
+\textbf{Trampa habitual de examen:}
+Escribir una función \texttt{esArbolSuma(a)} que en cada nodo llame a una función separada \texttt{sumaArbol(a↑.izq) + sumaArbol(a↑.der)}. Esa solución recalcula las sumas desde cero en cada nivel y tiene coste temporal $O(N^2)$ en árboles degenerados (y $O(N \log N)$ en equilibrados), perdiendo la mitad de la puntuación del ejercicio.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+procedimiento esArbolSumaRec(ent a: arbin; sal esSuma: booleano;
+                             sal sumaSubarbol: entero)
+    variables
+        okIzq, okDer: booleano
+        sIzq, sDer: entero
+principio
+    si a = nil entonces
+        esSuma := verdad
+        sumaSubarbol := 0
+    sino_si (a↑.izq = nil) and (a↑.der = nil) entonces
+        { Las hojas cumplen trivialmente la propiedad }
+        esSuma := verdad
+        sumaSubarbol := a↑.dato
+    sino
+        esArbolSumaRec(a↑.izq, okIzq, sIzq)
+        si not okIzq entonces
+            esSuma := falso
+            sumaSubarbol := 0
+        sino
+            esArbolSumaRec(a↑.der, okDer, sDer)
+            esSuma := okDer and (a↑.dato = sIzq + sDer)
+            sumaSubarbol := a↑.dato + sIzq + sDer
+        fsi
+    fsi
+fin
+
+funcion esArbolSuma(ent a: arbin) devuelve booleano
+    variables
+        ok: booleano
+        suma: entero
+principio
+    esArbolSumaRec(a, ok, suma)
+    devuelve ok
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} Gracias a la inmersión con dos parámetros de salida (\texttt{esSuma} y \texttt{sumaSubarbol}), cada nodo se visita a lo sumo una vez (con poda temprana si el subárbol izquierdo ya falla), realizando solo operaciones de coste $O(1)$. El coste temporal en el caso peor es estrictamente $O(N)$.
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión, siendo $h$ la altura del árbol.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 27: podarHojasValor}{Nivel 2}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:}
+La clave para lograr la poda en cascada en una \textbf{única pasada} es utilizar un recorrido estrictamente en \textbf{postorden} pasando el puntero del árbol por entrada/salida (\texttt{e/s a: arbin}):
+1) Primero podamos recursivamente el subárbol izquierdo \texttt{podarHojasValor(a↑.izq, x)}.
+2) Segundo podamos recursivamente el subárbol derecho \texttt{podarHojasValor(a↑.der, x)}.
+3) Al regresar de ambas llamadas, si los hijos de \texttt{a} fueron eliminados, \texttt{a↑.izq} y \texttt{a↑.der} ya valdrán \texttt{nil}. Por tanto, basta comprobar \textbf{ahora} si \texttt{(a↑.izq = nil) and (a↑.der = nil) and (a↑.dato = x)}; en caso afirmativo, liberamos el nodo con \texttt{disponer(a)} y asignamos \texttt{a := nil}.
+
+\textbf{Trampa habitual de examen:}
+Comprobar si el nodo es hoja \textit{antes} de llamar recursivamente a sus hijos (preorden), lo cual solo elimina las hojas iniciales pero no los nodos padres que se convierten en nuevas hojas tras perder a sus hijos. Otro error grave es hacer \texttt{a := nil} sin llamar antes a \texttt{disponer(a)} (fuga de memoria).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+procedimiento podarHojasValor(e/s a: arbin; ent x: entero)
+principio
+    si a ≠ nil entonces
+        { 1. Primero podamos en postorden los dos subárboles hijos }
+        podarHojasValor(a↑.izq, x)
+        podarHojasValor(a↑.der, x)
+        { 2. Si el nodo actual era hoja o se ha quedado convertido en hoja }
+        si (a↑.izq = nil) and (a↑.der = nil) and (a↑.dato = x) entonces
+            disponer(a)
+            a := nil
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} Recorrido único en postorden: cada uno de los $N$ nodos se visita exactamente una vez y realiza trabajo constante $O(1)$ (incluyendo el posible \texttt{disponer}). Coste temporal $\Theta(N)$.
+    \item \textbf{Coste espacial:} $O(h)$ registros en la pila de recursión, siendo $h$ la altura del árbol.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 28: listarFronteraDerecha}{Nivel 2}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:}
+Si recorremos el árbol en profundidad visitando siempre \textbf{primero el hijo derecho y luego el hijo izquierdo} (preorden inverso: Raíz -- Derecha -- Izquierda), el \textbf{primer nodo} que visitemos en cualquier nivel $d$ será garantizadamente el nodo situado más a la derecha de ese nivel $d$.
+Llevando por parámetro \texttt{e/s} el entero \texttt{maxNivelVisitado} (inicializado a $-1$) y un puntero \texttt{ult} al último nodo insertado en la lista \texttt{L} (para insertar al final en $O(1)$), cada vez que lleguemos a un nodo cuyo \texttt{nivel > maxNivelVisitado}, lo añadimos al final de \texttt{L} y actualizamos \texttt{maxNivelVisitado := nivel}.
+
+\textbf{Trampa habitual de examen:}
+Bajar únicamente por la cadena de punteros \texttt{a := a↑.der} en un bucle iterativo, olvidando que la rama derecha puede terminar a poca profundidad mientras que una rama izquierda más larga sigue siendo visible desde la derecha en los niveles inferiores.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodoArbol
+    nodoArbol = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+    lista = ↑nodoLista
+    nodoLista = registro
+        dato: entero
+        sig: lista
+    freg
+
+procedimiento fronteraDerRec(ent a: arbin; ent nivel: entero;
+                             e/s maxNivel: entero; e/s L, ult: lista)
+    variables
+        nuevo: lista
+principio
+    si a ≠ nil entonces
+        si nivel > maxNivel entonces
+            maxNivel := nivel
+            nuevoDato(nuevo)
+            nuevo↑.dato := a↑.dato
+            nuevo↑.sig := nil
+            si L = nil entonces
+                L := nuevo
+            sino
+                ult↑.sig := nuevo
+            fsi
+            ult := nuevo
+        fsi
+        { Priorizamos SIEMPRE la rama derecha antes que la izquierda }
+        fronteraDerRec(a↑.der, nivel + 1, maxNivel, L, ult)
+        fronteraDerRec(a↑.izq, nivel + 1, maxNivel, L, ult)
+    fsi
+fin
+
+procedimiento listarFronteraDerecha(ent a: arbin; sal L: lista)
+    variables
+        maxNivel: entero
+        ult: lista
+principio
+    L := nil
+    ult := nil
+    maxNivel := -1
+    fronteraDerRec(a, 0, maxNivel, L, ult)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} Se visita cada nodo del árbol exactamente una vez y la inserción al final de la lista \texttt{L} se realiza en $O(1)$ gracias al puntero \texttt{ult}. Por tanto, el coste temporal es $\Theta(N)$.
+    \item \textbf{Coste espacial:} $O(h)$ espacio en la pila de recursión y $O(h)$ nodos creados para la lista resultado (ya que hay exactamente un nodo en la frontera derecha por cada nivel existente en el árbol).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 29: diametroYAltura}{Nivel 2}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:}
+Para un subárbol con raíz en \texttt{a}, el camino más largo entre dos nodos cualesquiera (su diámetro) cumple una de tres opciones:
+1) Está enteramente contenido en el subárbol izquierdo (vale \texttt{diamIzq}).
+2) Está enteramente contenido en el subárbol derecho (vale \texttt{diamDer}).
+3) Pasa por la raíz \texttt{a} conectando la hoja más profunda del subárbol izquierdo con la hoja más profunda del subárbol derecho, en cuyo caso contiene exactamente $\texttt{altIzq} + 1 + \texttt{altDer}$ nodos.
+La cabecera pedida \texttt{diametroYAltura(a, diametro, altura)} ya tiene los dos parámetros \texttt{sal} necesarios para hacer la inmersión en postorden directamente sin siquiera necesitar un procedimiento auxiliar adicional.
+
+\textbf{Trampa habitual de examen:}
+Asumir que el camino más largo del árbol siempre pasa por la raíz principal del árbol y devolver simplemente $\texttt{altura}(a\uparrow.\text{izq}) + 1 + \texttt{altura}(a\uparrow.\text{der})$.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+procedimiento diametroYAltura(ent a: arbin; sal diametro, altura: natural)
+    variables
+        dIzq, dDer, aIzq, aDer, pasoPorRaiz, maxDiamHijos: natural
+principio
+    si a = nil entonces
+        diametro := 0
+        altura := 0
+    sino
+        diametroYAltura(a↑.izq, dIzq, aIzq)
+        diametroYAltura(a↑.der, dDer, aDer)
+
+        { 1. Altura del árbol actual }
+        si aIzq >= aDer entonces
+            altura := 1 + aIzq
+        sino
+            altura := 1 + aDer
+        fsi
+
+        { 2. Diámetro del árbol actual: max(dIzq, dDer, aIzq + 1 + aDer) }
+        pasoPorRaiz := aIzq + 1 + aDer
+        si dIzq >= dDer entonces
+            maxDiamHijos := dIzq
+        sino
+            maxDiamHijos := dDer
+        fsi
+
+        si pasoPorRaiz >= maxDiamHijos entonces
+            diametro := pasoPorRaiz
+        sino
+            diametro := maxDiamHijos
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} Al calcular simultáneamente \texttt{diametro} y \texttt{altura} en una única llamada por subárbol en postorden, cada nodo se visita exactamente una vez con trabajo constante $O(1)$. Coste temporal $\Theta(N)$.
+    \item \textbf{Coste espacial:} $O(h)$ registros en la pila de recursión, siendo $h$ la altura del árbol.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 30: ancestroComunMasBajo}{Nivel 2}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:}
+Como el enunciado advierte que \texttt{x} o \texttt{y} podrían \textbf{no existir} en el árbol (en cuyo caso debe devolverse \texttt{lca = nil}), diseñamos una inmersión en postorden \texttt{lcaRec(a, x, y, estaX, estaY, lca)} que devuelve en parámetros \texttt{sal} si en el subárbol de \texttt{a} se ha encontrado \texttt{x} (\texttt{estaX}), si se ha encontrado \texttt{y} (\texttt{estaY}), y el puntero \texttt{lca}.
+El nodo actual \texttt{a} es el Ancestro Común Más Bajo si y solo si: \texttt{estaX} y \texttt{estaY} son ambos verdaderos en el subárbol de \texttt{a}, pero ninguno de sus dos hijos había fijado ya un \texttt{lca $\neq$ nil} más profundo.
+
+\textbf{Trampa habitual de examen:}
+Usar el algoritmo corto que devuelve el puntero al nodo en cuanto ve \texttt{a↑.dato = x} o \texttt{a↑.dato = y} sin explorar los subárboles de ese nodo: si \texttt{x} está en el árbol pero \texttt{y} no existe en todo el árbol, el algoritmo corto devuelve erróneamente el nodo de \texttt{x} en vez de \texttt{nil}.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+procedimiento lcaRec(ent a: arbin; ent x, y: entero;
+                     sal estaX, estaY: booleano; sal lca: arbin)
+    variables
+        xIzq, yIzq, xDer, yDer: booleano
+        lcaIzq, lcaDer: arbin
+principio
+    si a = nil entonces
+        estaX := falso
+        estaY := falso
+        lca := nil
+    sino
+        lcaRec(a↑.izq, x, y, xIzq, yIzq, lcaIzq)
+        si lcaIzq ≠ nil entonces
+            { Ambos ya fueron encontrados en el subárbol izquierdo }
+            estaX := verdad
+            estaY := verdad
+            lca := lcaIzq
+        sino
+            lcaRec(a↑.der, x, y, xDer, yDer, lcaDer)
+            si lcaDer ≠ nil entonces
+                estaX := verdad
+                estaY := verdad
+                lca := lcaDer
+            sino
+                estaX := xIzq or xDer or (a↑.dato = x)
+                estaY := yIzq or yDer or (a↑.dato = y)
+                si estaX and estaY entonces
+                    { Es el nodo más profundo que reúne a ambos }
+                    lca := a
+                sino
+                    lca := nil
+                fsi
+            fsi
+        fsi
+    fsi
+fin
+
+procedimiento ancestroComunMasBajo(ent a: arbin; ent x, y: entero; sal lca: arbin)
+    variables
+        estaX, estaY: booleano
+principio
+    lcaRec(a, x, y, estaX, estaY, lca)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} Recorrido único en postorden (con cortocircuito si el \texttt{lca} ya se encontró en el hijo izquierdo). En el caso peor visita cada nodo una vez con trabajo $O(1)$ $\implies O(N)$.
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión, siendo $h$ la altura del árbol.
+\end{itemize}
+\end{cajaEjercicio}
+
+\newpage
+% =========================================================================
+% NIVEL 3
+% =========================================================================
+\section{Nivel 3 --- Nivel Examen Estándar: Poda Bottom-Up y Parámetros \texttt{sal} Múltiples (Soluciones 31--35)}
+
+\begin{cajaEjercicio}{Solución Ejercicio 31: podarSubarbolesMediaInferior}{Nivel 3}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:}
+La sutileza crítica de este problema de examen es doble:
+1) La media de un nodo \texttt{a} se evalúa respecto al árbol \textbf{original} (antes de podar a sus descendientes). Por tanto, la inmersión en postorden \texttt{podarMediaRec(a, M, sumaOrig, numOrig, numLib)} debe devolver siempre la suma y el número de nodos \textbf{originales} (\texttt{sumaOrig}, \texttt{numOrig}) hacia arriba, independientemente de si los subárboles hijos han sufrido podas parciales.
+2) Si un subárbol hijo \textbf{no} se podó porque su media era $\ge M$, pero su padre \textbf{sí} debe podarse porque la media original del padre es $< M$, entonces al podar al padre hay que liberar con \texttt{disponer} tanto al nodo padre como a todos los nodos supervivientes que aún colgaban de él (mediante un procedimiento auxiliar \texttt{liberarContando(a, liberados)}). Como cada nodo del árbol se libera a lo sumo una vez en toda la ejecución, el coste total amortizado sigue siendo estrictamente $O(N)$.
+
+\textbf{Trampa habitual de examen:}
+Hacer \texttt{disponer(a)} y \texttt{a := nil} del nodo padre sin liberar antes los subárboles hijos que habían sobrevivido (porque tenían media $\ge M$), provocando una fuga masiva de memoria.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: real
+        izq, der: arbin
+    freg
+
+procedimiento liberarContando(e/s a: arbin; e/s cuentaLib: natural)
+principio
+    si a ≠ nil entonces
+        liberarContando(a↑.izq, cuentaLib)
+        liberarContando(a↑.der, cuentaLib)
+        disponer(a)
+        a := nil
+        cuentaLib := cuentaLib + 1
+    fsi
+fin
+
+procedimiento podarMediaRec(e/s a: arbin; ent M: real;
+                            sal sumaOrig: real; sal numOrig: natural;
+                            e/s numLiberados: natural)
+    variables
+        sIzq, sDer: real
+        nIzq, nDer: natural
+principio
+    si a = nil entonces
+        sumaOrig := 0.0
+        numOrig := 0
+    sino
+        podarMediaRec(a↑.izq, M, sIzq, nIzq, numLiberados)
+        podarMediaRec(a↑.der, M, sDer, nDer, numLiberados)
+
+        sumaOrig := a↑.dato + sIzq + sDer
+        numOrig := 1 + nIzq + nDer
+
+        { Evaluamos la media original del subárbol actual }
+        si (sumaOrig / numOrig) < M entonces
+            { Liberamos todo lo que aún quede vivo en este subárbol }
+            liberarContando(a, numLiberados)
+        fsi
+    fsi
+fin
+
+procedimiento podarSubarbolesMediaInferior(e/s a: arbin; ent M: real;
+                                           sal numLiberados: natural)
+    variables
+        sumaTotal: real
+        numTotal: natural
+principio
+    numLiberados := 0
+    podarMediaRec(a, M, sumaTotal, numTotal, numLiberados)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} Cada nodo es visitado una vez por \texttt{podarMediaRec} y a lo sumo una vez por \texttt{liberarContando} (puesto que al ser liberado su puntero desde el padre queda a \texttt{nil} y ningún ancestro vuelve a recorrerlo). Por tanto, cada nodo sufre a lo sumo 2 visitas de coste $O(1)$, lo que garantiza un coste temporal total $\Theta(N)$.
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión, siendo $h$ la altura del árbol.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 32: caminoMaximoPesoSinNegativos}{Nivel 3}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:}
+En un recorrido en postorden, primero verificamos la restricción entre padre e hijo: si el nodo actual tiene $\texttt{a↑.dato} < 0$, solo podemos descender a un hijo si ese hijo tiene $\texttt{dato} \ge 0$ (así impedimos dos negativos consecutivos).
+Obtenemos recursivamente para las ramas permitidas si existe camino válido (\texttt{okIzq}, \texttt{okDer}), su suma máxima (\texttt{sIzq}, \texttt{sDer}) y la lista del camino (\texttt{camIzq}, \texttt{camDer}). Si ambas ramas devuelven un camino válido, nos quedamos con la de mayor suma, \textbf{liberamos con \texttt{disponer} los nodos de la lista descartada} y anteponemos en $O(1)$ un nodo con \texttt{a↑.dato} a la cabeza de la lista ganadora.
+
+\textbf{Trampa habitual de examen:}
+Descartar la lista de la rama perdedora sin liberar sus nodos con \texttt{disponer}, generando fugas de memoria; o suponer que toda suma máxima es $\ge 0$ e inicializar el máximo a $0$ (cuando la suma máxima de un camino válido puede ser negativa, por ejemplo $-5 \to 2 = -3$).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodoArbol
+    nodoArbol = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+    lista = ↑nodoLista
+    nodoLista = registro
+        dato: entero
+        sig: lista
+    freg
+
+procedimiento liberarLista(e/s L: lista)
+    variables
+        aux: lista
+principio
+    mientrasQue L ≠ nil hacer
+        aux := L
+        L := L↑.sig
+        disponer(aux)
+    fmq
+fin
+
+procedimiento insertarCabeza(e/s L: lista; ent x: entero)
+    variables
+        nuevo: lista
+principio
+    nuevoDato(nuevo)
+    nuevo↑.dato := x
+    nuevo↑.sig := L
+    L := nuevo
+fin
+
+procedimiento caminoMaximoPesoSinNegativos(ent a: arbin; sal existe: booleano;
+                                           sal sumaMax: entero; sal camino: lista)
+    variables
+        okIzq, okDer, elegirIzq: booleano
+        sIzq, sDer: entero
+        cIzq, cDer: lista
+principio
+    si a = nil entonces
+        existe := falso
+        sumaMax := 0
+        camino := nil
+    sino_si (a↑.izq = nil) and (a↑.der = nil) entonces
+        existe := verdad
+        sumaMax := a↑.dato
+        camino := nil
+        insertarCabeza(camino, a↑.dato)
+    sino
+        okIzq := falso
+        cIzq := nil
+        si a↑.izq ≠ nil entonces
+            si not ((a↑.dato < 0) and (a↑.izq↑.dato < 0)) entonces
+                caminoMaximoPesoSinNegativos(a↑.izq, okIzq, sIzq, cIzq)
+            fsi
+        fsi
+
+        okDer := falso
+        cDer := nil
+        si a↑.der ≠ nil entonces
+            si not ((a↑.dato < 0) and (a↑.der↑.dato < 0)) entonces
+                caminoMaximoPesoSinNegativos(a↑.der, okDer, sDer, cDer)
+            fsi
+        fsi
+
+        si (not okIzq) and (not okDer) entonces
+            existe := falso
+            sumaMax := 0
+            camino := nil
+        sino
+            existe := verdad
+            si okIzq and (not okDer) entonces
+                elegirIzq := verdad
+            sino_si (not okIzq) and okDer entonces
+                elegirIzq := falso
+            sino
+                elegirIzq := (sIzq >= sDer)
+            fsi
+
+            si elegirIzq entonces
+                liberarLista(cDer)
+                sumaMax := a↑.dato + sIzq
+                camino := cIzq
+            sino
+                liberarLista(cIzq)
+                sumaMax := a↑.dato + sDer
+                camino := cDer
+            fsi
+            insertarCabeza(camino, a↑.dato)
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} Cada nodo del árbol es visitado a lo sumo una vez. En cada nodo visitado se crea a lo sumo $1$ nodo de lista en $O(1)$ y cada nodo de lista creado se libera a lo sumo una vez con \texttt{disponer} en $O(1)$. Por tanto, el coste temporal total amortizado es estrictamente $O(N)$.
+    \item \textbf{Coste espacial:} $O(h)$ tanto en la pila de recursión como en la longitud de la lista solución devuelta.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 33: contraerNodosLineales}{Nivel 3}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:}
+Si procesamos el árbol en \textbf{postorden}, cuando estamos en el nodo \texttt{a} y ya hemos contraído recursivamente \texttt{a↑.izq} y \texttt{a↑.der}, cualquier hijo de \texttt{a} ya está completamente contraído (tiene $0$ o $2$ hijos).
+Por tanto, al volver de las llamadas recursivas, si \texttt{a} tiene \textbf{exactamente un hijo} \texttt{h} (sea el izquierdo o el derecho), basta con:
+1) Sumar el dato del padre al hijo: \texttt{h↑.dato := h↑.dato + a↑.dato}.
+2) Liberar el nodo padre \texttt{disponer(a)}.
+3) Hacer que el puntero \texttt{a} (pasado por \texttt{e/s}) apunte directamente a \texttt{h} (\texttt{a := h}).
+De este modo, toda cadena de longitud $k$ se contrae de abajo arriba en $O(k)$ pasos de coste $O(1)$ sin bucles anidados.
+
+\textbf{Trampa habitual de examen:}
+Intentar contraer hacia abajo en preorden con un bucle \texttt{mientrasQue} sin actualizar correctamente el enlace desde el padre, o perder la referencia al nodo que hay que liberar con \texttt{disponer}.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+procedimiento contraerNodosLineales(e/s a: arbin)
+    variables
+        unicoHijo: arbin
+principio
+    si a ≠ nil entonces
+        { 1. Contraemos primero en postorden ambos subárboles }
+        contraerNodosLineales(a↑.izq)
+        contraerNodosLineales(a↑.der)
+
+        { 2. Si el nodo actual tiene exactamente un hijo, se funde con él }
+        si (a↑.izq ≠ nil) and (a↑.der = nil) entonces
+            unicoHijo := a↑.izq
+            unicoHijo↑.dato := unicoHijo↑.dato + a↑.dato
+            disponer(a)
+            a := unicoHijo
+        sino_si (a↑.izq = nil) and (a↑.der ≠ nil) entonces
+            unicoHijo := a↑.der
+            unicoHijo↑.dato := unicoHijo↑.dato + a↑.dato
+            disponer(a)
+            a := unicoHijo
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} Recorrido único en postorden con coste $O(1)$ por nodo visitado $\implies \Theta(N)$.
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión y $O(1)$ memoria auxiliar.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 34: verificarCasiCompletoEnUnaPasada}{Nivel 3}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:}
+Un árbol no vacío es:
+- \textbf{Completo (\texttt{esComp})} de altura $h = 1 + h_{\text{izq}}$ si y solo si ambos hijos son completos y tienen exactamente la misma altura ($h_{\text{izq}} = h_{\text{der}}$).
+- \textbf{Casi-completo (\texttt{esCasi})} si y solo si se cumple uno de estos dos casos disjuntos:
+  1) $h_{\text{izq}} = h_{\text{der}}$: entonces el último nivel ya ha empezado a llenarse en el subárbol derecho, por lo que el subárbol izquierdo \textbf{tiene que estar totalmente completo} (\texttt{compIzq = verdad}) y el derecho debe ser casi-completo (\texttt{casiDer = verdad}).
+  2) $h_{\text{izq}} = h_{\text{der}} + 1$: entonces el último nivel solo tiene hojas en el subárbol izquierdo, por lo que el subárbol izquierdo debe ser casi-completo (\texttt{casiIzq = verdad}) y el subárbol derecho \textbf{tiene que estar totalmente completo} en el penúltimo nivel (\texttt{compDer = verdad}).
+
+\textbf{Trampa habitual de examen:}
+Comprobar únicamente que $|h_{\text{izq}} - h_{\text{der}}| \le 1$ y que ambos hijos sean casi-completos: eso daría por válido un árbol donde tanto el hijo izquierdo como el derecho tienen huecos en su último nivel (que es AVL pero \textbf{no} casi-completo).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+procedimiento verificarCasiRec(ent a: arbin; sal esComp, esCasi: booleano;
+                               sal alt: natural)
+    variables
+        compIzq, casiIzq, compDer, casiDer: booleano
+        altIzq, altDer: natural
+principio
+    si a = nil entonces
+        esComp := verdad
+        esCasi := verdad
+        alt := 0
+    sino
+        verificarCasiRec(a↑.izq, compIzq, casiIzq, altIzq)
+        si not casiIzq entonces
+            esComp := falso
+            esCasi := falso
+            alt := 0
+        sino
+            verificarCasiRec(a↑.der, compDer, casiDer, altDer)
+            si altIzq >= altDer entonces
+                alt := 1 + altIzq
+            sino
+                alt := 1 + altDer
+            fsi
+
+            esComp := compIzq and compDer and (altIzq = altDer)
+            esCasi := ((altIzq = altDer) and compIzq and casiDer) or
+                      ((altIzq = altDer + 1) and casiIzq and compDer)
+        fsi
+    fsi
+fin
+
+funcion verificarCasiCompletoEnUnaPasada(ent a: arbin) devuelve booleano
+    variables
+        esComp, esCasi: booleano
+        alt: natural
+principio
+    verificarCasiRec(a, esComp, esCasi, alt)
+    devuelve esCasi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} Inmersión en postorden en una sola pasada que visita cada nodo a lo sumo una vez con coste $O(1)$ por nodo $\implies O(N)$.
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión, siendo $h$ la altura del árbol.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 35: evaluarYSimplificarExpresion}{Nivel 3}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:}
+Recorremos en postorden: primero simplificamos recursivamente \texttt{a↑.izq} y \texttt{a↑.der}. Si el nodo actual es operador (\texttt{tipoNodo = 'O'}), aplicamos las reglas de abajo arriba:
+1) Si ambos hijos han quedado reducidos a constantes (\texttt{'C'}), calculamos el resultado numérico, liberamos ambos hijos con \texttt{disponer}, ponemos \texttt{a↑.izq := nil}, \texttt{a↑.der := nil}, \texttt{a↑.tipoNodo := 'C'} y guardamos el valor en \texttt{a↑.val}.
+2) Si alguno de los hijos contiene la variable \texttt{'V'}, comprobamos las reglas algebraicas con \texttt{0} y \texttt{1}:
+   - Si \texttt{op = '*'} y algún hijo es constante \texttt{0}, liberamos \textbf{ambos} subárboles hijos completos con un procedimiento auxiliar \texttt{liberarExp} y convertimos el nodo actual \texttt{a} en hoja constante \texttt{0}.
+   - Si un hijo es el elemento neutro (\texttt{0} en suma, \texttt{0} en el sustraendo derecho de la resta, o \texttt{1} en el producto), guardamos un puntero al otro hijo \texttt{superviviente}, liberamos el hijo neutro y el nodo operador \texttt{a} con \texttt{disponer}, y reasignamos \texttt{a := superviviente}.
+
+\textbf{Trampa habitual de examen:}
+En la resta $0 - X$, tratar el $0$ izquierdo como elemento neutro y devolver $X$ (¡falso, $0 - X = -X \neq X$!; en la resta solo el $0$ a la derecha es neutro: $E - 0 = E$). Otro error frecuente es olvidar liberar con \texttt{liberarExp} todo el subárbol que contiene a $X$ cuando se multiplica por $0$.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbinExp = ↑nodoExp
+    nodoExp = registro
+        tipoNodo: caracter   { 'O' = operador, 'C' = constante, 'V' = variable X }
+        op: caracter         { '+', '-', '*' }
+        val: entero          { valor entero si tipoNodo = 'C' }
+        izq, der: arbinExp
+    freg
+
+procedimiento liberarExp(e/s a: arbinExp)
+principio
+    si a ≠ nil entonces
+        liberarExp(a↑.izq)
+        liberarExp(a↑.der)
+        disponer(a)
+        a := nil
+    fsi
+fin
+
+funcion esConstanteValor(ent a: arbinExp; ent v: entero) devuelve booleano
+principio
+    devuelve (a ≠ nil) andthen (a↑.tipoNodo = 'C') andthen (a↑.val = v)
+fin
+
+procedimiento evaluarYSimplificarExpresion(e/s a: arbinExp)
+    variables
+        res: entero
+        superviviente: arbinExp
+principio
+    si a ≠ nil entonces
+        si a↑.tipoNodo = 'O' entonces
+            { 1. Simplificamos en postorden ambos operandos }
+            evaluarYSimplificarExpresion(a↑.izq)
+            evaluarYSimplificarExpresion(a↑.der)
+
+            { Caso A: Ambos hijos son constantes -> evaluamos }
+            si (a↑.izq↑.tipoNodo = 'C') and (a↑.der↑.tipoNodo = 'C') entonces
+                si a↑.op = '+' entonces
+                    res := a↑.izq↑.val + a↑.der↑.val
+                sino_si a↑.op = '-' entonces
+                    res := a↑.izq↑.val - a↑.der↑.val
+                sino
+                    res := a↑.izq↑.val * a↑.der↑.val
+                fsi
+                disponer(a↑.izq)
+                disponer(a↑.der)
+                a↑.izq := nil
+                a↑.der := nil
+                a↑.tipoNodo := 'C'
+                a↑.val := res
+
+            { Caso B: Multiplicación por 0 -> anula todo el subárbol }
+            sino_si (a↑.op = '*') and
+                    (esConstanteValor(a↑.izq, 0) or esConstanteValor(a↑.der, 0)) entonces
+                liberarExp(a↑.izq)
+                liberarExp(a↑.der)
+                a↑.tipoNodo := 'C'
+                a↑.val := 0
+
+            { Caso C: Hijo izquierdo es neutro (0 + E = E, o 1 * E = E) }
+            sino_si ((a↑.op = '+') and esConstanteValor(a↑.izq, 0)) or
+                    ((a↑.op = '*') and esConstanteValor(a↑.izq, 1)) entonces
+                superviviente := a↑.der
+                disponer(a↑.izq)
+                disponer(a)
+                a := superviviente
+
+            { Caso D: Hijo derecho es neutro (E + 0 = E, E - 0 = E, E * 1 = E) }
+            sino_si (((a↑.op = '+') or (a↑.op = '-')) and esConstanteValor(a↑.der, 0)) or
+                    ((a↑.op = '*') and esConstanteValor(a↑.der, 1)) entonces
+                superviviente := a↑.izq
+                disponer(a↑.der)
+                disponer(a)
+                a := superviviente
+            fsi
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} Cada nodo es visitado una vez por \texttt{evaluarYSimplificarExpresion} y a lo sumo una vez por \texttt{liberarExp}. Coste temporal total $\Theta(N)$.
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión y $O(1)$ espacio auxiliar.
+\end{itemize}
+\end{cajaEjercicio}
+
+\newpage
+% =========================================================================
+% NIVEL 4
+% =========================================================================
+\section{Nivel 4 --- Nivel Examen Difícil / Boss (Soluciones 36--40)}
+
+\begin{cajaEjercicio}{Solución Ejercicio 36: desacoplarNodosParesEnBosque}{Nivel 4}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:}
+Recorremos el árbol en \textbf{postorden} pasando el puntero \texttt{a} por entrada/salida (\texttt{e/s a: arbin}) y la lista \texttt{bosque} también por \texttt{e/s}:
+1) Procesamos recursivamente \texttt{a↑.izq} y \texttt{a↑.der}. Si alguno de los hijos era par, la propia llamada recursiva sobre ese hijo ya lo habrá eliminado, habrá metido a sus hijos impares en \texttt{bosque} y habrá puesto el puntero del hijo a \texttt{nil}.
+2) Al regresar al nodo actual \texttt{a}, comprobamos la paridad de \texttt{a↑.dato}:
+   - Si \texttt{a↑.dato} es \textbf{par}: sus hijos actuales \texttt{a↑.izq} y \texttt{a↑.der} (si no son \texttt{nil}) son raíces de subárboles formados exclusivamente por nodos impares que ahora quedan huérfanos. Por tanto, si \texttt{a↑.izq $\neq$ nil} lo insertamos en \texttt{bosque}; si \texttt{a↑.der $\neq$ nil} lo insertamos en \texttt{bosque}; y finalmente hacemos \texttt{disponer(a)} y \texttt{a := nil}.
+3) Al terminar la llamada sobre la raíz principal del árbol, si la raíz era impar (\texttt{a $\neq$ nil}), también la insertamos en \texttt{bosque} y ponemos \texttt{a := nil}.
+
+\textbf{Trampa habitual de examen:}
+Olvidar insertar la raíz principal del árbol en \texttt{bosque} cuando la raíz es impar, o intentar desacoplar en preorden antes de haber limpiado los nodos pares inferiores (lo que metería en \texttt{bosque} subárboles que todavía contienen nodos pares dentro).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodoArbol
+    nodoArbol = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+    listaArboles = ↑nodoBosque
+    nodoBosque = registro
+        raiz: arbin
+        sig: listaArboles
+    freg
+
+procedimiento insertarArbolEnBosque(e/s bosque: listaArboles; ent r: arbin)
+    variables
+        nuevo: listaArboles
+principio
+    si r ≠ nil entonces
+        nuevoDato(nuevo)
+        nuevo↑.raiz := r
+        nuevo↑.sig := bosque
+        bosque := nuevo
+    fsi
+fin
+
+procedimiento desacoplarRec(e/s a: arbin; e/s bosque: listaArboles)
+principio
+    si a ≠ nil entonces
+        { 1. Procesamos en postorden ambos subárboles }
+        desacoplarRec(a↑.izq, bosque)
+        desacoplarRec(a↑.der, bosque)
+
+        { 2. Si el nodo actual es par, sus hijos supervivientes pasan al bosque }
+        si (a↑.dato mod 2) = 0 entonces
+            insertarArbolEnBosque(bosque, a↑.izq)
+            insertarArbolEnBosque(bosque, a↑.der)
+            disponer(a)
+            a := nil
+        fsi
+    fsi
+fin
+
+procedimiento desacoplarNodosParesEnBosque(e/s a: arbin; sal bosque: listaArboles)
+principio
+    bosque := nil
+    desacoplarRec(a, bosque)
+    { Si la raíz original era impar, sobrevivió y es una componente más del bosque }
+    si a ≠ nil entonces
+        insertarArbolEnBosque(bosque, a)
+        a := nil
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} Recorrido único en postorden donde cada nodo se visita exactamente una vez y se inserta o libera en tiempo constante $O(1)$. Coste temporal total $\Theta(N)$.
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión y $O(K)$ nodos de lista para las $K$ componentes conexas impares resultantes (reutilizando al 100\% los nodos de árbol impares originales).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 37: equilibrarPesosConTransferencia}{Nivel 4}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:}
+Resolvemos el problema en dos fases lineales $O(N)$ muy limpias:
+1) \textbf{Fase 1 (Postorden --- Verificación y cálculo de pesos/holguras):} Para cada subárbol calculamos si es equilibrable (\texttt{ok}), su peso mínimo ya equilibrado internamente (\texttt{pesoMin}) y la holgura máxima adicional que aún pueden absorber sus hojas sin violar ni las capacidades de las hojas ni las capacidades de los nodos internos (\texttt{holguraMax}).
+   - En una hoja: $\texttt{pesoMin} = \texttt{a↑.carga}$ y $\texttt{holguraMax} = \texttt{a↑.capMax} - \texttt{a↑.carga}$.
+   - En un nodo interno: si solo tiene un hijo, es imposible equilibrarlo (\texttt{ok := falso}). Si tiene dos hijos, el de menor \texttt{pesoMin} debe subir en $\Delta = |\texttt{pIzq} - \texttt{pDer}|$. Para que sea factible, el hijo más ligero debe tener $\texttt{holgura} \ge \Delta$. Si lo cumple, ambos hijos quedan con peso $P = \max(\texttt{pIzq}, \texttt{pDer})$, el peso mínimo del subárbol actual es $\texttt{pesoMin} = \texttt{a↑.carga} + 2P$ (que debe ser $\le \texttt{a↑.capMax}$), y para mantener el equilibrio del nodo actual cualquier incremento futuro deberá añadirse a partes iguales a ambos hijos, por lo que la holgura máxima que admite el subárbol actual es $\min(\texttt{a↑.capMax} - \texttt{pesoMin}, 2 \cdot \min(\texttt{holguraRestanteIzq}, \texttt{holguraRestanteDer}))$.
+2) \textbf{Fase 2 (Actualización de cargas en las hojas):} Si la raíz devuelve \texttt{posible = verdad}, aplicamos el reparto de abajo arriba o mediante una llamada que inyecta el incremento $\Delta$ requerido en cada rama cuya suma era inferior a la de su hermano.
+
+\textbf{Trampa habitual de examen:}
+Intentar modificar las hojas en la primera pasada antes de saber cuánto incremento extra exigirán los ancestros superiores, o no verificar que un nodo interno con un solo hijo jamás puede equilibrar un subárbol vacío (peso $0$) con otro de peso positivo.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbinPeso = ↑nodoPeso
+    nodoPeso = registro
+        carga: entero
+        capMax: entero
+        izq, der: arbinPeso
+    freg
+
+{ Inyecta 'inc' unidades de carga en el subárbol 'a' manteniendo su equilibrio
+  interno y devuelve su holgura restante tras la inyección }
+procedimiento inyectarCarga(e/s a: arbinPeso; ent inc: entero)
+    variables
+        okI, okD: booleano
+        pI, pD, hI, hD, delta: entero
+principio
+    si a ≠ nil entonces
+        si (a↑.izq = nil) and (a↑.der = nil) entonces
+            a↑.carga := a↑.carga + inc
+        sino
+            { Como el incremento 'inc' viene de arriba sobre un subárbol ya
+              equilibrado, se reparte mitad al hijo izq y mitad al hijo der }
+            inyectarCarga(a↑.izq, inc div 2)
+            inyectarCarga(a↑.der, inc div 2)
+        fsi
+    fsi
+fin
+
+procedimiento equilibrarRec(e/s a: arbinPeso; sal posible: booleano;
+                            sal pesoEq, holguraMax: entero)
+    variables
+        okIzq, okDer: booleano
+        pIzq, pDer, hIzq, hDer, delta, pRama, minH, topeCap: entero
+principio
+    si a = nil entonces
+        posible := verdad
+        pesoEq := 0
+        holguraMax := 0
+    sino_si (a↑.izq = nil) and (a↑.der = nil) entonces
+        posible := (a↑.carga <= a↑.capMax)
+        pesoEq := a↑.carga
+        holguraMax := a↑.capMax - a↑.carga
+    sino_si (a↑.izq = nil) or (a↑.der = nil) entonces
+        { Un nodo con un solo hijo no puede igualar peso > 0 con 0 }
+        posible := falso
+        pesoEq := 0
+        holguraMax := 0
+    sino
+        equilibrarRec(a↑.izq, okIzq, pIzq, hIzq)
+        si not okIzq entonces
+            posible := falso
+            pesoEq := 0
+            holguraMax := 0
+        sino
+            equilibrarRec(a↑.der, okDer, pDer, hDer)
+            si not okDer entonces
+                posible := falso
+                pesoEq := 0
+                holguraMax := 0
+            sino
+                si pIzq < pDer entonces
+                    delta := pDer - pIzq
+                    si delta > hIzq entonces
+                        posible := falso
+                    sino
+                        inyectarCarga(a↑.izq, delta)
+                        hIzq := hIzq - delta
+                        pRama := pDer
+                        posible := verdad
+                    fsi
+                sino_si pDer < pIzq entonces
+                    delta := pIzq - pDer
+                    si delta > hDer entonces
+                        posible := falso
+                    sino
+                        inyectarCarga(a↑.der, delta)
+                        hDer := hDer - delta
+                        pRama := pIzq
+                        posible := verdad
+                    fsi
+                sino
+                    pRama := pIzq
+                    posible := verdad
+                fsi
+
+                si posible entonces
+                    pesoEq := a↑.carga + 2 * pRama
+                    si pesoEq > a↑.capMax entonces
+                        posible := falso
+                    sino
+                        { Cualquier incremento par futuro se divide 50/50 entre hijos }
+                        si hIzq <= hDer entonces
+                            minH := hIzq
+                        sino
+                            minH := hDer
+                        fsi
+                        topeCap := a↑.capMax - pesoEq
+                        { Ajustamos topeCap al mayor par <= topeCap }
+                        topeCap := (topeCap div 2) * 2
+                        si 2 * minH <= topeCap entonces
+                            holguraMax := 2 * minH
+                        sino
+                            holguraMax := topeCap
+                        fsi
+                    fsi
+                fsi
+            fsi
+        fsi
+    fsi
+fin
+
+procedimiento equilibrarPesosConTransferencia(e/s a: arbinPeso; sal posible: booleano)
+    variables
+        pesoEq, holguraMax: entero
+principio
+    equilibrarRec(a, posible, pesoEq, holguraMax)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} La inmersión en postorden visita cada nodo una vez ($O(N)$), y cuando dos ramas tienen pesos distintos se invoca \texttt{inyectarCarga} únicamente sobre la rama menor. Si se prefiere retrasar \texttt{inyectarCarga} a una segunda pasada descendente acumulando los incrementos por nodo, el coste es $\Theta(N)$ estricto en el caso peor.
+    \item \textbf{Coste espacial:} $O(h)$ registros en la pila de recursión, siendo $h$ la altura del árbol.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 38: enhebrarHojasEnListaCircular}{Nivel 4}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:}
+Realizamos un recorrido en profundidad de izquierda a derecha (preorden o inorden) manteniendo mediante parámetros de entrada/salida (\texttt{e/s}) dos punteros a nodos hoja: \texttt{primera} (la primera hoja encontrada, más a la izquierda) y \texttt{ultima} (la última hoja visitada hasta el momento).
+Al visitar un nodo \texttt{a}:
+- \textbf{Importante:} Como al enhebrar una hoja modificamos su campo \texttt{a↑.der}, debemos comprobar si \texttt{a} es una hoja (\texttt{(a↑.izq = nil) and (a↑.der = nil)}) \textbf{antes} de modificar nada, y si es hoja, \textbf{no} debemos hacer llamadas recursivas sobre \texttt{a↑.der} después de haberlo enhebrado (¡de lo contrario entraríamos en un bucle infinito siguiendo el hilo recién creado!).
+- Al terminar el recorrido de todo el árbol, si \texttt{ultima $\neq$ nil}, cerramos la lista circular haciendo \texttt{ultima↑.der := primera}.
+
+\textbf{Trampa habitual de examen:}
+Enhebrar \texttt{a↑.der} en una hoja y a continuación ejecutar \texttt{enhebrarRec(a↑.der, ...)}, lo que provoca que el recorrido salte por el enlace de la lista hacia otra hoja ya visitada o no visitada corrompiendo el recorrido.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+procedimiento enhebrarHojasRec(e/s a: arbin; e/s primera, ultima: arbin)
+principio
+    si a ≠ nil entonces
+        si (a↑.izq = nil) and (a↑.der = nil) entonces
+            { Es una hoja: la encadenamos al final de la lista de hojas }
+            si primera = nil entonces
+                primera := a
+            sino
+                ultima↑.der := a
+            fsi
+            ultima := a
+        sino
+            { Es un nodo interno: recorremos de izquierda a derecha }
+            enhebrarHojasRec(a↑.izq, primera, ultima)
+            enhebrarHojasRec(a↑.der, primera, ultima)
+        fsi
+    fsi
+fin
+
+procedimiento enhebrarHojasEnListaCircular(e/s a: arbin; sal primeraHoja: arbin)
+    variables
+        ultimaHoja: arbin
+principio
+    primeraHoja := nil
+    ultimaHoja := nil
+    enhebrarHojasRec(a, primeraHoja, ultimaHoja)
+    { Cerramos el anillo circular entre la última hoja y la primera }
+    si ultimaHoja ≠ nil entonces
+        ultimaHoja↑.der := primeraHoja
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} Se visita cada uno de los $N$ nodos del árbol exactamente una vez, realizando asignaciones de punteros en $O(1)$. Coste temporal $\Theta(N)$.
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión y $O(1)$ espacio auxiliar (cero llamadas a \texttt{nuevoDato}).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 39: distanciaKDesdeObjetivo}{Nivel 4}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:}
+Descomponemos el problema en dos procedimientos recursivos que juntos visitan cada nodo a lo sumo dos veces ($O(N)$):
+1) \texttt{recolectarNivel(a, dist, L)}: procedimiento auxiliar que añade a la lista \texttt{L} todos los nodos del subárbol \texttt{a} situados exactamente a profundidad \texttt{dist} desde la raíz de \texttt{a} (podando la bajada en cuanto $\texttt{dist} = 0$).
+2) \texttt{buscarYRecolectar(a, objetivo, k, encontrado, distAlObj, L)}: busca el nodo \texttt{objetivo}.
+   - Cuando encuentra \texttt{a↑.dato = objetivo}, invoca \texttt{recolectarNivel(a, k, L)} para recoger todos sus \textbf{descendientes} a distancia $k$, y devuelve hacia arriba \texttt{encontrado = verdad} y \texttt{distAlObj = 0}.
+   - Al desapilar la recursión hacia cualquier \textbf{ancestro} del objetivo: si el objetivo estaba en el subárbol izquierdo a distancia $d_{\text{izq}}$ del hijo izquierdo, entonces respecto al ancestro actual está a distancia $d = d_{\text{izq}} + 1$.
+     - Si $d = k$, el propio ancestro actual está a distancia $k$ del objetivo y lo insertamos en \texttt{L}.
+     - Si $d < k$, los nodos del \textbf{otro subárbol} (el derecho) que estén a profundidad $k - d - 1$ respecto a la raíz del hijo derecho estarán exactamente a distancia $d + 1 + (k - d - 1) = k$ del objetivo, por lo que invocamos \texttt{recolectarNivel(a↑.der, k - d - 1, L)}.
+     - Si el objetivo estaba en el subárbol derecho, actuamos simétricamente sobre el subárbol izquierdo.
+
+\textbf{Trampa habitual de examen:}
+Intentar calcular para cada uno de los $N$ nodos del árbol su distancia al objetivo mediante una función de distancia entre pares de nodos, lo que eleva el coste a $O(N^2)$.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodoArbol
+    nodoArbol = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+    lista = ↑nodoLista
+    nodoLista = registro
+        dato: entero
+        sig: lista
+    freg
+
+procedimiento insertarLista(e/s L: lista; ent x: entero)
+    variables
+        nuevo: lista
+principio
+    nuevoDato(nuevo)
+    nuevo↑.dato := x
+    nuevo↑.sig := L
+    L := nuevo
+fin
+
+{ Añade a L todos los nodos del subárbol 'a' a profundidad exacta 'nivel' }
+procedimiento recolectarNivel(ent a: arbin; ent nivel: natural; e/s L: lista)
+principio
+    si a ≠ nil entonces
+        si nivel = 0 entonces
+            insertarLista(L, a↑.dato)
+        sino
+            recolectarNivel(a↑.izq, nivel - 1, L)
+            recolectarNivel(a↑.der, nivel - 1, L)
+        fsi
+    fsi
+fin
+
+procedimiento buscarYRecolectar(ent a: arbin; ent objetivo: entero; ent k: natural;
+                                sal encontrado: booleano; sal distObj: natural;
+                                e/s L: lista)
+    variables
+        encIzq, encDer: booleano
+        dIzq, dDer: natural
+principio
+    si a = nil entonces
+        encontrado := falso
+        distObj := 0
+    sino_si a↑.dato = objetivo entonces
+        encontrado := verdad
+        distObj := 0
+        { 1. Recolectamos los descendientes del objetivo a distancia k }
+        recolectarNivel(a, k, L)
+    sino
+        buscarYRecolectar(a↑.izq, objetivo, k, encIzq, dIzq, L)
+        si encIzq entonces
+            encontrado := verdad
+            distObj := dIzq + 1
+            si distObj = k entonces
+                insertarLista(L, a↑.dato)
+            sino_si distObj < k entonces
+                { Exploramos la rama opuesta (derecha) a la distancia restante }
+                recolectarNivel(a↑.der, k - distObj - 1, L)
+            fsi
+        sino
+            buscarYRecolectar(a↑.der, objetivo, k, encDer, dDer, L)
+            si encDer entonces
+                encontrado := verdad
+                distObj := dDer + 1
+                si distObj = k entonces
+                    insertarLista(L, a↑.dato)
+                sino_si distObj < k entonces
+                    { Exploramos la rama opuesta (izquierda) a la distancia restante }
+                    recolectarNivel(a↑.izq, k - distObj - 1, L)
+                fsi
+            sino
+                encontrado := falso
+                distObj := 0
+            fsi
+        fsi
+    fsi
+fin
+
+procedimiento distanciaKDesdeObjetivo(ent a: arbin; ent objetivo: entero;
+                                      ent k: natural; sal L: lista)
+    variables
+        encontrado: booleano
+        distObj: natural
+principio
+    L := nil
+    buscarYRecolectar(a, objetivo, k, encontrado, distObj, L)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} Los subárboles sobre los que se invoca \texttt{recolectarNivel} (el subárbol debajo del objetivo y las ramas hermanas de los ancestros del objetivo) son todos \textbf{mutuamente disjuntos}. Por tanto, \texttt{recolectarNivel} visita cada nodo del árbol a lo sumo una vez, y \texttt{buscarYRecolectar} también visita cada nodo a lo sumo una vez. El coste temporal total es estrictamente $O(N)$.
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión más la memoria de los nodos de la lista solución \texttt{L}.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 40: sincronizarIsomorfismoConFusion}{Nivel 4}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:}
+El requisito más delicado del enunciado es que, si \texttt{a1} y \texttt{a2} \textbf{no} son cuasi-isomorfos, \texttt{a1} debe quedar \textbf{exactamente intacto} (sin giros ni sumas parciales).
+Para garantizar esta atomicidad (\textit{todo o nada}) sin clonar el árbol:
+1) Primero verificamos y orientamos los subárboles de \texttt{a1} respecto a \texttt{a2} mediante una función \texttt{orientarIsomorfo(a1, a2)} que \textbf{solo gira punteros} (sin sumar aún los datos) o, alternativamente, deshace o realiza la suma en una segunda pasada solo cuando el árbol entero ha sido verificado.
+2) De hecho, separar en dos pasadas lineales es la técnica más segura y elegante en examen:
+   - \textbf{Pasada 1 (\texttt{esIsomorfo}):} Función pura (parámetros \texttt{ent}) o con restauración que comprueba si son cuasi-isomorfos. Mejor aún: si hacemos primero la comprobación pura o si en caso de fallo restauramos, pero ¡atención!: si en un nodo probamos \textit{Sin giro}, el hijo izquierdo tiene éxito (modificando/girando \texttt{a1↑.izq}) y luego el hijo derecho falla, habría que deshacer los giros hechos en \texttt{a1↑.izq} antes de probar \textit{Con giro}.
+   - En cambio, si primero comprobamos \texttt{sonCuasiIsomorfos(a1, a2)} \textbf{sin tocar \texttt{a1}} y, solo cuando sabemos en cada nodo qué emparejamiento es válido, aplicamos el giro y la suma, \texttt{a1} jamás se corrompe en una rama fallida.
+
+\textbf{Trampa habitual de examen:}
+Modificar \texttt{a1↑.dato := a1↑.dato + a2↑.dato} e intercambiar \texttt{a1↑.izq} con \texttt{a1↑.der} a medida que se prueba una rama que más abajo resulta no ser isomorfa, dejando \texttt{a1} medio sumado y medio girado cuando \texttt{sonIsomorfos = falso}.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+{ Comprueba sin efectos laterales si a1 y a2 son estructuralmente cuasi-isomorfos }
+funcion sonCuasiIsomorfos(ent a1, a2: arbin) devuelve booleano
+principio
+    si (a1 = nil) and (a2 = nil) entonces
+        devuelve verdad
+    sino_si (a1 = nil) or (a2 = nil) entonces
+        devuelve falso
+    sino
+        devuelve (sonCuasiIsomorfos(a1↑.izq, a2↑.izq) andthen
+                  sonCuasiIsomorfos(a1↑.der, a2↑.der))
+                 orelse
+                 (sonCuasiIsomorfos(a1↑.izq, a2↑.der) andthen
+                  sonCuasiIsomorfos(a1↑.der, a2↑.izq))
+    fsi
+fin
+
+{ Precondición: sonCuasiIsomorfos(a1, a2) = verdad.
+  Alinea a1 con la orientación de a2 y suma los datos de a2 en a1 }
+procedimiento aplicarSincronizacion(e/s a1: arbin; ent a2: arbin)
+    variables
+        aux: arbin
+principio
+    si (a1 ≠ nil) and (a2 ≠ nil) entonces
+        a1↑.dato := a1↑.dato + a2↑.dato
+        { Priorizamos la orientación sin giro si es válida }
+        si sonCuasiIsomorfos(a1↑.izq, a2↑.izq) andthen
+           sonCuasiIsomorfos(a1↑.der, a2↑.der) entonces
+            aplicarSincronizacion(a1↑.izq, a2↑.izq)
+            aplicarSincronizacion(a1↑.der, a2↑.der)
+        sino
+            { Necesita giro en el nodo actual de a1 }
+            aux := a1↑.izq
+            a1↑.izq := a1↑.der
+            a1↑.der := aux
+            aplicarSincronizacion(a1↑.izq, a2↑.izq)
+            aplicarSincronizacion(a1↑.der, a2↑.der)
+        fsi
+    fsi
+fin
+
+procedimiento sincronizarIsomorfismoConFusion(e/s a1: arbin; ent a2: arbin;
+                                              sal sonIsomorfos: booleano)
+principio
+    sonIsomorfos := sonCuasiIsomorfos(a1, a2)
+    si sonIsomorfos entonces
+        aplicarSincronizacion(a1, a2)
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} Cuando los árboles tienen formas asimétricas en sus hijos (o fallan inmediatamente por diferencia de estructura), \texttt{sonCuasiIsomorfos} descarta la rama inválida en $O(1)$ y recorre solo la rama válida en $O(N)$. En el caso peor teórico de dos árboles completos de la misma altura $h$, la recurrencia del cuasi-isomorfismo $T(h) = 4 T(h-1)$ tiene coste $O(4^h) = O(N^2)$, que es el coste intrínseco del problema de cuasi-isomorfismo sin canonización previa.
+    \item \textbf{Coste espacial:} $O(h)$ registros en la pila de recursión y $O(1)$ memoria dinámica adicional (cero llamadas a \texttt{nuevoDato} o \texttt{disponer}).
+\end{itemize}
+\end{cajaEjercicio}
+
+\end{document}

@@ -1,0 +1,1658 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{estilo_eda}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\textbf{EDA --- 100 Ejercicios (Solucionario)}}
+\rhead{\small\textbf{Bloque 5: Tries, Montículos e Híbridos (Ej. 81--100)}}
+\cfoot{Página \thepage}
+
+\begin{document}
+
+\begin{center}
+    {\LARGE \textbf{ESTRUCTURAS DE DATOS Y ALGORITMOS}}\\[0.4em]
+    {\Large \textbf{Colección de 100 Ejercicios Inéditos de Pseudocódigo}}\\[0.6em]
+    {\large \textbf{CUADERNO DE SOLUCIONARIO --- BLOQUE 5 (Ejercicios 81 al 100)}}\\[0.3em]
+    {\normalsize \textit{Soluciones Completas, Estrategias, Trampas de Examen y Análisis de Coste}}
+\end{center}
+\vspace{0.4em}
+\hrule
+\vspace{1em}
+
+% =========================================================================
+% SOLUCIONES NIVEL 1: EJERCICIOS 81 AL 85
+% =========================================================================
+\section*{Soluciones Nivel 1 --- Tries (\texttt{primogénito}--\texttt{sigHermano} con marca \texttt{'\$'}) (Ej. 81--85)}
+
+\begin{cajaEjercicio}{Solución Ejercicio 81: contarPalabrasYLongitudMaximaTrie}{Nivel 1}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} En un Trie representado mediante \texttt{primogenito} y \texttt{sigHermano}, avanzar por \texttt{primogenito} significa \textbf{descender un nivel} (añadir una letra al prefijo actual, aumentando la longitud en $1$), mientras que avanzar por \texttt{sigHermano} significa desplazarse a otra alternativa en el \textbf{mismo nivel} (la longitud del prefijo no aumenta). Cada vez que encontramos un nodo con \texttt{car = '\$'}, hemos completado exactamente una palabra válida y no suma longitud.
+
+\textbf{Trampa habitual de examen:} Sumar $1$ a la longitud tanto al bajar por \texttt{primogenito} como al avanzar por \texttt{sigHermano}, o contar el nodo \texttt{'\$'} como un carácter más de la longitud de la palabra (devolviendo $L+1$ en lugar de $L$).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento contarPalabrasYLongitudMaximaTrie(ent t: trie;
+                                                sal numPalabras, maxLong: natural)
+variables
+    palHijos, longHijos: natural
+    palHerm, longHerm: natural
+principio
+    si t = nil entonces
+        numPalabras := 0
+        maxLong := 0
+    sino
+        {1. Procesamos la lista de hermanos al mismo nivel}
+        contarPalabrasYLongitudMaximaTrie(t↑.sigHermano, palHerm, longHerm)
+
+        {2. Procesamos el nodo actual t}
+        si t↑.car = '$' entonces
+            {Fin de palabra: aporta 1 palabra de longitud 0 desde aqui}
+            numPalabras := 1 + palHerm
+            maxLong := longHerm
+        sino
+            {Es una letra: descendemos a sus hijos sumando 1 a la longitud}
+            contarPalabrasYLongitudMaximaTrie(t↑.primogenito, palHijos, longHijos)
+            numPalabras := palHijos + palHerm
+            si palHijos > 0 andthen (1 + longHijos > longHerm) entonces
+                maxLong := 1 + longHijos
+            sino
+                maxLong := longHerm
+            fsi
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} $O(N)$ en todos los casos, siendo $N$ el número total de nodos del Trie. Cada nodo se visita exactamente una vez realizando un número constante $O(1)$ de operaciones aritméticas y comparaciones.
+    \item \textbf{Coste espacial:} $O(L_{\max} + A)$ en la pila de recursión, donde $L_{\max}$ es la longitud de la palabra más larga (profundidad máxima en punteros \texttt{primogenito}) y $A$ es el tamaño del alfabeto (longitud máxima de una lista de hermanos \texttt{sigHermano}).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 82: insertarPalabraTrieOrdenado}{Nivel 1}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Cuando hemos consumido todos los caracteres de la cadena (controlado mediante un índice \texttt{pos} de $1$ a \texttt{long(c)}, o comprobando $\text{pos} > \text{long}(c)$), debemos buscar o insertar el carácter \texttt{'\$'} al principio de la lista de hijos del nivel actual (ya que \texttt{'\$'} es menor que cualquier letra). Mientras queden caracteres ($\text{pos} \le \text{long}(c)$), buscamos el carácter \texttt{c[pos]} en la lista ordenada de hermanos: si paramos en un nodo con \texttt{t↑.car > c[pos]} o llegamos a \texttt{nil}, insertamos un nuevo nodo para \texttt{c[pos]} en ese punto exacto y continuamos bajando por su \texttt{primogenito} con $\text{pos} + 1$.
+
+\textbf{Trampa habitual de examen:} Hacer primero una llamada a \texttt{pertenece(t, c)} y luego otra a \texttt{insertar(t, c)} (duplicando el recorrido), u olvidar que el paso del índice \texttt{pos} evita crear copias de subcadenas \texttt{c[2..long(c)]} en cada nivel.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento insertarRec(e/s t: trie; ent c: cadena; ent pos: natural;
+                          sal insertada: booleano)
+variables
+    nuevo: trie
+    carBuscado: caracter
+principio
+    si pos > long(c) entonces
+        {Hemos consumido toda la palabra: debemos insertar la marca '$' al principio}
+        si t ≠ nil andthen t↑.car = '$' entonces
+            insertada := falso
+        sino
+            nuevoDato(nuevo)
+            nuevo↑.car := '$'
+            nuevo↑.primogenito := nil
+            nuevo↑.sigHermano := t
+            t := nuevo
+            insertada := verdad
+        fsi
+    sino
+        carBuscado := c[pos]
+        si t = nil orelse t↑.car > carBuscado entonces
+            {No existe este caracter en este nivel: lo creamos y descendemos}
+            nuevoDato(nuevo)
+            nuevo↑.car := carBuscado
+            nuevo↑.primogenito := nil
+            nuevo↑.sigHermano := t
+            t := nuevo
+            insertarRec(t↑.primogenito, c, pos + 1, insertada)
+        sino_si t↑.car = carBuscado entonces
+            {Ya existe el caracter: descendemos por su hijo primogenito}
+            insertarRec(t↑.primogenito, c, pos + 1, insertada)
+        sino
+            {t↑.car < carBuscado: seguimos buscando en la lista ordenada de hermanos}
+            insertarRec(t↑.sigHermano, c, pos, insertada)
+        fsi
+    fsi
+fin
+
+procedimiento insertarPalabraTrieOrdenado(e/s t: trie; ent c: cadena;
+                                          sal insertada: booleano)
+principio
+    insertarRec(t, c, 1, insertada)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} En cada uno de los $L = \text{long}(c)$ niveles se recorren a lo sumo $A$ hermanos (donde $A$ es el tamaño del alfabeto), más $O(1)$ en el nivel $L+1$ porque \texttt{'\$'} siempre ocupa la primera posición. Por tanto, el coste en el caso peor es $O(L \cdot A)$.
+    \item \textbf{Coste espacial:} $O(L \cdot A)$ marcos en la pila de recursión.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 83: autocompletarPrefijoMasCortoUnico}{Nivel 1}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Al recorrer únicamente el camino de los caracteres de \texttt{p} ($\text{pos} = 1..\text{long}(p)$), un nodo del camino representa un punto de ambigüedad (bifurcación hacia otra palabra distinta del Trie) si y sólo si \textbf{su lista de hijos tiene más de un elemento} (es decir, \texttt{actual↑.primogenito↑.sigHermano $\neq$ nil}).
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item Si al llegar al último carácter de \texttt{p} ($\text{pos} = \text{long}(p)$), dicho nodo tiene más de un hijo (además de \texttt{'\$'}, tiene alguna letra), entonces \texttt{p} es prefijo propio de otra palabra más larga y devolvemos $0$.
+    \item En caso contrario, el prefijo único más corto comienza justo después de la \textbf{última bifurcación} encontrada en el camino (o tiene longitud $1$ si en la raíz misma sólo había una palabra tras la primera letra).
+\end{itemize}
+
+\textbf{Trampa habitual de examen:} Mirar si el propio nodo \texttt{actual} tiene hermanos (\texttt{actual↑.sigHermano $\neq$ nil}) sin asociarlo al nivel correcto: que el nodo en el nivel $k$ tenga hermanos significa que el padre en el nivel $k-1$ se bifurcaba, por lo que necesitamos incluir al menos el carácter $k$-ésimo para distinguirnos de esos hermanos.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+funcion autocompletarPrefijoMasCortoUnico(ent t: trie; ent p: cadena) devuelve natural
+variables
+    actual: trie
+    pos, longMinima: natural
+principio
+    actual := t
+    longMinima := 1
+
+    para pos := 1 hasta long(p) hacer
+        {Buscamos el nodo del caracter p[pos] en la lista de hermanos del nivel pos}
+        mientrasQue actual↑.car ≠ p[pos] hacer
+            actual := actual↑.sigHermano
+        fmq
+
+        {Si en el ultimo caracter de p hay mas de un hijo (ademas de '$'),
+         entonces p es prefijo propio de otra palabra mas larga -> devolvemos 0}
+        si pos = long(p) entonces
+            si actual↑.primogenito↑.sigHermano ≠ nil entonces
+                longMinima := 0
+            fsi
+        sino
+            {Si el nodo actual tiene mas de un hijo (bifurcacion hacia otra palabra
+             o hacia '$'), necesitamos al menos hasta el caracter pos + 1}
+            si actual↑.primogenito↑.sigHermano ≠ nil entonces
+                longMinima := pos + 1
+            fsi
+            actual := actual↑.primogenito
+        fsi
+    fpara
+
+    devuelve longMinima
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} El bucle externo da exactamente $L = \text{long}(p)$ iteraciones y en cada una avanza a lo sumo $A$ hermanos. La comprobación de si un nodo tiene más de un hijo (\texttt{actual↑.primogenito↑.sigHermano $\neq$ nil}) cuesta $O(1)$. Coste total: $O(L \cdot A)$ en el caso peor.
+    \item \textbf{Coste espacial:} $O(1)$ memoria auxiliar (implementación puramente iterativa).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 84: listarPalabrasEnRangoLongitudTrie}{Nivel 1}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Como las listas de hermanos del Trie están ordenadas alfabéticamente y \texttt{'\$'} precede a cualquier letra, un recorrido en preorden (procesando primero \texttt{primogenito} y luego \texttt{sigHermano}) descubre las palabras en \textbf{orden alfabético estricto}. Para añadir cada palabra encontrada al final de la lista \texttt{L} en tiempo $O(1)$, mantenemos un puntero \texttt{ult} al último nodo de \texttt{L}. Aplicamos poda por profundidad: cuando la longitud del prefijo acumulado \texttt{prof} es igual a \texttt{maxL}, sólo comprobamos si el primer hijo es \texttt{'\$'}, sin descender a ningún hijo letra.
+
+\textbf{Trampa habitual de examen:} Seguir bajando recursivamente por las letras cuando $\text{prof} = \text{maxL}$, recorriendo todo el Trie innecesariamente, o insertar al final de \texttt{L} recorriendo la lista desde el principio en cada palabra hallada ($O(K^2)$).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento anexarPalabra(e/s L, ult: listaCadenas; ent pal: cadena)
+variables
+    nuevo: listaCadenas
+principio
+    nuevoDato(nuevo)
+    nuevo↑.palabra := pal
+    nuevo↑.sig := nil
+    si L = nil entonces
+        L := nuevo
+    sino
+        ult↑.sig := nuevo
+    fsi
+    ult := nuevo
+fin
+
+procedimiento listarRangoRec(ent t: trie; ent prefijo: cadena; ent prof: natural;
+                             ent minL, maxL: natural; e/s L, ult: listaCadenas)
+principio
+    si t ≠ nil entonces
+        si t↑.car = '$' entonces
+            {Hemos encontrado fin de palabra de longitud prof}
+            si prof ≥ minL and prof ≤ maxL entonces
+                anexarPalabra(L, ult, prefijo)
+            fsi
+        sino
+            {Es una letra: solo descendemos si al sumarla no superamos maxL}
+            si prof + 1 ≤ maxL entonces
+                listarRangoRec(t↑.primogenito, concat(prefijo, cadDeCar(t↑.car)),
+                               prof + 1, minL, maxL, L, ult)
+            fsi
+        fsi
+        {Avanzamos al siguiente hermano en el mismo nivel prof}
+        listarRangoRec(t↑.sigHermano, prefijo, prof, minL, maxL, L, ult)
+    fsi
+fin
+
+procedimiento listarPalabrasEnRangoLongitudTrie(ent t: trie; ent minL, maxL: natural;
+                                                sal L: listaCadenas)
+variables
+    ult: listaCadenas
+principio
+    L := nil
+    ult := nil
+    listarRangoRec(t, "", 0, minL, maxL, L, ult)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} $O(N_{\le \text{maxL}+1})$, donde $N_{\le \text{maxL}+1}$ es el número de nodos del Trie situados a profundidad $\le \text{maxL} + 1$. Cada inserción en la lista \texttt{L} cuesta $O(1)$ gracias al puntero \texttt{ult}.
+    \item \textbf{Coste espacial:} $O(\text{maxL} + A)$ en la pila de recursión, más la memoria dinámica de las palabras devueltas en \texttt{L}.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 85: eliminarPalabrasDeLongitudExactaTrie}{Nivel 1}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Llevamos el nivel actual \texttt{prof} (número de letras acumuladas). Una palabra de longitud exacta $K$ tiene su nodo marca \texttt{'\$'} exactamente cuando $\text{prof} = K$. Al llegar a $\text{prof} = K$ y encontrar un nodo con \texttt{t↑.car = '\$'}, lo desenganchamos (\texttt{t := t↑.sigHermano}), lo liberamos con \texttt{disponer} e incrementamos \texttt{borradas}. En los niveles anteriores ($\text{prof} < K$), si un nodo letra se queda sin hijos tras la llamada recursiva a su \texttt{primogenito} (\texttt{t↑.primogenito = nil}), significa que ha quedado \textbf{huérfano} y también debemos desengancharlo (\texttt{t := t↑.sigHermano}) y liberarlo con \texttt{disponer}.
+
+\textbf{Trampa habitual de examen:} Borrar únicamente el nodo \texttt{'\$'} dejando colgadas en el Trie las letras de la palabra que ya no conducen a ninguna otra palabra, o por el contrario borrar un nodo letra sin comprobar si \texttt{t↑.primogenito = nil} (destruyendo palabras más largas que compartían ese prefijo).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento eliminarLongKRec(e/s t: trie; ent prof, K: natural;
+                               sal borradas: natural)
+variables
+    aux: trie
+    borrHijos, borrHerm: natural
+principio
+    si t = nil entonces
+        borradas := 0
+    sino
+        {Primero procesamos los hermanos del mismo nivel}
+        eliminarLongKRec(t↑.sigHermano, prof, K, borrHerm)
+
+        si t↑.car = '$' entonces
+            si prof = K entonces
+                {Palabra de longitud exacta K: eliminamos su nodo '$'}
+                aux := t
+                t := t↑.sigHermano
+                disponer(aux)
+                borradas := 1 + borrHerm
+            sino
+                borradas := borrHerm
+            fsi
+        sino
+            {Es un nodo letra: solo descendemos si prof < K}
+            si prof < K entonces
+                eliminarLongKRec(t↑.primogenito, prof + 1, K, borrHijos)
+                borradas := borrHijos + borrHerm
+                {Si tras borrar en sus hijos el nodo letra quedo huerfano, se libera}
+                si t↑.primogenito = nil entonces
+                    aux := t
+                    t := t↑.sigHermano
+                    disponer(aux)
+                fsi
+            sino
+                borradas := borrHerm
+            fsi
+        fsi
+    fsi
+fin
+
+procedimiento eliminarPalabrasDeLongitudExactaTrie(e/s t: trie; ent K: natural;
+                                                   sal borradas: natural)
+principio
+    eliminarLongKRec(t, 0, K, borradas)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} $O(N_{\le K+1})$, ya que la poda $\text{prof} < K$ impide visitar nodos por debajo del nivel $K+1$. En cada nodo visitado el reenganche y \texttt{disponer} se ejecutan en tiempo $O(1)$.
+    \item \textbf{Coste espacial:} $O(K + A)$ en la pila de recursión.
+\end{itemize}
+\end{cajaEjercicio}
+
+% =========================================================================
+% SOLUCIONES NIVEL 2: EJERCICIOS 86 AL 90
+% =========================================================================
+\newpage
+\section*{Soluciones Nivel 2 --- Tries Avanzados y Montículos Estáticos (Ej. 86--90)}
+
+\begin{cajaEjercicio}{Solución Ejercicio 86: fusionarDosTriesInPlace}{Nivel 2}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} En cada nivel del Trie, tanto \texttt{t1} como \texttt{t2} son listas enlazadas ordenadas por el carácter \texttt{car}. Podemos aplicar el esquema clásico de \textbf{fusión ordenada in-place de dos listas}, con la particularidad de qué ocurre cuando los caracteres coinciden (\texttt{t1↑.car = t2↑.car}):
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item Si \texttt{t1↑.car < t2↑.car}: el nodo de \texttt{t1} ya está en su sitio; avanzamos recursivamente sobre \texttt{t1↑.sigHermano} y \texttt{t2}.
+    \item Si \texttt{t1↑.car > t2↑.car}: el nodo actual de \texttt{t2} (con todo su subárbol \texttt{primogenito} colgando intacto) no existe en \texttt{t1}. Lo desenganchamos de \texttt{t2} y lo insertamos delante de \texttt{t1} en tiempo $O(1)$, sin necesidad de recorrer su subárbol \texttt{primogenito}.
+    \item Si \texttt{t1↑.car = t2↑.car}: fusionamos recursivamente sus respectivos bosques de hijos (\texttt{fusionarDosTriesInPlace(t1↑.primogenito, t2↑.primogenito)}), desenganchamos y liberamos con \texttt{disponer} el nodo repetido de \texttt{t2}, y continuamos fusionando los hermanos restantes.
+\end{itemize}
+
+\textbf{Trampa habitual de examen:} Recorrer o clonar los hijos de un nodo de \texttt{t2} cuando su carácter no estaba en \texttt{t1} (desperdiciando la ventaja de transferir el subárbol entero en $O(1)$), u olvidar liberar con \texttt{disponer} el nodo de \texttt{t2} cuando \texttt{t1↑.car = t2↑.car}.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento fusionarDosTriesInPlace(e/s t1, t2: trie)
+variables
+    aux: trie
+principio
+    si t2 ≠ nil entonces
+        si t1 = nil entonces
+            {Toda la lista restante de t2 pasa directamente a t1 en O(1)}
+            t1 := t2
+            t2 := nil
+        sino_si t1↑.car < t2↑.car entonces
+            {Avanzamos en la lista de hermanos de t1}
+            fusionarDosTriesInPlace(t1↑.sigHermano, t2)
+        sino_si t1↑.car > t2↑.car entonces
+            {Transferimos el nodo cabeza de t2 (con todo su primogenito) delante de t1}
+            aux := t2
+            t2 := t2↑.sigHermano
+            aux↑.sigHermano := t1
+            t1 := aux
+            fusionarDosTriesInPlace(t1↑.sigHermano, t2)
+        sino
+            {t1↑.car = t2↑.car: fusionamos sus hijos y liberamos el nodo duplicado de t2}
+            fusionarDosTriesInPlace(t1↑.primogenito, t2↑.primogenito)
+            aux := t2
+            t2 := t2↑.sigHermano
+            disponer(aux)
+            fusionarDosTriesInPlace(t1↑.sigHermano, t2)
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} Sólo se desciende por \texttt{primogenito} cuando ambos Tries comparten exactamente el mismo carácter en el mismo prefijo. Las ramas exclusivas de \texttt{t2} se transfieren en tiempo $O(1)$ moviendo dos punteros. Por tanto, el coste temporal es $O((N_{\text{común}} + 1) \cdot A)$, que en el peor caso está acotado por $O(\min(N_1, N_2) \cdot A)$.
+    \item \textbf{Coste espacial:} $O(L_{\max} + A)$ en la pila de recursión y $O(1)$ memoria dinámica adicional (cero llamadas a \texttt{nuevoDato}).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 87: buscarConComodinEnTrie}{Nivel 2}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Descendemos por el Trie guiados por la posición \texttt{pos} dentro del patrón \texttt{pat}:
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item Cuando $\text{pos} > \text{long}(\text{pat})$, hemos emparejado todos los caracteres del patrón: la palabra es válida si y sólo si en la lista de hijos actual está el carácter \texttt{'\$'} (que, al estar ordenada la lista de hermanos, sólo puede ser el primer nodo \texttt{t}).
+    \item Cuando $\text{pos} \le \text{long}(\text{pat})$ y \texttt{pat[pos] = '?'}, el comodín empareja con \textbf{cualquier nodo letra} (distinto de \texttt{'\$'}) de la lista de hermanos actual, por lo que probamos tanto a descender por \texttt{t↑.primogenito} como a avanzar a \texttt{t↑.sigHermano}.
+    \item Cuando \texttt{pat[pos]} es una letra concreta, aprovechamos que los hermanos están ordenados: si \texttt{t↑.car < pat[pos]} avanzamos a \texttt{t↑.sigHermano}; si \texttt{t↑.car = pat[pos]} descendemos únicamente por \texttt{t↑.primogenito} (y no hace falta mirar más hermanos); y si \texttt{t↑.car > pat[pos]} abortamos inmediatamente ese nivel.
+\end{itemize}
+
+\textbf{Trampa habitual de examen:} Permitir que el comodín \texttt{'?'} empareje con el nodo marca \texttt{'\$'}, o seguir recorriendo hermanos cuando \texttt{t↑.car >= pat[pos]}.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento insertarFinal(e/s L, ult: listaCadenas; ent pal: cadena)
+variables
+    nuevo: listaCadenas
+principio
+    nuevoDato(nuevo)
+    nuevo↑.palabra := pal
+    nuevo↑.sig := nil
+    si L = nil entonces
+        L := nuevo
+    sino
+        ult↑.sig := nuevo
+    fsi
+    ult := nuevo
+fin
+
+procedimiento buscarComodinRec(ent t: trie; ent pat: cadena; ent pos: natural;
+                               ent prefijo: cadena; e/s L, ult: listaCadenas)
+principio
+    si t ≠ nil entonces
+        si pos > long(pat) entonces
+            {Como '$' es el menor caracter, si existe estara en la cabeza t}
+            si t↑.car = '$' entonces
+                insertarFinal(L, ult, prefijo)
+            fsi
+        sino_si pat[pos] = '?' entonces
+            {Comodin: empareja con cualquier letra (nunca con '$') y sigue en hermanos}
+            si t↑.car ≠ '$' entonces
+                buscarComodinRec(t↑.primogenito, pat, pos + 1,
+                                 concat(prefijo, cadDeCar(t↑.car)), L, ult)
+            fsi
+            buscarComodinRec(t↑.sigHermano, pat, pos, prefijo, L, ult)
+        sino
+            {Caracter fijo pat[pos]: aprovechamos el orden alfabetico de hermanos}
+            si t↑.car < pat[pos] entonces
+                buscarComodinRec(t↑.sigHermano, pat, pos, prefijo, L, ult)
+            sino_si t↑.car = pat[pos] entonces
+                buscarComodinRec(t↑.primogenito, pat, pos + 1,
+                                 concat(prefijo, cadDeCar(t↑.car)), L, ult)
+            {Si t↑.car > pat[pos], podamos: no puede estar mas adelante}
+            fsi
+        fsi
+    fsi
+fin
+
+procedimiento buscarConComodinEnTrie(ent t: trie; ent pat: cadena;
+                                     sal L: listaCadenas)
+variables
+    ult: listaCadenas
+principio
+    L := nil
+    ult := nil
+    buscarComodinRec(t, pat, 1, "", L, ult)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} Si el patrón de longitud $P$ contiene $q$ comodines \texttt{'?'}, en los niveles sin comodín se explora a lo sumo una rama ($O(A)$ pasos de hermano), mientras que en cada nivel con comodín se ramifica a lo sumo por $A$ hijos. Por tanto, el coste temporal en el caso peor es $O(P \cdot A^{q+1})$. Si $q = 0$, el coste se reduce a $O(P \cdot A)$.
+    \item \textbf{Coste espacial:} $O(P + A)$ en la pila de recursión.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 88: cambiarPrioridadEnMonticuloMinimos}{Nivel 2}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} En un montículo de mínimos, cada nodo debe tener una prioridad menor o igual que la de sus hijos y mayor o igual que la de su padre:
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item Si $\text{nuevaPrio} < \text{prioAnterior}$, el elemento en la posición $i$ puede haber pasado a ser menor que su padre en $i \text{ div } 2$, pero sigue siendo menor que sus propios hijos; por tanto, basta aplicar \textbf{\texttt{flotar(m, i)}}.
+    \item Si $\text{nuevaPrio} > \text{prioAnterior}$, el elemento sigue siendo mayor que su padre, pero puede haber pasado a ser mayor que alguno de sus hijos en $2i$ o $2i+1$; por tanto, basta aplicar \textbf{\texttt{hundir(m, i)}} intercambiándolo siempre con el \textbf{menor} de sus hijos.
+\end{itemize}
+
+\textbf{Trampa habitual de examen:} Al hundir un elemento en un montículo de mínimos, intercambiarlo con el hijo izquierdo sin comprobar antes si el hijo derecho existe y es aún menor que el izquierdo (lo que dejaría en el padre un valor mayor que el del hijo derecho, violando el invariante de montículo).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento intercambiar(e/s a, b: elemMonticulo)
+variables
+    aux: elemMonticulo
+principio
+    aux := a
+    a := b
+    b := aux
+fin
+
+procedimiento flotar(e/s m: monticuloMin; ent i: natural)
+variables
+    pos: natural
+principio
+    pos := i
+    mientrasQue pos > 1 andthen m.datos[pos].prio < m.datos[pos div 2].prio hacer
+        intercambiar(m.datos[pos], m.datos[pos div 2])
+        pos := pos div 2
+    fmq
+fin
+
+procedimiento hundir(e/s m: monticuloMin; ent i: natural)
+variables
+    pos, hijoMenor: natural
+    finHundir: booleano
+principio
+    pos := i
+    finHundir := falso
+    mientrasQue (2 * pos ≤ m.num) and (not finHundir) hacer
+        hijoMenor := 2 * pos
+        si (hijoMenor + 1 ≤ m.num) andthen
+           (m.datos[hijoMenor + 1].prio < m.datos[hijoMenor].prio) entonces
+            hijoMenor := hijoMenor + 1
+        fsi
+        si m.datos[hijoMenor].prio < m.datos[pos].prio entonces
+            intercambiar(m.datos[pos], m.datos[hijoMenor])
+            pos := hijoMenor
+        sino
+            finHundir := verdad
+        fsi
+    fmq
+fin
+
+procedimiento cambiarPrioridadEnMonticuloMinimos(e/s m: monticuloMin;
+                                                 ent i: natural; ent nuevaPrio: entero)
+variables
+    prioAntigua: entero
+principio
+    prioAntigua := m.datos[i].prio
+    m.datos[i].prio := nuevaPrio
+    si nuevaPrio < prioAntigua entonces
+        flotar(m, i)
+    sino_si nuevaPrio > prioAntigua entonces
+        hundir(m, i)
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} Como un montículo binario es un árbol binario casi-completo de $N = \text{m.num}$ nodos, su altura es $\lfloor \log_2 N \rfloor$. Tanto \texttt{flotar} como \texttt{hundir} recorren a lo sumo un camino vertical de longitud $\le \log_2 N$ con coste $O(1)$ por nivel, resultando un coste temporal de $O(\log N)$ en el caso peor.
+    \item \textbf{Coste espacial:} $O(1)$, al ser ambos procedimientos iterativos in-place sobre el vector.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 89: eliminarTodosMenoresUmbralMonticulo}{Nivel 2}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} En un montículo de mínimos, el elemento mínimo absoluto se encuentra siempre en \texttt{m.datos[1]} en tiempo $O(1)$. Mientras el montículo no esté vacío ($\text{m.num} > 0$) y su raíz cumpla $\text{m.datos}[1] < \text{umbral}$, desencolamos el mínimo de \texttt{m} (colocando \texttt{m.datos[m.num]} en \texttt{m.datos[1]}, decrementando \texttt{m.num} y hundiendo la nueva raíz en $O(\log N)$) y lo añadimos al final de la lista \texttt{L} en $O(1)$ usando un puntero \texttt{ult}. Al extraer siempre el mínimo actual del montículo, los elementos salen automáticamente ordenados de menor a mayor.
+
+\textbf{Trampa habitual de examen:} Recorrer el vector \texttt{m.datos[1..m.num]} linealmente borrando elementos y desplazando el resto del vector (lo cual destruye los índices $2i$ y $2i+1$ del montículo y no devuelve la lista ordenada), o insertar al principio de \texttt{L} dejando la lista en orden decreciente en vez de creciente.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento hundirEntero(e/s m: monticuloMin; ent i: natural)
+variables
+    pos, hijoMenor, aux: natural
+    finHundir: booleano
+    temp: entero
+principio
+    pos := i
+    finHundir := falso
+    mientrasQue (2 * pos ≤ m.num) and (not finHundir) hacer
+        hijoMenor := 2 * pos
+        si (hijoMenor + 1 ≤ m.num) andthen
+           (m.datos[hijoMenor + 1] < m.datos[hijoMenor]) entonces
+            hijoMenor := hijoMenor + 1
+        fsi
+        si m.datos[hijoMenor] < m.datos[pos] entonces
+            temp := m.datos[pos]
+            m.datos[pos] := m.datos[hijoMenor]
+            m.datos[hijoMenor] := temp
+            pos := hijoMenor
+        sino
+            finHundir := verdad
+        fsi
+    fmq
+fin
+
+procedimiento desencolarMinimo(e/s m: monticuloMin; sal minElem: entero)
+principio
+    minElem := m.datos[1]
+    m.datos[1] := m.datos[m.num]
+    m.num := m.num - 1
+    si m.num > 1 entonces
+        hundirEntero(m, 1)
+    fsi
+fin
+
+procedimiento eliminarTodosMenoresUmbralMonticulo(e/s m: monticuloMin; ent umbral: entero;
+                                                  sal L: lista)
+variables
+    ult, nuevo: lista
+    x: entero
+principio
+    L := nil
+    ult := nil
+    mientrasQue m.num > 0 andthen m.datos[1] < umbral hacer
+        desencolarMinimo(m, x)
+        nuevoDato(nuevo)
+        nuevo↑.dato := x
+        nuevo↑.sig := nil
+        si L = nil entonces
+            L := nuevo
+        sino
+            ult↑.sig := nuevo
+        fsi
+        ult := nuevo
+    fmq
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} Si existen $k$ elementos menores que \texttt{umbral}, el bucle realiza exactamente $k$ extracciones del mínimo (coste $O(\log N)$ cada una) y una comprobación final en $O(1)$ sobre \texttt{m.datos[1]}. Por tanto, el coste temporal es $O(k \log N + 1)$ (si $k = 0$, cuesta $O(1)$).
+    \item \textbf{Coste espacial:} $O(1)$ memoria auxiliar adicional a los $k$ nodos creados para la lista de salida \texttt{L}.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 90: convertirMonticuloEnArbolBinarioPunteros}{Nivel 2}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} En un vector indexado en $[1..\text{m.num}]$, el subárbol enraizado en el índice $i$ tiene su hijo izquierdo en el índice $2i$ y su hijo derecho en el índice $2i + 1$. Mediante una inmersión recursiva \texttt{construirRec(m, i, ptrPadre, a)} que recibe el índice actual $i$ y el puntero al nodo padre ya creado (\texttt{ptrPadre}):
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item Si $i > \text{m.num}$, devolvemos \texttt{a := nil}.
+    \item Si $i \le \text{m.num}$, reservamos el nodo \texttt{a}, asignamos \texttt{a↑.dato := m.datos[i]} y \texttt{a↑.padre := ptrPadre}, e invocamos recursivamente para $2i$ y $2i+1$ pasando \texttt{a} como nuevo \texttt{ptrPadre}.
+\end{itemize}
+
+\textbf{Trampa habitual de examen:} Insertar cada elemento \texttt{m.datos[i]} desde la raíz siguiendo el camino binario de los bits de $i$ (lo que eleva el coste a $O(N \log N)$), u olvidar asignar \texttt{a↑.padre := ptrPadre} (o dejar el \texttt{padre} de la raíz sin inicializar a \texttt{nil}).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento construirRec(ent m: monticulo; ent i: natural;
+                           ent ptrPadre: arbinConPadre; sal a: arbinConPadre)
+principio
+    si i > m.num entonces
+        a := nil
+    sino
+        nuevoDato(a)
+        a↑.dato := m.datos[i]
+        a↑.padre := ptrPadre
+        construirRec(m, 2 * i, a, a↑.izq)
+        construirRec(m, 2 * i + 1, a, a↑.der)
+    fsi
+fin
+
+procedimiento convertirMonticuloEnArbolBinarioPunteros(ent m: monticulo;
+                                                       sal a: arbinConPadre)
+principio
+    construirRec(m, 1, nil, a)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} $O(N)$, siendo $N = \text{m.num}$. Se realizan exactamente $N$ llamadas internas (una por cada índice $1..N$) y $N+1$ llamadas hoja ($i > N$), cada una con coste $O(1)$.
+    \item \textbf{Coste espacial:} La profundidad máxima de la recursión coincide con la altura del montículo, que es $\lfloor \log_2 N \rfloor + 1$, por lo que la pila de recursión consume $O(\log N)$ espacio adicional.
+\end{itemize}
+\end{cajaEjercicio}
+
+% =========================================================================
+% SOLUCIONES NIVEL 3: EJERCICIOS 91 AL 95
+% =========================================================================
+\newpage
+\section*{Soluciones Nivel 3 --- Problemas Híbridos de Nivel Examen Estándar (Ej. 91--95)}
+
+\begin{cajaEjercicio}{Solución Ejercicio 91: agruparColaPrioridadEnListasPorTramo}{Nivel 3}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Mientras la cola \texttt{c} no esté vacía, desencolamos el primer nodo \texttt{pet := c.pri} desenganchándolo (\texttt{c.pri := c.pri↑.sig} y \texttt{pet↑.sig := nil}) sin usar \texttt{disponer} ni \texttt{nuevoDato}. A continuación, buscamos en la lista ordenada \texttt{Lcat} el nodo de su categoría (o lo creamos e insertamos en orden si no existía), obteniendo un puntero \texttt{ptrCat} a dicho nodo de categoría. Con \texttt{ptrCat} en la mano, miramos su último lote (\texttt{ptrCat↑.ultLote}):
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item Si existe y $\texttt{ultLote↑.sumaCostes} + \texttt{pet↑.coste} \le \texttt{maxPresupuesto}$, enganchamos \texttt{pet} al final de la sublista del lote (\texttt{ultLote↑.ultimaPet↑.sig := pet}) en $O(1)$.
+    \item Si no cabe (o no había lotes), creamos un nuevo \texttt{nodoLote} con \texttt{primeraPet := pet} y \texttt{ultimaPet := pet} y lo enganchamos tras \texttt{ptrCat↑.ultLote} en $O(1)$.
+\end{itemize}
+
+\textbf{Trampa habitual de examen:} Olvidar poner \texttt{pet↑.sig := nil} al desencolar el nodo de \texttt{c}, arrastrando consigo el resto de la cola original hacia el interior del lote y provocando bucles infinitos o mezcla de categorías.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento obtenerOCrearCategoria(e/s Lcat: listaCategorias; ent nom: cadena;
+                                     sal ptrCat: listaCategorias)
+variables
+    nuevo: listaCategorias
+principio
+    si Lcat = nil orelse Lcat↑.nombreCat > nom entonces
+        nuevoDato(nuevo)
+        nuevo↑.nombreCat := nom
+        nuevo↑.priLote := nil
+        nuevo↑.ultLote := nil
+        nuevo↑.sigCat := Lcat
+        Lcat := nuevo
+        ptrCat := nuevo
+    sino_si Lcat↑.nombreCat = nom entonces
+        ptrCat := Lcat
+    sino
+        obtenerOCrearCategoria(Lcat↑.sigCat, nom, ptrCat)
+    fsi
+fin
+
+procedimiento insertarPeticionEnCategoria(ent ptrCat: listaCategorias;
+                                          ent pet: listaPet; ent maxPresupuesto: real)
+variables
+    loteNuevo: listaLotes
+principio
+    {Aseguramos que el nodo reutilizado queda desconectado por detras}
+    pet↑.sig := nil
+    si ptrCat↑.ultLote ≠ nil andthen
+       (ptrCat↑.ultLote↑.sumaCostes + pet↑.coste ≤ maxPresupuesto) entonces
+        {Cabe en el ultimo lote abierto de esta categoria: insercion en O(1)}
+        ptrCat↑.ultLote↑.sumaCostes := ptrCat↑.ultLote↑.sumaCostes + pet↑.coste
+        ptrCat↑.ultLote↑.ultimaPet↑.sig := pet
+        ptrCat↑.ultLote↑.ultimaPet := pet
+    sino
+        {No hay lotes o no cabe en el ultimo: abrimos un nuevo lote al final en O(1)}
+        nuevoDato(loteNuevo)
+        loteNuevo↑.sumaCostes := pet↑.coste
+        loteNuevo↑.primeraPet := pet
+        loteNuevo↑.ultimaPet := pet
+        loteNuevo↑.sigLote := nil
+        si ptrCat↑.priLote = nil entonces
+            ptrCat↑.priLote := loteNuevo
+        sino
+            ptrCat↑.ultLote↑.sigLote := loteNuevo
+        fsi
+        ptrCat↑.ultLote := loteNuevo
+    fsi
+fin
+
+procedimiento agruparColaPrioridadEnListasPorTramo(e/s c: colaPet; ent maxPresupuesto: real;
+                                                   sal Lcat: listaCategorias)
+variables
+    pet: listaPet
+    ptrCat: listaCategorias
+principio
+    Lcat := nil
+    mientrasQue c.pri ≠ nil hacer
+        {1. Desencolamos el nodo fisico sin liberarlo}
+        pet := c.pri
+        c.pri := c.pri↑.sig
+        {2. Localizamos o creamos su categoria en orden alfabetico}
+        obtenerOCrearCategoria(Lcat, pet↑.categoria, ptrCat)
+        {3. Reutilizamos el nodo pet dentro del lote correspondiente}
+        insertarPeticionEnCategoria(ptrCat, pet, maxPresupuesto)
+    fmq
+    c.ult := nil
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} Si la cola tiene $N$ peticiones distribuidas en $C$ categorías distintas ($C \le N$), por cada petición se busca su categoría en $O(C)$ y se inserta en el último lote de dicha categoría en tiempo constante $O(1)$ gracias a los punteros \texttt{ultLote} y \texttt{ultimaPet}. Coste total: $O(N \cdot C)$.
+    \item \textbf{Coste espacial:} Cero reservas para los $N$ nodos de petición (reutilizados in-place); sólo se reservan los $C$ nodos de categoría y los nodos cabecera de lote.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 92: indexarArbolBinarioEnTablaHashNiveles}{Nivel 3}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Debemos eliminar e indexar en la tabla hash \textbf{únicamente las hojas originales} del árbol binario \texttt{a}. Para no eliminar por error un nodo interno cuyos hijos eran hojas y acaban de ser borrados, comprobamos si el nodo actual \texttt{a} es hoja (\texttt{a↑.izq = nil and a↑.der = nil}) \textbf{antes} de hacer las llamadas recursivas a sus subárboles:
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item Si \texttt{a} es hoja al llegar a él: calculamos su cubeta $idx = h(\texttt{a↑.clave})$, actualizamos o insertamos en la lista \texttt{T[idx]}, liberamos \texttt{a} con \texttt{disponer(a)} y ponemos \texttt{a := nil} (como \texttt{a} se pasa por \texttt{e/s}, el puntero del padre queda automáticamente a \texttt{nil}).
+    \item Si \texttt{a} no es hoja al llegar a él: llamamos recursivamente a \texttt{a↑.izq} y \texttt{a↑.der}, pero al volver \textbf{no} borramos \texttt{a} aunque ahora tenga ambos hijos a \texttt{nil}.
+\end{itemize}
+
+\textbf{Trampa habitual de examen:} Hacer el recorrido en postorden y comprobar \texttt{a↑.izq = nil and a↑.der = nil} \textit{después} de las llamadas recursivas, lo que provocaría un efecto dominó que vaciaría todo el árbol binario desde abajo hasta la raíz.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento registrarEnListaHash(e/s L: listaHash; ent cl: cadena; ent val: entero)
+variables
+    actual, nuevo: listaHash
+principio
+    actual := L
+    mientrasQue actual ≠ nil andthen actual↑.clave ≠ cl hacer
+        actual := actual↑.sig
+    fmq
+    si actual ≠ nil entonces
+        {La clave ya existia en la cubeta: acumulamos valor y apariciones}
+        actual↑.valorAcumulado := actual↑.valorAcumulado + val
+        actual↑.numApariciones := actual↑.numApariciones + 1
+    sino
+        {No existia: insertamos por cabeza de la lista de colisiones en O(1)}
+        nuevoDato(nuevo)
+        nuevo↑.clave := cl
+        nuevo↑.valorAcumulado := val
+        nuevo↑.numApariciones := 1
+        nuevo↑.sig := L
+        L := nuevo
+    fsi
+fin
+
+procedimiento indexarArbolBinarioEnTablaHashNiveles(e/s a: arbin; e/s T: tablaHash;
+                                                    sal hojasProcesadas: natural)
+variables
+    idx, hojasIzq, hojasDer: natural
+principio
+    si a = nil entonces
+        hojasProcesadas := 0
+    sino_si a↑.izq = nil and a↑.der = nil entonces
+        {Es una hoja original del arbol: la indexamos en T y la eliminamos}
+        idx := h(a↑.clave)
+        registrarEnListaHash(T[idx], a↑.clave, a↑.valor)
+        disponer(a)
+        a := nil
+        hojasProcesadas := 1
+    sino
+        {Es un nodo interno original: procesamos sus hijos y el nodo permanece}
+        indexarArbolBinarioEnTablaHashNiveles(a↑.izq, T, hojasIzq)
+        indexarArbolBinarioEnTablaHashNiveles(a↑.der, T, hojasDer)
+        hojasProcesadas := hojasIzq + hojasDer
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} Se visitan los $N$ nodos del árbol exactamente una vez. Para los nodos internos el coste es $O(1)$. Para cada una de las $H$ hojas se calcula $h(\text{clave})$ en $O(1)$ y se recorre la lista de colisiones de longitud media $\alpha = K/M$ (o $O(K)$ en el peor caso si todas las claves colisionan). Coste medio total: $O(N + H \cdot \alpha)$.
+    \item \textbf{Coste espacial:} $O(\text{altura}(a))$ en la pila de recursión.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 93: filtrarTrieConABBDeProhibidas}{Nivel 3}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Definimos primero un procedimiento de consulta sobre el ABB \texttt{consultarEnABB(prohibidas, cad, esta, esHoja)} que busca la cadena \texttt{cad} en tiempo $O(h_{\text{ABB}})$ y nos informa tanto de si pertenece al ABB (\texttt{esta}) como de si el nodo donde se encuentra es una hoja del ABB (\texttt{esHoja}). Durante el recorrido del Trie llevando el \texttt{prefijo} acumulado:
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item Cuando estamos en un nodo letra \texttt{t}, formamos $\text{nuevoPref} = \text{concat}(\text{prefijo}, \text{cadDeCar}(t\uparrow.\text{car}))$ y consultamos el ABB:
+    \begin{itemize}[leftmargin=1.2em, itemsep=0.05em]
+        \item Si \texttt{esta and esHoja}: como las hojas del ABB son prefijos prohibidos universales, \textbf{podamos y liberamos íntegramente} todo el subárbol \texttt{t↑.primogenito} y el propio nodo \texttt{t} sin seguir explorando sus palabras individuales.
+        \item Si \texttt{esta and (not esHoja)}: significa que la palabra exacta \texttt{nuevoPref} está prohibida, pero no las palabras más largas que empiecen por ella. Al bajar a \texttt{t↑.primogenito} pasamos un booleano \texttt{borrarFinActual = verdad} para que, si existe el hijo \texttt{'\$'} de \texttt{nuevoPref}, sea eliminado.
+    \end{itemize}
+    \item Al regresar de procesar \texttt{t↑.primogenito}, si el nodo letra \texttt{t} se ha quedado sin hijos (\texttt{t↑.primogenito = nil}), lo desenganchamos y liberamos con \texttt{disponer}.
+\end{itemize}
+
+\textbf{Trampa habitual de examen:} No liberar recursivamente todos los nodos descendientes de \texttt{t↑.primogenito} cuando se poda un subárbol entero por coincidir con una hoja del ABB (dejando una fuga masiva de memoria), o buscar en el ABB recorriéndolo entero en vez de aprovechar su orden lexicográfico.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento consultarEnABB(ent a: abbCadenas; ent busq: cadena;
+                             sal esta, esHoja: booleano)
+principio
+    si a = nil entonces
+        esta := falso
+        esHoja := falso
+    sino_si busq = a↑.palabra entonces
+        esta := verdad
+        esHoja := (a↑.izq = nil) and (a↑.der = nil)
+    sino_si busq < a↑.palabra entonces
+        consultarEnABB(a↑.izq, busq, esta, esHoja)
+    sino
+        consultarEnABB(a↑.der, busq, esta, esHoja)
+    fsi
+fin
+
+procedimiento liberarTrieCompleto(e/s t: trie)
+principio
+    si t ≠ nil entonces
+        liberarTrieCompleto(t↑.primogenito)
+        liberarTrieCompleto(t↑.sigHermano)
+        disponer(t)
+        t := nil
+    fsi
+fin
+
+procedimiento filtrarTrieRec(e/s t: trie; ent prohibidas: abbCadenas;
+                             ent prefijo: cadena; ent borrarMarcaActual: booleano)
+variables
+    aux: trie
+    nuevoPref: cadena
+    esta, esHojaABB: booleano
+principio
+    si t ≠ nil entonces
+        {Primero procesamos los hermanos del mismo nivel}
+        filtrarTrieRec(t↑.sigHermano, prohibidas, prefijo, borrarMarcaActual)
+
+        si t↑.car = '$' entonces
+            si borrarMarcaActual entonces
+                {La palabra exacta prefijo estaba en un nodo interno del ABB}
+                aux := t
+                t := t↑.sigHermano
+                disponer(aux)
+            fsi
+        sino
+            nuevoPref := concat(prefijo, cadDeCar(t↑.car))
+            consultarEnABB(prohibidas, nuevoPref, esta, esHojaABB)
+            si esta and esHojaABB entonces
+                {Prefijo hoja del ABB: liberamos todo el subarbol de t↑.primogenito y t}
+                liberarTrieCompleto(t↑.primogenito)
+                aux := t
+                t := t↑.sigHermano
+                disponer(aux)
+            sino
+                {Si esta en nodo interno del ABB, su hijo '$' directo se borrara}
+                filtrarTrieRec(t↑.primogenito, prohibidas, nuevoPref, esta)
+                {Si el nodo letra se quedo sin hijos tras la poda, se elimina}
+                si t↑.primogenito = nil entonces
+                    aux := t
+                    t := t↑.sigHermano
+                    disponer(aux)
+                fsi
+            fsi
+        fsi
+    fsi
+fin
+
+procedimiento filtrarTrieConABBDeProhibidas(e/s t: trie; ent prohibidas: abbCadenas)
+principio
+    filtrarTrieRec(t, prohibidas, "", falso)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} Por cada nodo letra del Trie que no es podado se realiza una búsqueda en el ABB de coste $O(h_{\text{ABB}} \cdot L)$. Los nodos pertenecientes a subárboles podados se liberan en $O(1)$ por nodo mediante \texttt{liberarTrieCompleto} sin hacer más consultas al ABB. Por tanto, el coste total en el caso peor es $O(N_{\text{Trie}} \cdot h_{\text{ABB}} \cdot L_{\max})$.
+    \item \textbf{Coste espacial:} $O(L_{\max} + A + h_{\text{ABB}})$ en la pila de recursión.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 94: reconstruirArbolNarioDesdeListaAristas}{Nivel 3}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Para construir el subárbol cuya raíz tiene identificador \texttt{idActual}:
+\begin{enumerate}[leftmargin=1.8em, itemsep=0.1em]
+    \item Creamos el nodo raíz con \texttt{id := idActual}, \texttt{primogenito := nil} y \texttt{sigHermano := nil}.
+    \item Recorremos una sola vez la lista de aristas restantes \texttt{L} buscando todas las aristas con \texttt{idPadre = idActual}. Cada vez que encontramos una, \textbf{desenganchamos y liberamos con \texttt{disponer}} ese nodo de \texttt{L}, y con su \texttt{idHijo} creamos e insertamos un nodo hijo en la lista ordenada \texttt{a↑.primogenito}.
+    \item Una vez que el nodo \texttt{a} ya tiene colgada toda su lista ordenada de hijos directos (como hojas provisionales), recorremos dicha lista de hijos y, para cada hijo $h$, invocamos recursivamente al procedimiento de expansión sobre $h$ para que extraiga de la lista \texttt{L} (ya reducida) a sus propios hijos.
+\end{enumerate}
+
+\textbf{Trampa habitual de examen:} No borrar de \texttt{L} las aristas a medida que se usan, o intentar expandir recursivamente un hijo mientras se está a mitad de recorrer \texttt{L} con un puntero local (lo cual invalidaría los punteros del recorrido sobre \texttt{L} si la llamada recursiva elimina nodos de \texttt{L}). Separar la extracción de hijos directos de la expansión recursiva de esos hijos evita cualquier conflicto de punteros.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento insertarHijoOrdenado(e/s listaHijos: arbolNario; ent idNuevo: natural)
+variables
+    nuevo: arbolNario
+principio
+    si listaHijos = nil orelse listaHijos↑.id > idNuevo entonces
+        nuevoDato(nuevo)
+        nuevo↑.id := idNuevo
+        nuevo↑.primogenito := nil
+        nuevo↑.sigHermano := listaHijos
+        listaHijos := nuevo
+    sino_si listaHijos↑.id < idNuevo entonces
+        insertarHijoOrdenado(listaHijos↑.sigHermano, idNuevo)
+    fsi
+fin
+
+procedimiento extraerHijosDeLista(e/s L: listaAristas; ent idBuscado: natural;
+                                  e/s listaHijos: arbolNario)
+variables
+    aux: listaAristas
+principio
+    si L ≠ nil entonces
+        si L↑.idPadre = idBuscado entonces
+            insertarHijoOrdenado(listaHijos, L↑.idHijo)
+            aux := L
+            L := L↑.sig
+            disponer(aux)
+            extraerHijosDeLista(L, idBuscado, listaHijos)
+        sino
+            extraerHijosDeLista(L↑.sig, idBuscado, listaHijos)
+        fsi
+    fsi
+fin
+
+procedimiento expandirSubarboles(e/s nodo: arbolNario; e/s L: listaAristas)
+variables
+    hijo: arbolNario
+principio
+    si nodo ≠ nil and L ≠ nil entonces
+        {1. Extraemos de L todos los hijos directos de nodo (liberando sus aristas)}
+        extraerHijosDeLista(L, nodo↑.id, nodo↑.primogenito)
+        {2. Expandimos recursivamente cada uno de los hijos recien creados}
+        hijo := nodo↑.primogenito
+        mientrasQue hijo ≠ nil hacer
+            expandirSubarboles(hijo, L)
+            hijo := hijo↑.sigHermano
+        fmq
+    fsi
+fin
+
+procedimiento reconstruirArbolNarioDesdeListaAristas(e/s L: listaAristas; ent idRaiz: natural;
+                                                     sal a: arbolNario)
+principio
+    nuevoDato(a)
+    a↑.id := idRaiz
+    a↑.primogenito := nil
+    a↑.sigHermano := nil
+    expandirSubarboles(a, L)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} Si hay $N$ nodos en el árbol ($N-1$ aristas en \texttt{L}), por cada nodo se recorre la lista de aristas aún no consumidas. En el caso peor es $O(N^2)$ (y cada vez más rápido a medida que \texttt{L} mengua hasta quedar vacía).
+    \item \textbf{Coste espacial:} Los $N-1$ nodos de \texttt{L} se liberan con \texttt{disponer} mientras se reservan los $N$ nodos del árbol $n$-ario, por lo que la variación neta de memoria dinámica es de un único nodo.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 95: sincronizarABBConListaModificaciones}{Nivel 3}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Dividimos el problema de forma modular y limpia:
+\begin{enumerate}[leftmargin=1.8em, itemsep=0.1em]
+    \item En la lista ordenada \texttt{Lmod}, cuando estamos en el primer nodo de un código \texttt{cod = Lmod↑.codigo}, compactamos en un bucle \texttt{mientrasQue} todos los nodos siguientes que tengan ese mismo \texttt{cod}, sumando sus variaciones en \texttt{Lmod↑.variacion} y liberando con \texttt{disponer} los nodos duplicados inmediatamente. Así dejamos momentáneamente un único nodo en la cabeza del tramo con la variación neta total $\Delta$.
+    \item Invocamos un procedimiento sobre el ABB \texttt{aplicarTransaccionABB(inventario, cod, delta, aplicadaConExito)} que realiza un \textbf{único descenso} en el ABB:
+    \begin{itemize}[leftmargin=1.2em, itemsep=0.05em]
+        \item Si llega a \texttt{nil} (el producto no existía): si $\Delta > 0$, crea el nodo con $\text{stock} = \Delta$ y devuelve \texttt{aplicadaConExito := verdad}; si $\Delta \le 0$, no modifica el ABB y devuelve \texttt{aplicadaConExito := falso}.
+        \item Si encuentra el nodo con \texttt{codigo = cod}: suma $\Delta$ a su \texttt{stock}; si el nuevo stock es $\le 0$, borra el nodo del ABB (usando \texttt{borrarMaximo} del subárbol izquierdo si tiene dos hijos), y devuelve siempre \texttt{aplicadaConExito := verdad}.
+    \end{itemize}
+    \item Si \texttt{aplicadaConExito = verdad}, desenganchamos y liberamos con \texttt{disponer} el nodo cabeza del tramo en \texttt{Lmod}; si es \texttt{falso} (incidencia), lo conservamos en \texttt{Lmod} y avanzamos a \texttt{Lmod↑.sig}.
+\end{enumerate}
+
+\textbf{Trampa habitual de examen:} Acceder al ABB por cada nodo individual de \texttt{Lmod} sin agrupar antes las variaciones del mismo código (por ejemplo, si un producto tiene stock $2$ y vienen dos nodos seguidos para ese código con $-3$ y $+5$, la variación neta es $+2$ y el producto termina con stock $4$; si no se agrupan antes, la primera transacción $-3$ lo borraría erróneamente del ABB).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento borrarMaximoABB(e/s a: abbStock; sal maxCod: natural; sal maxStock: entero)
+variables
+    aux: abbStock
+principio
+    si a↑.der = nil entonces
+        maxCod := a↑.codigo
+        maxStock := a↑.stock
+        aux := a
+        a := a↑.izq
+        disponer(aux)
+    sino
+        borrarMaximoABB(a↑.der, maxCod, maxStock)
+    fsi
+fin
+
+procedimiento eliminarRaizABB(e/s a: abbStock)
+variables
+    aux: abbStock
+    mCod: natural
+    mStock: entero
+principio
+    si a↑.izq = nil entonces
+        aux := a
+        a := a↑.der
+        disponer(aux)
+    sino_si a↑.der = nil entonces
+        aux := a
+        a := a↑.izq
+        disponer(aux)
+    sino
+        borrarMaximoABB(a↑.izq, mCod, mStock)
+        a↑.codigo := mCod
+        a↑.stock := mStock
+    fsi
+fin
+
+procedimiento aplicarTransaccionABB(e/s a: abbStock; ent cod: natural; ent delta: entero;
+                                    sal exito: booleano)
+principio
+    si a = nil entonces
+        {El producto no existia en el inventario}
+        si delta > 0 entonces
+            nuevoDato(a)
+            a↑.codigo := cod
+            a↑.stock := delta
+            a↑.izq := nil
+            a↑.der := nil
+            exito := verdad
+        sino
+            {Incidencia: producto inexistente con variacion <= 0}
+            exito := falso
+        fsi
+    sino_si cod < a↑.codigo entonces
+        aplicarTransaccionABB(a↑.izq, cod, delta, exito)
+    sino_si cod > a↑.codigo entonces
+        aplicarTransaccionABB(a↑.der, cod, delta, exito)
+    sino
+        {El producto existe en el ABB: actualizamos stock y borramos si queda <= 0}
+        a↑.stock := a↑.stock + delta
+        si a↑.stock ≤ 0 entonces
+            eliminarRaizABB(a)
+        fsi
+        exito := verdad
+    fsi
+fin
+
+procedimiento sincronizarABBConListaModificaciones(e/s inventario: abbStock;
+                                                   e/s Lmod: listaMod)
+variables
+    dup, aux: listaMod
+    exito: booleano
+principio
+    si Lmod ≠ nil entonces
+        {1. Compactamos en el nodo actual Lmod todos los consecutivos del mismo codigo}
+        mientrasQue Lmod↑.sig ≠ nil andthen Lmod↑.sig↑.codigo = Lmod↑.codigo hacer
+            dup := Lmod↑.sig
+            Lmod↑.variacion := Lmod↑.variacion + dup↑.variacion
+            Lmod↑.sig := dup↑.sig
+            disponer(dup)
+        fmq
+
+        {2. Aplicamos la variacion neta sobre el ABB en un unico acceso}
+        aplicarTransaccionABB(inventario, Lmod↑.codigo, Lmod↑.variacion, exito)
+
+        {3. Si tuvo exito borramos el nodo de Lmod; si fue incidencia lo conservamos}
+        si exito entonces
+            aux := Lmod
+            Lmod := Lmod↑.sig
+            disponer(aux)
+            sincronizarABBConListaModificaciones(inventario, Lmod)
+        sino
+            sincronizarABBConListaModificaciones(inventario, Lmod↑.sig)
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} Si la lista tiene $M$ nodos y $U$ códigos distintos ($U \le M$), la compactación de duplicados consecutivos visita cada uno de los $M$ nodos exactamente una vez ($O(M)$) y realiza exactamente $U$ operaciones en el ABB de altura $h$ ($O(U \cdot h)$). Coste total: $O(M + U \cdot h)$.
+    \item \textbf{Coste espacial:} $O(U + h)$ en la pila de recursión (o $O(h)$ si el bucle sobre \texttt{Lmod} se escribe con nodo centinela iterativo).
+\end{itemize}
+\end{cajaEjercicio}
+
+% =========================================================================
+% SOLUCIONES NIVEL 4: EJERCICIOS 96 AL 100
+% =========================================================================
+\newpage
+\section*{Soluciones Nivel 4 --- Simulacros ``Boss'' de Examen Completo (Ej. 96--100)}
+
+\begin{cajaEjercicio}{Solución Ejercicio 96: purgarYRebalancearABBAumentadoConHistorico}{Nivel 4}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Este ejercicio combina tres técnicas avanzadas de examen en una sola pasada:
+\begin{enumerate}[leftmargin=1.8em, itemsep=0.1em]
+    \item \textbf{Recorrido in-orden inverso (Derecha $\to$ Raíz $\to$ Izquierda):} Si recorremos el ABB visitando primero el subárbol derecho (claves mayores), luego la raíz y finalmente el subárbol izquierdo (claves menores), e insertamos cada nodo purgado \textbf{por la cabeza} de \texttt{Lpurgados} (\texttt{nodo↑.der := Lpurgados; Lpurgados := nodo}), la lista \texttt{Lpurgados} queda automáticamente ordenada de \textbf{menor a mayor clave} y cada inserción cuesta $O(1)$ sin necesitar un puntero al final.
+    \item \textbf{Poda estructural cuando \texttt{a↑.maxPrioSub < minPrio}:} Si el máximo de prioridad de todo un subárbol es menor que \texttt{minPrio}, sabemos con certeza que \textbf{ningún nodo de ese subárbol sobrevive}. En vez de hacer borrados de ABB con reenganches de predecesor/sucesor, ponemos directamente \texttt{a := nil} en el árbol y volcamos todo ese subárbol en in-orden inverso a la cabeza de \texttt{Lpurgados} mediante \texttt{volcarSubarbolEnLista}.
+    \item \textbf{Borrado individual cuando sólo algunos nodos se purgan:} Si un nodo tiene $\texttt{prioridad} < \texttt{minPrio}$ pero en sus hijos sí sobreviven nodos (tras haber purgado recursivamente \texttt{a↑.der} y \texttt{a↑.izq}), extraemos el nodo actual \texttt{nodoBorrado := a} (sustituyéndolo en el ABB por su hijo único o por el nodo de clave máxima de su subárbol izquierdo desenganchado físicamente sin \texttt{disponer}, actualizando los campos aumentados en el camino de extracción) y enganchamos \texttt{nodoBorrado} en la cabeza de \texttt{Lpurgados}.
+\end{enumerate}
+
+\textbf{Trampa habitual de examen:} En el borrado con dos hijos, copiar los datos del máximo del subárbol izquierdo y hacer \texttt{disponer} de él (lo cual está prohibido porque no se puede usar \texttt{disponer} ni \texttt{nuevoDato}: hay que desenganchar el nodo físico del máximo y colocar ese nodo físico en el lugar de la raíz eliminada, mientras el nodo físico de la raíz eliminada pasa a \texttt{Lpurgados}).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento actualizarCamposAum(ent a: abbAum)
+variables
+    cardIzq, cardDer: natural
+    maxP: entero
+principio
+    si a ≠ nil entonces
+        si a↑.izq = nil entonces
+            cardIzq := 0
+        sino
+            cardIzq := a↑.izq↑.cardinal
+        fsi
+        si a↑.der = nil entonces
+            cardDer := 0
+        sino
+            cardDer := a↑.der↑.cardinal
+        fsi
+        a↑.cardinal := 1 + cardIzq + cardDer
+
+        maxP := a↑.prioridad
+        si a↑.izq ≠ nil andthen a↑.izq↑.maxPrioSub > maxP entonces
+            maxP := a↑.izq↑.maxPrioSub
+        fsi
+        si a↑.der ≠ nil andthen a↑.der↑.maxPrioSub > maxP entonces
+            maxP := a↑.der↑.maxPrioSub
+        fsi
+        a↑.maxPrioSub := maxP
+    fsi
+fin
+
+procedimiento insertarCabezaPurgados(ent nodo: abbAum; e/s Lpurgados: abbAum)
+principio
+    nodo↑.izq := nil
+    nodo↑.cardinal := 1
+    nodo↑.maxPrioSub := nodo↑.prioridad
+    nodo↑.der := Lpurgados
+    Lpurgados := nodo
+fin
+
+{Vuelca un subarbol entero en in-orden inverso (Der -> Raiz -> Izq) a la cabeza de Lpurgados}
+procedimiento volcarSubarbolEnLista(ent a: abbAum; e/s Lpurgados: abbAum)
+variables
+    subIzq, subDer: abbAum
+principio
+    si a ≠ nil entonces
+        subIzq := a↑.izq
+        subDer := a↑.der
+        volcarSubarbolEnLista(subDer, Lpurgados)
+        insertarCabezaPurgados(a, Lpurgados)
+        volcarSubarbolEnLista(subIzq, Lpurgados)
+    fsi
+fin
+
+{Desengancha fisicamente el nodo de clave maxima de un subarbol no vacio y actualiza campos}
+procedimiento extraerNodoMaximoFisico(e/s a: abbAum; sal nodoMax: abbAum)
+principio
+    si a↑.der = nil entonces
+        nodoMax := a
+        a := a↑.izq
+    sino
+        extraerNodoMaximoFisico(a↑.der, nodoMax)
+        actualizarCamposAum(a)
+    fsi
+fin
+
+procedimiento purgarRec(e/s a: abbAum; ent minPrio: entero; e/s Lpurgados: abbAum)
+variables
+    subArbolCompleto, nodoEliminado, sustituto: abbAum
+principio
+    si a ≠ nil entonces
+        si a↑.maxPrioSub < minPrio entonces
+            {Poda estructural: todo el subarbol tiene prioridad < minPrio.
+             Se desengancha en O(1) del ABB y se aplana en in-orden inverso a Lpurgados}
+            subArbolCompleto := a
+            a := nil
+            volcarSubarbolEnLista(subArbolCompleto, Lpurgados)
+        sino
+            {1. Primero purgamos el subarbol derecho (claves mayores)}
+            purgarRec(a↑.der, minPrio, Lpurgados)
+
+            {2. Si la raiz actual debe purgarse, guardamos primero su hijo izquierdo,
+                la extraemos a Lpurgados antes de procesar las claves menores de izq}
+            si a↑.prioridad < minPrio entonces
+                nodoEliminado := a
+                {Purgar primero el subarbol izquierdo pero reenganchando en el ABB}
+                purgarRec(nodoEliminado↑.izq, minPrio, Lpurgados)
+
+                {Cuidado con el orden en Lpurgados: las claves de izq son menores que
+                 nodoEliminado↑.clave, asi que nodoEliminado debia insertarse ANTES que izq.
+                 Por tanto, veamos como mantener el orden exacto sin perder el ABB:}
+            fsi
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+Para que el orden en \texttt{Lpurgados} sea estrictamente creciente incluso cuando la raíz se elimina entre \texttt{a↑.der} y \texttt{a↑.izq}, basta con extraer el nodo raíz (o reemplazarlo por su sustituto) \textbf{antes} de recorrer \texttt{subIzq}, tal y como se muestra en la implementación definitiva completa que sigue:
+
+\begin{lstlisting}
+procedimiento purgarRecOrdenado(e/s a: abbAum; ent minPrio: entero; e/s Lpurgados: abbAum)
+variables
+    subArbolCompleto, nodoEliminado, subIzq, subDer, sustituto: abbAum
+principio
+    si a ≠ nil entonces
+        si a↑.maxPrioSub < minPrio entonces
+            {Poda total del subarbol: se desengancha del ABB y se aplana a Lpurgados}
+            subArbolCompleto := a
+            a := nil
+            volcarSubarbolEnLista(subArbolCompleto, Lpurgados)
+        sino
+            {Paso 1: Procesamos el subarbol derecho (claves > a↑.clave)}
+            purgarRecOrdenado(a↑.der, minPrio, Lpurgados)
+
+            {Paso 2: Comprobamos el nodo actual a (antes de insertar nada de a↑.izq)}
+            si a↑.prioridad < minPrio entonces
+                nodoEliminado := a
+                subIzq := nodoEliminado↑.izq
+                subDer := nodoEliminado↑.der
+
+                {Insertamos nodoEliminado en Lpurgados AHORA (entre subDer y subIzq)}
+                insertarCabezaPurgados(nodoEliminado, Lpurgados)
+
+                {Paso 3: Purgamos subIzq (claves < nodoEliminado↑.clave)}
+                purgarRecOrdenado(subIzq, minPrio, Lpurgados)
+
+                {Paso 4: Reconstruimos la raiz del subarbol superviviente entre subIzq y subDer}
+                si subIzq = nil entonces
+                    a := subDer
+                sino_si subDer = nil entonces
+                    a := subIzq
+                sino
+                    extraerNodoMaximoFisico(subIzq, sustituto)
+                    sustituto↑.izq := subIzq
+                    sustituto↑.der := subDer
+                    a := sustituto
+                    actualizarCamposAum(a)
+                fsi
+            sino
+                {El nodo actual sobrevive: procesamos su hijo izquierdo y actualizamos campos}
+                purgarRecOrdenado(a↑.izq, minPrio, Lpurgados)
+                actualizarCamposAum(a)
+            fsi
+        fsi
+    fsi
+fin
+
+procedimiento purgarYRebalancearABBAumentadoConHistorico(e/s a: abbAum; ent minPrio: entero;
+                                                         sal Lpurgados: abbAum)
+principio
+    Lpurgados := nil
+    purgarRecOrdenado(a, minPrio, Lpurgados)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} Todo subárbol cuyo $\texttt{maxPrioSub} < \texttt{minPrio}$ se aplana directamente en tiempo $O(1)$ por nodo sin realizar ninguna operación de reemplazo de ABB. Para los nodos individuales eliminados cuyos hijos sí sobreviven, la extracción del máximo físico cuesta $O(h)$, por lo que el coste en el caso peor es $O(N + k_{\text{internos}} \cdot h)$, y $O(N)$ cuando se podan subárboles enteros.
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión y $O(1)$ memoria dinámica adicional (cero llamadas a \texttt{nuevoDato} y cero llamadas a \texttt{disponer}).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 97: reorganizarAlmacenNarioEnPallets}{Nivel 4}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} En un árbol $n$-ario representado con \texttt{primogenito} y \texttt{sigHermano}, debemos distinguir con precisión entre un nodo que \textbf{ya era hoja en el árbol original} (una caja) y un nodo que \textbf{tenía hijos en el árbol original} (un contenedor):
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item Primero procesamos recursivamente al hermano \texttt{almacen↑.sigHermano} (lo que nos permite desenganchar el nodo actual limpiamente con \texttt{almacen := almacen↑.sigHermano} si hay que extraerlo o eliminarlo).
+    \item A continuación miramos si \texttt{almacen↑.primogenito = nil} \textbf{antes} de tocar a sus hijos:
+    \begin{itemize}[leftmargin=1.2em, itemsep=0.05em]
+        \item Si era hoja original (caja): si \texttt{esFragil = verdad}, desenganchamos el nodo (\texttt{caja := almacen; almacen := almacen↑.sigHermano}) y lo insertamos en orden creciente de \texttt{peso} en \texttt{palletFragil} reutilizando el propio nodo. Si \texttt{esFragil = falso}, la caja se queda donde está.
+        \item Si tenía hijos originalmente (contenedor): llamamos recursivamente sobre su lista de hijos \texttt{almacen↑.primogenito}, que además nos devuelve por salida la \texttt{sumaPesosHijos}. Al regresar, si \texttt{almacen↑.primogenito = nil}, el contenedor ha quedado completamente vacío y lo eliminamos con \texttt{disponer}; si aún conserva hijos, actualizamos \texttt{almacen↑.peso := sumaPesosHijos}.
+    \end{itemize}
+\end{itemize}
+
+\textbf{Trampa habitual de examen:} Comprobar si un nodo es hoja \textit{después} de procesar recursivamente \texttt{primogenito}: si un contenedor tenía solo cajas frágiles, tras procesar su \texttt{primogenito} quedará con \texttt{primogenito = nil}, y si no guardamos antes que era un contenedor, el código lo trataría como si fuera una caja no frágil (dejando un contenedor vacío colgado en el árbol en lugar de hacer \texttt{disponer}).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento insertarCajaOrdenadaPorPeso(e/s pallet: arbolAlmacen; ent caja: arbolAlmacen)
+principio
+    caja↑.primogenito := nil
+    si pallet = nil orelse pallet↑.peso ≥ caja↑.peso entonces
+        caja↑.sigHermano := pallet
+        pallet := caja
+    sino
+        insertarCajaOrdenadaPorPeso(pallet↑.sigHermano, caja)
+    fsi
+fin
+
+procedimiento reorganizarBosqueRec(e/s b: arbolAlmacen; e/s palletFragil: arbolAlmacen;
+                                   sal sumaPesosBosque: real)
+variables
+    aux: arbolAlmacen
+    pesoHijos, pesoHermanos: real
+principio
+    si b = nil entonces
+        sumaPesosBosque := 0.0
+    sino
+        {1. Procesamos primero la lista de hermanos al mismo nivel}
+        reorganizarBosqueRec(b↑.sigHermano, palletFragil, pesoHermanos)
+
+        {2. Distinguimos si b es una CAJA (hoja original) o un CONTENEDOR (nodo interno)}
+        si b↑.primogenito = nil entonces
+            {Es una caja individual}
+            si b↑.esFragil entonces
+                {Desenganchamos la caja fragil y la movemos a palletFragil sin disponer}
+                aux := b
+                b := b↑.sigHermano
+                insertarCajaOrdenadaPorPeso(palletFragil, aux)
+                sumaPesosBosque := pesoHermanos
+            sino
+                {Caja no fragil: permanece en el almacen y aporta su peso}
+                sumaPesosBosque := b↑.peso + pesoHermanos
+            fsi
+        sino
+            {Es un contenedor interno: procesamos su bosque de hijos}
+            reorganizarBosqueRec(b↑.primogenito, palletFragil, pesoHijos)
+            si b↑.primogenito = nil entonces
+                {El contenedor se ha quedado vacio: lo desenganchamos y liberamos}
+                aux := b
+                b := b↑.sigHermano
+                disponer(aux)
+                sumaPesosBosque := pesoHermanos
+            sino
+                {El contenedor conserva hijos: actualizamos su peso total}
+                b↑.peso := pesoHijos
+                sumaPesosBosque := b↑.peso + pesoHermanos
+            fsi
+        fsi
+    fsi
+fin
+
+procedimiento reorganizarAlmacenNarioEnPallets(e/s almacen: arbolAlmacen;
+                                               sal palletFragil: arbolAlmacen)
+variables
+    pesoTotalRaiz: real
+principio
+    palletFragil := nil
+    reorganizarBosqueRec(almacen, palletFragil, pesoTotalRaiz)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} El recorrido en postorden visita cada uno de los $N$ nodos del árbol exactamente una vez ($O(N)$), calculando las sumas de pesos en la propia subida sin volver a recorrer los hijos. Si se extraen $F$ cajas frágiles, su inserción ordenada en la lista \texttt{palletFragil} cuesta $O(F^2)$ en el caso peor, dando un coste total de $O(N + F^2)$.
+    \item \textbf{Coste espacial:} $O(N)$ en la pila de recursión en el caso peor (árbol degenerado) y cero llamadas a \texttt{nuevoDato}.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 98: comprimirTrieEnArbolPatricia}{Nivel 4}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Podemos resolver la compresión de forma elegante tanto de arriba abajo como en postorden (de abajo arriba). Si lo hacemos en \textbf{postorden} (comprimiendo primero recursivamente \texttt{t↑.primogenito} y \texttt{t↑.sigHermano}):
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item Cuando regresamos de comprimir \texttt{t↑.primogenito}, toda cadena unigénita que hubiera debajo de \texttt{t↑.primogenito} \textbf{ya se ha contraído en el propio nodo \texttt{t↑.primogenito}}.
+    \item Por tanto, al volver al nodo \texttt{t}, basta comprobar una sola condición en $O(1)$: ¿tiene \texttt{t} un único hijo (\texttt{t↑.primogenito $\neq$ nil} y \texttt{t↑.primogenito↑.sigHermano = nil}) y ese único hijo no es la marca \texttt{"\$"} (\texttt{t↑.primogenito↑.prefijo $\neq$ "\$"})?
+    \item Si es así, absorbemos ese único hijo \texttt{hijo := t↑.primogenito} concatenando \texttt{t↑.prefijo := concat(t↑.prefijo, hijo↑.prefijo)}, adoptando su lista de hijos (\texttt{t↑.primogenito := hijo↑.primogenito}), liberando \texttt{disponer(hijo)} y sumando $1$ a \texttt{nodosLiberados}.
+\end{itemize}
+
+\textbf{Trampa habitual de examen:} Absorber también el nodo \texttt{"\$"} cuando una palabra es una hoja final (lo que mezclaría el marcador de fin de palabra dentro del texto o impediría saber si un nodo interno sin \texttt{"\$"} es fin de palabra), o olvidar que si se hace en preorden hay que usar un bucle \texttt{mientrasQue} porque tras absorber al hijo el nuevo hijo puede ser también único (mientras que en postorden basta un único \texttt{si} porque el hijo ya viene comprimido).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento comprimirTrieEnArbolPatricia(e/s t: triePatricia;
+                                           sal nodosLiberados: natural)
+variables
+    hijo: triePatricia
+    libHijos, libHerm: natural
+principio
+    si t = nil entonces
+        nodosLiberados := 0
+    sino
+        {1. Comprimimos recursivamente el subarbol de hijos y la lista de hermanos}
+        comprimirTrieEnArbolPatricia(t↑.primogenito, libHijos)
+        comprimirTrieEnArbolPatricia(t↑.sigHermano, libHerm)
+        nodosLiberados := libHijos + libHerm
+
+        {2. En postorden, si t tiene un unico hijo y no es "$", lo absorbemos en O(1)}
+        hijo := t↑.primogenito
+        si hijo ≠ nil andthen (hijo↑.sigHermano = nil and hijo↑.prefijo ≠ "$") entonces
+            t↑.prefijo := concat(t↑.prefijo, hijo↑.prefijo)
+            t↑.primogenito := hijo↑.primogenito
+            disponer(hijo)
+            nodosLiberados := nodosLiberados + 1
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} Cada uno de los $N$ nodos del Trie se visita exactamente una vez, realizando un número constante de operaciones de punteros y a lo sumo una concatenación si tiene un único hijo distinto de \texttt{"\$"}. Coste total: $O(N)$ (suponiendo concatenación de prefijos acotada por $L_{\max}$).
+    \item \textbf{Coste espacial:} $O(L_{\max} + A)$ en la pila de recursión y cero llamadas a \texttt{nuevoDato}.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 99: planificadorMultinivelConEnvejecimiento}{Nivel 4}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} La clave maestra de este problema es \textbf{el orden en que se recorren los niveles}. Como la lista de niveles \texttt{L} está ordenada de menor a mayor ($\text{nivel } 1 < \text{nivel } 2 < \text{nivel } 3 \dots$) y los procesos promovidos del nivel $p$ suben al nivel $p - 1$:
+\begin{enumerate}[leftmargin=1.8em, itemsep=0.1em]
+    \item Si recorremos la lista \texttt{L} \textbf{de izquierda a derecha} (primero el nivel más bajo en número, p. ej. nivel $1$, luego nivel $2$, luego nivel $3\dots$), cuando procesamos el nivel $p$ y movemos sus procesos envejecidos al nivel $p - 1$, el nivel $p - 1$ \textbf{queda atrás en nuestro recorrido} (ya ha sido procesado o acaba de crearse delante de $p$). De este modo, es imposible que un proceso promovido del nivel $p$ al nivel $p - 1$ vuelva a ser visitado en la misma pasada.
+    \item Además, como el nivel $p - 1$ va inmediatamente antes del nivel $p$ en la lista ordenada \texttt{L}, si durante el recorrido guardamos un puntero al nodo de nivel anterior (\texttt{antNivel}), podemos comprobar en tiempo $O(1)$ si \texttt{antNivel↑.nivel} $= p - 1$:
+    \begin{itemize}[leftmargin=1.2em, itemsep=0.05em]
+        \item Si ya existe (\texttt{antNivel↑.nivel} $= p - 1$), encolamos directamente en \texttt{antNivel↑.cola} en $O(1)$.
+        \item Si no existía ($\texttt{antNivel} = \texttt{nil}$ o \texttt{antNivel↑.nivel} $< p - 1$), creamos el nodo para el nivel $p - 1$ y lo insertamos justo entre \texttt{antNivel} y el nivel $p$ en $O(1)$.
+    \end{itemize}
+\end{enumerate}
+
+\textbf{Trampa habitual de examen:} Procesar los niveles en postorden (de mayor a menor nivel: $K \to K-1 \to \dots \to 1$), lo cual haría que un proceso promovido del nivel $5$ al nivel $4$ volviera a ser encontrado al procesar el nivel $4$, o olvidar actualizar el puntero \texttt{ult} de la cola del nivel $p$ cuando se desencola el último proceso de dicha cola.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento encolarProceso(e/s c: colaProc; ent p: listaProc)
+principio
+    p↑.sig := nil
+    si c.pri = nil entonces
+        c.pri := p
+    sino
+        c.ult↑.sig := p
+    fsi
+    c.ult := p
+fin
+
+{Filtra in-place la cola del nivel p: incrementa esperaActual de todos sus procesos y
+ extrae a colaExtraidos aquellos con (p > 1) y (esperaActual >= esperaMax)}
+procedimiento envejecerYExtraerDeCola(e/s c: colaProc; ent numNivel: natural;
+                                      sal colaExtraidos: colaProc; sal numExtraidos: natural)
+variables
+    actual, sigProc: listaProc
+    colaSupervivientes: colaProc
+principio
+    colaSupervivientes.pri := nil
+    colaSupervivientes.ult := nil
+    colaExtraidos.pri := nil
+    colaExtraidos.ult := nil
+    numExtraidos := 0
+
+    actual := c.pri
+    mientrasQue actual ≠ nil hacer
+        sigProc := actual↑.sig
+        actual↑.esperaActual := actual↑.esperaActual + 1
+        si numNivel > 1 andthen actual↑.esperaActual ≥ actual↑.esperaMax entonces
+            actual↑.esperaActual := 0
+            encolarProceso(colaExtraidos, actual)
+            numExtraidos := numExtraidos + 1
+        sino
+            encolarProceso(colaSupervivientes, actual)
+        fsi
+        actual := sigProc
+    fmq
+
+    c := colaSupervivientes
+fin
+
+procedimiento planificadorMultinivelConEnvejecimiento(e/s L: listaNiveles;
+                                                      sal promovidos: natural)
+variables
+    centinela, ant, act, nuevoNiv: listaNiveles
+    extraidos: colaProc
+    nExt: natural
+principio
+    promovidos := 0
+    {Usamos un nodo centinela para insertar o borrar niveles en O(1) uniformemente}
+    nuevoDato(centinela)
+    centinela↑.nivel := 0
+    centinela↑.sigNivel := L
+
+    ant := centinela
+    act := L
+    mientrasQue act ≠ nil hacer
+        envejecerYExtraerDeCola(act↑.cola, act↑.nivel, extraidos, nExt)
+        promovidos := promovidos + nExt
+
+        {Si hubo procesos promovidos desde act↑.nivel, van al nivel (act↑.nivel - 1)}
+        si extraidos.pri ≠ nil entonces
+            si ant ≠ centinela andthen ant↑.nivel = act↑.nivel - 1 entonces
+                {El nivel p - 1 ya existe y es exactamente ant: concatenamos colas en O(1)}
+                si ant↑.cola.pri = nil entonces
+                    ant↑.cola := extraidos
+                sino
+                    ant↑.cola.ult↑.sig := extraidos.pri
+                    ant↑.cola.ult := extraidos.ult
+                fsi
+            sino
+                {El nivel p - 1 no existia: lo creamos entre ant y act en O(1)}
+                nuevoDato(nuevoNiv)
+                nuevoNiv↑.nivel := act↑.nivel - 1
+                nuevoNiv↑.cola := extraidos
+                nuevoNiv↑.sigNivel := act
+                ant↑.sigNivel := nuevoNiv
+                ant := nuevoNiv
+            fsi
+        fsi
+
+        {Si la cola del nivel actual ha quedado vacia, eliminamos y liberamos act}
+        si act↑.cola.pri = nil entonces
+            ant↑.sigNivel := act↑.sigNivel
+            disponer(act)
+            act := ant↑.sigNivel
+        sino
+            ant := act
+            act := act↑.sigNivel
+        fsi
+    fmq
+
+    L := centinela↑.sigNivel
+    disponer(centinela)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} Cada nodo de nivel existente en \texttt{L} se visita exactamente una vez, y cada proceso de su cola se desencola y reencola en tiempo $O(1)$. La concatenación de la cola \texttt{extraidos} al final de la cola del nivel $p-1$ se hace en tiempo constante $O(1)$ enlazando \texttt{ant↑.cola.ult↑.sig := extraidos.pri}. Por tanto, el coste temporal total es estrictamente lineal $O(P + K)$, siendo $P$ el número total de procesos y $K$ el número de niveles activos.
+    \item \textbf{Coste espacial:} $O(1)$ memoria auxiliar (un único nodo centinela temporal liberado al final, y cero llamadas a \texttt{nuevoDato}/\texttt{disponer} sobre nodos de proceso).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 100: auditoriaCompletaArbolExpresionesConTablaSimbolos}{Nivel 4}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Resolvemos las dos fases respetando rigurosamente las propiedades de cada estructura:
+\begin{enumerate}[leftmargin=1.8em, itemsep=0.1em]
+    \item \textbf{Fase 1 (Postorden sobre \texttt{expr}):}
+    \begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+        \item Si \texttt{expr↑.tipoNodo = 'V'}: llamamos a \texttt{registrarUsoVariableABB(tabla, expr↑.nombreVar, estaDef, valSimbolo)} que busca la variable en el ABB \texttt{tabla} en $O(h_{\text{tabla}})$ (creándola con \texttt{definida = falso, usos = 1} si no existía, o incrementando su campo \texttt{usos} si ya existía). Si devuelve \texttt{estaDef = verdad}, transformamos el propio nodo hoja de \texttt{expr} en constante: \texttt{expr↑.tipoNodo := 'C'} y \texttt{expr↑.valConst := valSimbolo}.
+        \item Si \texttt{expr↑.tipoNodo = 'O'}: procesamos recursivamente \texttt{expr↑.izq} y \texttt{expr↑.der}. Al regresar, comprobamos si ambos hijos tienen ahora \texttt{tipoNodo = 'C'}. En caso afirmativo, verificamos primero el caso especial \texttt{expr↑.operador = '/'} con \texttt{expr↑.der↑.valConst = 0.0} (activando \texttt{errorDivCero := verdad} sin contraer); en cualquier otro caso calculamos el valor real, liberamos \texttt{disponer(expr↑.izq)} y \texttt{disponer(expr↑.der)}, ponemos \texttt{izq := nil}, \texttt{der := nil} y mutamos el nodo operador a \texttt{tipoNodo := 'C'}.
+    \end{itemize}
+    \item \textbf{Fase 2 (In-orden inverso sobre \texttt{tabla}):} Recorremos el ABB \texttt{tabla} en orden Derecha $\to$ Raíz $\to$ Izquierda insertando por la cabeza de \texttt{Lincidencias} todo símbolo con \texttt{usos = 0} o con \texttt{(not definida) and (usos > 0)}, dejando \texttt{Lincidencias} ordenada alfabéticamente en tiempo $O(|tabla|)$.
+\end{enumerate}
+
+\textbf{Trampa habitual de examen:} Intentar evaluar el nodo operador en preorden antes de haber sustituido las variables definidas en sus subárboles, o crear un nuevo nodo para el resultado constante en lugar de reutilizar el propio registro \texttt{expr} tras liberar sus dos hijos con \texttt{disponer}.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento registrarUsoVariableABB(e/s t: abbSimbolos; ent nom: cadena;
+                                      sal estaDefinida: booleano; sal val: real)
+principio
+    si t = nil entonces
+        {La variable no existia en la tabla: se registra como no definida con 1 uso}
+        nuevoDato(t)
+        t↑.nombreVar := nom
+        t↑.definida := falso
+        t↑.valor := 0.0
+        t↑.usos := 1
+        t↑.izq := nil
+        t↑.der := nil
+        estaDefinida := falso
+        val := 0.0
+    sino_si nom < t↑.nombreVar entonces
+        registrarUsoVariableABB(t↑.izq, nom, estaDefinida, val)
+    sino_si nom > t↑.nombreVar entonces
+        registrarUsoVariableABB(t↑.der, nom, estaDefinida, val)
+    sino
+        {Ya existia en la tabla de simbolos: incrementamos su contador de usos}
+        t↑.usos := t↑.usos + 1
+        estaDefinida := t↑.definida
+        val := t↑.valor
+    fsi
+fin
+
+funcion operarConstantes(ent op: caracter; ent vIzq, vDer: real) devuelve real
+variables
+    res: real
+principio
+    seleccion op
+        '+': res := vIzq + vDer
+        '-': res := vIzq - vDer
+        '*': res := vIzq * vDer
+        '/': res := vIzq / vDer
+    fseleccion
+    devuelve res
+fin
+
+procedimiento simplificarExprPostorden(e/s expr: arbinExpr; e/s tabla: abbSimbolos;
+                                       e/s errorDivCero: booleano)
+variables
+    estaDef: booleano
+    valVar, resultado: real
+principio
+    si expr ≠ nil entonces
+        si expr↑.tipoNodo = 'V' entonces
+            registrarUsoVariableABB(tabla, expr↑.nombreVar, estaDef, valVar)
+            si estaDef entonces
+                {Sustituimos in-place la hoja variable por su constante}
+                expr↑.tipoNodo := 'C'
+                expr↑.valConst := valVar
+            fsi
+        sino_si expr↑.tipoNodo = 'O' entonces
+            {1. Simplificamos en postorden ambos operandos}
+            simplificarExprPostorden(expr↑.izq, tabla, errorDivCero)
+            simplificarExprPostorden(expr↑.der, tabla, errorDivCero)
+
+            {2. Si ambos hijos se han reducido a constantes, plegamos el operador}
+            si (expr↑.izq ≠ nil and expr↑.der ≠ nil) andthen
+               (expr↑.izq↑.tipoNodo = 'C' and expr↑.der↑.tipoNodo = 'C') entonces
+                si expr↑.operador = '/' and expr↑.der↑.valConst = 0.0 entonces
+                    errorDivCero := verdad
+                sino
+                    resultado := operarConstantes(expr↑.operador,
+                                                  expr↑.izq↑.valConst, expr↑.der↑.valConst)
+                    disponer(expr↑.izq)
+                    disponer(expr↑.der)
+                    expr↑.izq := nil
+                    expr↑.der := nil
+                    expr↑.tipoNodo := 'C'
+                    expr↑.valConst := resultado
+                fsi
+            fsi
+        fsi
+    fsi
+fin
+
+{Recorrido in-orden inverso (Der -> Raiz -> Izq) para insertar en cabeza en O(1)
+ dejando Lincidencias ordenada alfabeticamente de menor a mayor}
+procedimiento recolectarAnomaliasABB(ent t: abbSimbolos; e/s Lincidencias: listaAnomalias)
+variables
+    nuevo: listaAnomalias
+principio
+    si t ≠ nil entonces
+        recolectarAnomaliasABB(t↑.der, Lincidencias)
+
+        si (t↑.usos = 0) or ((not t↑.definida) and (t↑.usos > 0)) entonces
+            nuevoDato(nuevo)
+            nuevo↑.nombreVar := t↑.nombreVar
+            nuevo↑.esNoInicializada := (not t↑.definida) and (t↑.usos > 0)
+            nuevo↑.sig := Lincidencias
+            Lincidencias := nuevo
+        fsi
+
+        recolectarAnomaliasABB(t↑.izq, Lincidencias)
+    fsi
+fin
+
+procedimiento auditoriaCompletaArbolExpresionesConTablaSimbolos(
+                  e/s expr: arbinExpr; e/s tabla: abbSimbolos;
+                  sal Lincidencias: listaAnomalias; sal errorDivCero: booleano)
+principio
+    errorDivCero := falso
+    simplificarExprPostorden(expr, tabla, errorDivCero)
+    Lincidencias := nil
+    recolectarAnomaliasABB(tabla, Lincidencias)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} Sea $E$ el número de nodos del árbol de expresiones \texttt{expr} y $S$ el número de variables en el ABB \texttt{tabla} (de altura $h_S$).
+    \begin{itemize}[leftmargin=1.2em, itemsep=0.05em]
+        \item En la \textbf{Fase 1}, se visita cada uno de los $E$ nodos exactamente una vez en postorden: para cada nodo operador o constante el trabajo es $O(1)$, y para cada hoja variable se realiza una búsqueda/inserción en el ABB de coste $O(h_S)$. Por tanto, la Fase 1 tiene coste $O(E \cdot h_S)$ (que es $O(E \log S)$ si el ABB está equilibrado).
+        \item En la \textbf{Fase 2}, el recorrido in-orden inverso visita cada uno de los $S$ nodos del ABB exactamente una vez realizando inserciones en cabeza en tiempo $O(1)$, con coste $O(S)$.
+        \item Coste temporal total: $O(E \cdot h_S + S)$.
+    \end{itemize}
+    \item \textbf{Coste espacial:} $O(h_E + h_S)$ en la pila de recursión, sin ninguna llamada a \texttt{nuevoDato} sobre el árbol de expresiones (todo el plegado de constantes se realiza in-place liberando los hijos plegados con \texttt{disponer}).
+\end{itemize}
+\end{cajaEjercicio}
+
+\end{document}

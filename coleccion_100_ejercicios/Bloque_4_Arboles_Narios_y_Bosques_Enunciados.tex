@@ -1,0 +1,781 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{estilo_eda}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\textbf{EDA --- 100 Ejercicios (Enunciados)}}
+\rhead{\small\textbf{Bloque 4: Árboles n-arios y Bosques (Ej. 61--80)}}
+\cfoot{Página \thepage}
+
+\begin{document}
+
+\begin{center}
+    {\LARGE \textbf{Estructuras de Datos y Algoritmos (EDA)}}\\[0.4em]
+    {\Large \textbf{Colección de 100 Ejercicios Inéditos de Pseudocódigo de Examen}}\\[0.6em]
+    {\large \textbf{CUADERNO DE ENUNCIADOS --- BLOQUE 4 (Ejercicios 61 al 80)}}\\[0.3em]
+    {\normalsize \textit{Árboles $n$-arios y Bosques en Representación Primogénito--Siguiente Hermano (\texttt{pri}--\texttt{sigHermano})}}
+\end{center}
+
+\vspace{0.5em}
+\hrule
+\vspace{0.8em}
+
+\section*{Índice de Ejercicios por Nivel de Dificultad}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Nivel 1 --- Calentamiento en Representación Primogénito--Siguiente Hermano (Ej. 61--65):}
+    \begin{itemize}
+        \item \textbf{Ejercicio 61:} \texttt{gradoMaximoYNumeroHojas} --- Grado máximo de hijos directos y total de hojas.
+        \item \textbf{Ejercicio 62:} \texttt{buscarCaminoEnArbolNario} --- Camino raíz-objetivo con parada temprana.
+        \item \textbf{Ejercicio 63:} \texttt{contarNodosEnNivelK\_Bosque} --- Recuento de nodos en profundidad $k$ con poda de bajada.
+        \item \textbf{Ejercicio 64:} \texttt{insertarHermanoOrdenado} --- Inserción ordenada en la lista de hijos de un nodo.
+        \item \textbf{Ejercicio 65:} \texttt{alturaArbolNario} --- Cálculo lineal de la altura distinguiendo \texttt{pri} y \texttt{sigHermano}.
+    \end{itemize}
+    \item \textbf{Nivel 2 --- Intermedio: Transformación y Poda de Bosques (Ej. 66--70):}
+    \begin{itemize}
+        \item \textbf{Ejercicio 66:} \texttt{podarRamasSinValorObjetivo} --- Poda y liberación de subárboles sin descendientes objetivo.
+        \item \textbf{Ejercicio 67:} \texttt{promocionarHijosDeNodosBorrados} --- Eliminación de nodos negativos adoptando sus hijos in-place.
+        \item \textbf{Ejercicio 68:} \texttt{espejoArbolNarioInPlace} --- Inversión in-place de todas las listas de hijos del árbol.
+        \item \textbf{Ejercicio 69:} \texttt{verificarArbolNarioOrdenadoPorNiveles} --- Verificación de orden entre hermanos y respecto al padre.
+        \item \textbf{Ejercicio 70:} \texttt{listarHojasPorProfundidadMinima} --- Lista de hojas situadas en el nivel más superficial en una pasada.
+    \end{itemize}
+    \item \textbf{Nivel 3 --- Nivel Examen Estándar: Sistemas Jerárquicos Complejos (Ej. 71--75):}
+    \begin{itemize}
+        \item \textbf{Ejercicio 71:} \texttt{recalcularPresupuestosDepartamentos} --- Auditoría postorden de organigrama y departamentos críticos.
+        \item \textbf{Ejercicio 72:} \texttt{fusionarBosquesJerarquicosOrdenados} --- Fusión in-place de dos bosques jerárquicos ordenados.
+        \item \textbf{Ejercicio 73:} \texttt{extraerSubarbolesPesados} --- Desconexión bottom-up de subárboles que exceden un límite de tiempo.
+        \item \textbf{Ejercicio 74:} \texttt{compactarRutasUnicasDirectorios} --- Contracción de cadenas de directorios unigénitos con liberación.
+        \item \textbf{Ejercicio 75:} \texttt{evaluarArbolJuegoMinimaxConPoda} --- Evaluación Minimax en postorden podando jugadas subóptimas.
+    \end{itemize}
+    \item \textbf{Nivel 4 --- Nivel Examen Difícil / Boss (Ej. 76--80):}
+    \begin{itemize}
+        \item \textbf{Ejercicio 76:} \texttt{moverSubdirectorioPorRuta} --- Reubicación segura de un subárbol entre rutas de un sistema de ficheros.
+        \item \textbf{Ejercicio 77:} \texttt{serializarYDeserializarArbolNarioEnLista} --- Serialización con centinela y reconstrucción inversa en $O(N)$.
+        \item \textbf{Ejercicio 78:} \texttt{balancearCargaServidoresNario} --- Propagación ascendente de sobrecargas en red jerárquica de servidores.
+        \item \textbf{Ejercicio 79:} \texttt{diferenciaEstructuralBosques} --- Poda de hojas comunes entre dos bosques ordenados y limpieza de huérfanos.
+        \item \textbf{Ejercicio 80:} \texttt{caminoMasLargoArbolNario} --- Diámetro de un árbol $n$-ario en una sola pasada postorden $O(N)$.
+    \end{itemize}
+\end{itemize}
+
+\vspace{0.5em}
+\hrule
+\newpage
+
+% =========================================================================
+% NIVEL 1 (Ejercicios 61 al 65)
+% =========================================================================
+\section*{Nivel 1 --- Calentamiento en Representación Primogénito--Siguiente Hermano (Ej. 61--65)}
+
+\begin{cajaEjercicio}{Ejercicio 61: gradoMaximoYNumeroHojas}{Nivel 1 --- Recorrido básico de hijos y hermanos}
+\textbf{Descripción del problema:}
+En la representación \emph{Primogénito--Siguiente Hermano} (\texttt{pri}--\texttt{sigHermano}) de un árbol $n$-ario, todos los hijos directos de un nodo $u$ forman una lista simple enlazada cuyo primer elemento es \texttt{u$\uparrow$.pri} y cuyos siguientes elementos se encadenan a través del puntero \texttt{sigHermano}. En particular:
+\begin{itemize}
+    \item Un nodo $u$ es una \textbf{hoja} del árbol $n$-ario si y solo si carece de hijos (\texttt{u$\uparrow$.pri = nil}), con independencia de que tenga o no hermanos a su derecha (\texttt{u$\uparrow$.sigHermano}).
+    \item El \textbf{grado} de un nodo $u$ es el número de hijos directos que posee (la longitud de la cadena \texttt{u$\uparrow$.pri}, \texttt{u$\uparrow$.pri$\uparrow$.sigHermano}, \dots).
+\end{itemize}
+Implementa un procedimiento \texttt{gradoMaximoYNumeroHojas} que, dado un árbol $n$-ario \texttt{a} (donde la raíz de un árbol válido no tiene hermanos, es decir, si \texttt{a $\neq$ nil} entonces \texttt{a$\uparrow$.sigHermano = nil}), devuelva en \texttt{gradoMax} el grado máximo entre todos los nodos del árbol y en \texttt{numHojas} el número total de hojas del árbol. Si el árbol es vacío (\texttt{a = nil}), ambos resultados deben ser $0$.
+
+\begin{lstlisting}
+tipos
+    arbolN = ↑nodoArbolN
+    nodoArbolN = registro
+        dato: entero
+        pri, sigHermano: arbolN
+    freg
+
+procedimiento gradoMaximoYNumeroHojas(ent a: arbolN; sal gradoMax, numHojas: natural)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Sea el árbol con raíz $10$, cuyos hijos son $[20, 30, 40]$. El nodo $20$ tiene hijos $[50, 60]$ (ambos hojas); el nodo $30$ es hoja; el nodo $40$ tiene hijos $[70, 80, 90, 95]$ (todos hojas).
+\begin{itemize}
+    \item \textbf{Entrada:} \texttt{a} apuntando a la raíz $10$.
+    \item \textbf{Salida:} \texttt{gradoMax = 4} (alcanzado en el nodo $40$, que tiene $4$ hijos directos) y \texttt{numHojas = 7} (los nodos $50, 60, 30, 70, 80, 90, 95$).
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(N)$ en el caso peor, siendo $N$ el número de nodos del árbol, visitando cada nodo un número constante de veces. Coste espacial auxiliar $O(h)$ en la pila de recursión, siendo $h$ la altura del árbol (o longitud máxima de cadena). Prohibido reservar memoria dinámica.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 62: buscarCaminoEnArbolNario}{Nivel 1 --- Búsqueda con parada temprana y construcción de camino}
+\textbf{Descripción del problema:}
+Dado un árbol $n$-ario \texttt{a} de números enteros sin elementos repetidos y un valor objetivo \texttt{x}, se desea encontrar el camino desde la raíz del árbol hasta el nodo que contiene el valor \texttt{x} y devolverlo en una lista simple enlazada \texttt{camino} (ordenada desde la raíz en primera posición hasta \texttt{x} en última posición). Si el valor \texttt{x} no se encuentra en el árbol, \texttt{camino} deberá valer \texttt{nil} y no deberá quedar ningún nodo de lista reservado en memoria.
+
+\textbf{Importante:} Una vez localizado el nodo con valor \texttt{x}, el algoritmo debe detener inmediatamente la exploración de los restantes subárboles y hermanos no visitados, insertando en cabeza de \texttt{camino} los ancestros de \texttt{x} a medida que se deshace la recursión hacia la raíz.
+
+\begin{lstlisting}
+tipos
+    arbolN = ↑nodoArbolN
+    nodoArbolN = registro
+        dato: entero
+        pri, sigHermano: arbolN
+    freg
+
+    lista = ↑nodoLista
+    nodoLista = registro
+        dato: entero
+        sig: lista
+    freg
+
+procedimiento buscarCaminoEnArbolNario(ent a: arbolN; ent x: entero; sal camino: lista)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+En el árbol con raíz $1$, hijos de $1$: $[2, 3, 4]$; hijos de $3$: $[5, 6]$; hijo de $6$: $[7]$.
+\begin{itemize}
+    \item \textbf{Entrada:} \texttt{a} (raíz $1$), \texttt{x = 7}.
+    \item \textbf{Salida:} \texttt{camino = [1 -> 3 -> 6 -> 7]} (y el subárbol del nodo $4$ ni siquiera llega a visitarse).
+    \item \textbf{Entrada:} \texttt{a} (raíz $1$), \texttt{x = 99}.
+    \item \textbf{Salida:} \texttt{camino = nil}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(N)$ en el caso peor, con parada inmediata al encontrar \texttt{x}. Sólo se permite llamar a \texttt{nuevoDato} exactamente tantas veces como nodos tenga el camino solución (longitud $\le h$), sin crear ni destruir listas tentativas para ramas fallidas.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 63: contarNodosEnNivelK\_Bosque}{Nivel 1 --- Profundidad en bosques y poda por nivel}
+\textbf{Descripción del problema:}
+En un bosque $n$-ario \texttt{b} representado mediante punteros \texttt{pri} y \texttt{sigHermano}, las raíces de los distintos árboles que componen el bosque se encuentran enlazadas entre sí a través de sus punteros \texttt{sigHermano} y todas ellas están situadas en el \textbf{nivel $0$} de profundidad. Cuando desde un nodo en el nivel $d$ se desciende a su primogénito (\texttt{pri}), el nivel pasa a ser $d+1$; en cambio, cuando se avanza a su siguiente hermano (\texttt{sigHermano}), el nivel sigue siendo exactamente $d$.
+
+Implementa una función \texttt{contarNodosEnNivelK\_Bosque} que, dado un bosque \texttt{b} y un número natural \texttt{k} ($k \ge 0$), devuelva el número total de nodos del bosque que se encuentran exactamente a profundidad \texttt{k}. El algoritmo debe \textbf{podar la búsqueda} en cuanto alcance el nivel \texttt{k}, sin descender bajo ningún concepto a los nodos de nivel $k+1$.
+
+\begin{lstlisting}
+tipos
+    bosque = ↑nodoBosque
+    nodoBosque = registro
+        dato: entero
+        pri, sigHermano: bosque
+    freg
+
+funcion contarNodosEnNivelK_Bosque(ent b: bosque; ent k: natural) devuelve natural
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Sea un bosque formado por dos árboles cuyas raíces son $A$ y $B$ (\texttt{A$\uparrow$.sigHermano = B}). $A$ tiene hijos $[C, D]$ y $B$ tiene hijo $[E]$. A su vez, $C$ tiene hijos $[F, G, H]$.
+\begin{itemize}
+    \item Para \texttt{k = 0}: devuelve \texttt{2} (nodos $A$ y $B$).
+    \item Para \texttt{k = 1}: devuelve \texttt{3} (nodos $C, D$ y $E$, sin visitar $F, G, H$).
+    \item Para \texttt{k = 2}: devuelve \texttt{3} (nodos $F, G$ y $H$).
+    \item Para \texttt{k = 3}: devuelve \texttt{0}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(N_{\le k})$, siendo $N_{\le k}$ el número de nodos situados en los niveles $0, 1, \dots, k$. Ningún nodo de nivel $> k$ puede ser visitado. Coste espacial auxiliar $O(k)$ por las llamadas recursivas en profundidad (o $O(1)$ en anchura de hermanos si se itera sobre \texttt{sigHermano}).
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 64: insertarHermanoOrdenado}{Nivel 1 --- Manipulación de la lista de hijos de un nodo}
+\textbf{Descripción del problema:}
+Sea \texttt{padre} un puntero no nulo a un nodo de un árbol $n$-ario cuya lista de hijos directos (apuntada por \texttt{padre$\uparrow$.pri} y encadenada mediante \texttt{sigHermano}) se mantiene estrictamente ordenada de menor a mayor según el campo \texttt{clave}. Implementa un procedimiento \texttt{insertarHermanoOrdenado} que inserte un nuevo nodo hoja con clave \texttt{nuevaClave} como hijo de \texttt{padre} en la posición exacta que le corresponda para conservar el orden creciente de la lista de hijos. Si ya existía un hijo directo de \texttt{padre} con clave igual a \texttt{nuevaClave}, no se debe insertar ningún nodo nuevo y el parámetro booleano \texttt{insertado} devolverá \texttt{falso}; en caso contrario, se creará el nuevo nodo con \texttt{nuevoDato} y \texttt{insertado} devolverá \texttt{verdad}.
+
+\begin{lstlisting}
+tipos
+    arbolN = ↑nodoArbolN
+    nodoArbolN = registro
+        clave: entero
+        pri, sigHermano: arbolN
+    freg
+
+procedimiento insertarHermanoOrdenado(e/s padre: arbolN; ent nuevaClave: entero;
+                                      sal insertado: booleano)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Supongamos que \texttt{padre} tiene actualmente la lista de hijos \texttt{[10 -> 20 -> 40]}.
+\begin{itemize}
+    \item Si se invoca con \texttt{nuevaClave = 25}: la lista de hijos de \texttt{padre} pasa a ser \texttt{[10 -> 20 -> 25 -> 40]} (con \texttt{25$\uparrow$.pri = nil}) e \texttt{insertado = verdad}.
+    \item Si se invoca con \texttt{nuevaClave = 5}: pasa a ser el nuevo primogénito (\texttt{padre$\uparrow$.pri} apunta a $5$), quedando \texttt{[5 -> 10 -> 20 -> 25 -> 40]} e \texttt{insertado = verdad}.
+    \item Si se invoca con \texttt{nuevaClave = 20}: la lista no cambia e \texttt{insertado = falso}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(g)$ en el caso peor, siendo $g$ el grado actual del nodo \texttt{padre}, deteniendo el recorrido tan pronto como se encuentre una clave $\ge \texttt{nuevaClave}$. Coste espacial adicional $O(1)$.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 65: alturaArbolNario}{Nivel 1 --- Asimetría estructural entre \texttt{pri} y \texttt{sigHermano}}
+\textbf{Descripción del problema:}
+Uno de los errores conceptuales más frecuentes en el examen de EDA al trabajar con la representación \texttt{pri}--\texttt{sigHermano} es calcular la altura como si fuera un árbol binario ordinario (\texttt{1 + max(altura(pri), altura(sigHermano))}), lo cual es completamente erróneo porque \texttt{sigHermano} no está un nivel más abajo, sino al \textbf{mismo nivel} que el nodo actual.
+
+Definimos la altura de un árbol $n$-ario vacío (\texttt{nil}) como $0$, la de un árbol reducido a un único nodo hoja como $1$, y en general el número de nodos en el camino más largo desde la raíz hasta cualquier hoja. Implementa la función \texttt{alturaArbolNario} en tiempo lineal $O(N)$, proporcionando en tu estudio tanto el enfoque de doble recursión en el bosque como el enfoque iterativo sobre hermanos.
+
+\begin{lstlisting}
+tipos
+    arbolN = ↑nodoArbolN
+    nodoArbolN = registro
+        dato: entero
+        pri, sigHermano: arbolN
+    freg
+
+funcion alturaArbolNario(ent a: arbolN) devuelve natural
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Sea la raíz $1$ con $4$ hijos hojas: $[2, 3, 4, 5]$ (encadenados como \texttt{1$\uparrow$.pri = 2}, \texttt{2$\uparrow$.sigHermano = 3}, \texttt{3$\uparrow$.sigHermano = 4}, \texttt{4$\uparrow$.sigHermano = 5}).
+\begin{itemize}
+    \item Aunque la cadena de punteros desde $1$ hasta $5$ atraviesa $5$ nodos, la altura real del árbol $n$-ario es \textbf{2} (nivel de la raíz $1$ más nivel de sus hijos $\{2,3,4,5\}$).
+    \item \textbf{Salida:} \texttt{2}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(N)$ visitando cada nodo exactamente una vez. Coste espacial auxiliar $O(h)$ (en la versión con bucle de hermanos) o $O(N)$ en el peor caso si se recurre por \texttt{sigHermano}.
+\end{cajaEjercicio}
+
+\newpage
+% =========================================================================
+% NIVEL 2 (Ejercicios 66 al 70)
+% =========================================================================
+\section*{Nivel 2 --- Intermedio: Transformación y Poda de Bosques (Ej. 66--70)}
+
+\begin{cajaEjercicio}{Ejercicio 66: podarRamasSinValorObjetivo}{Nivel 2 --- Poda selectiva con liberación de memoria}
+\textbf{Descripción del problema:}
+Dado un bosque $n$-ario \texttt{b} de números enteros y un valor objetivo \texttt{v}, se desea podar el bosque eliminando y liberando de la memoria (mediante \texttt{disponer}) todos aquellos nodos cuyos subárboles (incluyendo al propio nodo como raíz de su subárbol) \textbf{no contengan ninguna aparición} del valor \texttt{v}.
+
+Observa que si un nodo $u$ tiene \texttt{u$\uparrow$.dato = v}, entonces $u$ debe conservarse en el bosque (y por tanto todos sus ancestros también deberán conservarse), pero aquellos hijos o descendientes de $u$ cuyos respectivos subárboles no contengan ninguna aparición de \texttt{v} sí deben ser eliminados y liberados. Si por el contrario un nodo $w$ no tiene \texttt{w$\uparrow$.dato = v} pero alguno de sus descendientes sí vale \texttt{v}, el nodo $w$ debe conservarse para mantener la conectividad del árbol. Cuando un nodo sea eliminado de una lista de hermanos, su hermano anterior (o el puntero \texttt{pri} de su padre) debe saltar limpiamente al \texttt{sigHermano} del nodo borrado.
+
+\begin{lstlisting}
+tipos
+    bosque = ↑nodoBosque
+    nodoBosque = registro
+        dato: entero
+        pri, sigHermano: bosque
+    freg
+
+procedimiento podarRamasSinValorObjetivo(e/s b: bosque; ent v: entero)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Sea un árbol con raíz $1$, cuyos hijos son $[2, 5, 3]$. El nodo $2$ tiene hijos $[4, 5]$ (ambos hojas); el nodo $5$ (segundo hijo de $1$) tiene un hijo hoja $[8]$; el nodo $3$ tiene un hijo hoja $[9]$. Buscamos conservar solo ramas con \texttt{v = 5}:
+\begin{itemize}
+    \item En el subárbol de $2$: el hijo $4$ se borra; el hijo $5$ se conserva, luego $2$ se conserva.
+    \item En el subárbol del segundo hijo de $1$ (que vale $5$): su hijo $8$ no contiene el $5$, por lo que $8$ se borra, pero el propio nodo $5$ se conserva (ahora como hoja).
+    \item En el subárbol de $3$: ni $3$ ni su hijo $9$ valen $5$, luego ambos se borran.
+    \item \textbf{Salida:} Árbol con raíz $1$, hijos $[2, 5]$, donde $2$ tiene único hijo $[5]$ y el segundo hijo $5$ es hoja.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(N)$ en una única pasada postorden sobre el bosque (prohibido llamar a una función auxiliar \texttt{contiene(subarbol, v)} desde cada nodo, lo que elevaría el coste a $O(N^2)$). Todos los nodos eliminados deben liberarse con \texttt{disponer}.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 67: promocionarHijosDeNodosBorrados}{Nivel 2 --- Borrado de nodos intermedios con adopción de hijos}
+\textbf{Descripción del problema:}
+En muchas jerarquías dinámicas se desea eliminar ciertos nodos intermedios sin perder la descendencia que cuelga de ellos. Dado un árbol $n$-ario \texttt{a} de números enteros (cuya raíz, de existir, se garantiza que tiene valor positivo \texttt{a$\uparrow$.dato > 0}), implementa un procedimiento \texttt{promocionarHijosDeNodosBorrados} que elimine del árbol (liberándolos con \texttt{disponer}) todos los nodos con valor estrictamente negativo (\texttt{dato < 0}).
+
+Cuando un nodo $u$ con \texttt{u$\uparrow$.dato < 0} es eliminado, sus hijos (que ya habrán sido procesados recursivamente para que ninguno de ellos sea negativo) \textbf{no se borran}, sino que son \textbf{adoptados por el padre de $u$}, insertándose exactamente en el mismo lugar que ocupaba $u$ dentro de la lista de hermanos de $u$ (es decir, entre el hermano anterior a $u$ y \texttt{u$\uparrow$.sigHermano}). Si $u$ tenía varios hijos y además alguno de los hijos de $u$ también era negativo, la promoción debe aplicarse a todos los niveles de forma consistente.
+
+\begin{lstlisting}
+tipos
+    arbolN = ↑nodoArbolN
+    nodoArbolN = registro
+        dato: entero
+        pri, sigHermano: arbolN
+    freg
+
+procedimiento promocionarHijosDeNodosBorrados(e/s a: arbolN)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Sea la raíz $10$ con lista de hijos \texttt{[20 -> -5 -> 30]}. El nodo $-5$ tiene lista de hijos \texttt{[21 -> -8 -> 25]}, y el nodo $-8$ tiene lista de hijos \texttt{[22 -> 23]}.
+\begin{itemize}
+    \item Al promocionar los hijos de $-8$ dentro de la lista de hijos de $-5$, la lista de hijos de $-5$ pasa a ser \texttt{[21 -> 22 -> 23 -> 25]} y el nodo $-8$ se libera.
+    \item Al promocionar a continuación los hijos de $-5$ en la lista de hijos de $10$, el nodo $-5$ se libera y la lista de hijos de $10$ queda exactamente como \texttt{[20 -> 21 -> 22 -> 23 -> 25 -> 30]}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(N)$ en el caso peor. Cero llamadas a \texttt{nuevoDato}: toda la reestructuración debe realizarse reenganchando los punteros \texttt{pri} y \texttt{sigHermano} existentes y liberando con \texttt{disponer} los nodos negativos.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 68: espejoArbolNarioInPlace}{Nivel 2 --- Inversión in-place de listas enlazadas en árboles}
+\textbf{Descripción del problema:}
+La imagen especular (o espejo) de un árbol $n$-ario se obtiene invirtiendo el orden de los hijos de cada nodo del árbol: si un nodo tenía hijos $[h_1, h_2, \dots, h_k]$ de izquierda a derecha, en el árbol espejo sus hijos deben quedar en orden $[h_k, \dots, h_2, h_1]$, y cada subárbol $h_i$ debe estar a su vez reflejado en espejo recursivamente.
+
+Implementa un procedimiento \texttt{espejoArbolNarioInPlace} que transforme un árbol $n$-ario \texttt{a} en su imagen especular modificando exclusivamente los punteros \texttt{pri} y \texttt{sigHermano} de sus nodos.
+
+\begin{lstlisting}
+tipos
+    arbolN = ↑nodoArbolN
+    nodoArbolN = registro
+        dato: entero
+        pri, sigHermano: arbolN
+    freg
+
+procedimiento espejoArbolNarioInPlace(e/s a: arbolN)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Sea el árbol con raíz $1$ e hijos $[2, 3, 4]$, donde $2$ tiene hijos $[5, 6]$ y $4$ tiene hijos $[7, 8, 9]$.
+\begin{itemize}
+    \item \textbf{Entrada:} \texttt{a} con raíz $1$, \texttt{1$\uparrow$.pri = [2 -> 3 -> 4]}.
+    \item \textbf{Salida:} \texttt{a} sigue teniendo raíz $1$, pero ahora \texttt{1$\uparrow$.pri = [4 -> 3 -> 2]}, donde \texttt{4$\uparrow$.pri = [9 -> 8 -> 7]}, \texttt{3$\uparrow$.pri = nil} y \texttt{2$\uparrow$.pri = [6 -> 5]}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal estrictamente lineal $O(N)$ (cada puntero \texttt{sigHermano} se invierte en $O(1)$ mediante la técnica clásica de inversión de lista enlazada con tres punteros). Prohibido usar \texttt{nuevoDato}, \texttt{disponer} o estructuras auxiliares como pilas; el único espacio adicional permitido es la pila de llamadas recursivas $O(h)$.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 69: verificarArbolNarioOrdenadoPorNiveles}{Nivel 2 --- Verificación de invariantes verticales y horizontales}
+\textbf{Descripción del problema:}
+Decimos que un árbol $n$-ario de enteros cumple la propiedad de \textbf{orden jerárquico-fraternal} si para todo nodo $u$ del árbol se verifican simultáneamente dos condiciones:
+\begin{enumerate}
+    \item \textbf{Orden vertical (padre--hijo):} Todos los hijos directos de $u$ tienen un valor estrictamente mayor que \texttt{u$\uparrow$.dato}.
+    \item \textbf{Orden horizontal (entre hermanos):} La lista de hijos directos de $u$ (\texttt{u$\uparrow$.pri}, \texttt{u$\uparrow$.pri$\uparrow$.sigHermano}, \dots) está ordenada de forma estrictamente creciente de izquierda a derecha (cada hijo es estrictamente menor que su \texttt{sigHermano}).
+\end{enumerate}
+Nota: observa que la condición 1 + condición 2 equivale a exigir que el primogénito de $u$ sea estrictamente mayor que \texttt{u$\uparrow$.dato} y que cada hijo posterior de $u$ sea estrictamente mayor que su hermano inmediatamente anterior. Implementa una función booleana que compruebe en una sola pasada si un árbol $n$-ario \texttt{a} cumple esta propiedad (un árbol vacío o de un solo nodo la cumple trivialmente).
+
+\begin{lstlisting}
+tipos
+    arbolN = ↑nodoArbolN
+    nodoArbolN = registro
+        dato: entero
+        pri, sigHermano: arbolN
+    freg
+
+funcion verificarArbolNarioOrdenadoPorNiveles(ent a: arbolN) devuelve booleano
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}
+    \item Si la raíz es $5$ con hijos $[8, 12, 15]$, y los hijos de $8$ son $[9, 14]$ y los de $12$ son $[13, 20]$: devuelve \texttt{verdad} (observa que $14 > 12$ entre primos, lo cual es perfectamente válido porque el orden horizontal solo se exige entre hermanos directos hijos del mismo padre).
+    \item Si la raíz es $5$ con hijos $[8, 12, 10]$: devuelve \texttt{falso} (porque $12 \not< 10$ entre hermanos).
+    \item Si la raíz es $5$ con hijos $[4, 8]$: devuelve \texttt{falso} (porque el primogénito $4 \not> 5$).
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(N)$ en el caso peor, deteniendo la exploración en cuanto se detecte el primer incumplimiento (cortocircuito). Coste espacial auxiliar $O(h)$.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 70: listarHojasPorProfundidadMinima}{Nivel 2 --- Recorrido único con actualización de lista óptima}
+\textbf{Descripción del problema:}
+Dado un árbol $n$-ario \texttt{a}, se desea obtener en una lista enlazada \texttt{L} los datos de todas las hojas del árbol que se encuentren a la \textbf{menor profundidad posible} (es decir, en el nivel más cercano a la raíz en el que exista al menos una hoja), conservando el orden de izquierda a derecha en que aparecen en el árbol, y devolver además en \texttt{profMin} dicha profundidad mínima (considerando que la raíz está a profundidad $0$). Si el árbol es vacío, \texttt{L = nil} y \texttt{profMin = 0}.
+
+\textbf{Restricción de examen:} No está permitido utilizar una cola para hacer un recorrido en anchura (BFS) ni tampoco recorrer el árbol dos veces (una para hallar \texttt{profMin} y otra para recolectar las hojas). Debe resolverse en \textbf{una única pasada en profundidad} manteniendo la mejor profundidad vista hasta el momento:
+\begin{itemize}
+    \item Si se visita un nodo a profundidad $\ge \texttt{profMin}$ que no es hoja, se poda inmediatamente la bajada a sus hijos (pues sus descendientes estarán a profundidad $> \texttt{profMin}$).
+    \item Si se descubre una hoja a profundidad estrictamente menor que \texttt{profMin}, se actualiza \texttt{profMin}, se libera por completo con \texttt{disponer} la lista provisional \texttt{L} acumulada hasta entonces y se inicia una nueva lista con dicha hoja.
+    \item Si se descubre una hoja a profundidad exactamente igual a \texttt{profMin}, se añade al final de \texttt{L} en $O(1)$ (manteniendo un puntero al último nodo de \texttt{L}).
+\end{itemize}
+
+\begin{lstlisting}
+tipos
+    arbolN = ↑nodoArbolN
+    nodoArbolN = registro
+        dato: entero
+        pri, sigHermano: arbolN
+    freg
+
+    lista = ↑nodoLista
+    nodoLista = registro
+        dato: entero
+        sig: lista
+    freg
+
+procedimiento listarHojasPorProfundidadMinima(ent a: arbolN; sal L: lista;
+                                              sal profMin: natural)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Sea la raíz $1$ (profundidad $0$) con tres hijos $[2, 3, 4]$ (profundidad $1$). El nodo $2$ tiene hijos $[5, 6]$ (hojas a profundidad $2$); el nodo $3$ es hoja (profundidad $1$); el nodo $4$ es hoja (profundidad $1$).
+\begin{itemize}
+    \item Al explorar primero la rama de $2$, el algoritmo encuentra las hojas $5$ y $6$ a profundidad $2$, formando provisionalmente \texttt{L = [5 -> 6]} con \texttt{profMin = 2}.
+    \item Al pasar al hermano $3$ (hoja a profundidad $1 < 2$), libera \texttt{[5 -> 6]}, actualiza \texttt{profMin = 1} y pone \texttt{L = [3]}.
+    \item Al pasar al hermano $4$ (hoja a profundidad $1 = 1$), lo añade al final: \texttt{L = [3 -> 4]}.
+    \item \textbf{Salida:} \texttt{L = [3 -> 4]} y \texttt{profMin = 1}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Una única pasada en profundidad con coste temporal $O(N)$ (cada nodo de lista provisional se crea a lo sumo una vez y se destruye a lo sumo una vez). Prohibido usar estructuras auxiliares distintas de la propia lista \texttt{L}.
+\end{cajaEjercicio}
+
+\newpage
+% =========================================================================
+% NIVEL 3 (Ejercicios 71 al 75)
+% =========================================================================
+\section*{Nivel 3 --- Nivel Examen Estándar: Sistemas Jerárquicos Complejos (Ej. 71--75)}
+
+\begin{cajaEjercicio}{Ejercicio 71: recalcularPresupuestosDepartamentos}{Nivel 3 --- Auditoría postorden y detección de nodos críticos}
+\textbf{Descripción del problema:}
+Una gran empresa modela su estructura organizativa mediante un árbol $n$-ario donde cada nodo representa un departamento y almacena:
+\begin{itemize}
+    \item \texttt{nombre: cadena} (identificador único del departamento).
+    \item \texttt{gastoPropio: real} ($\ge 0$, coste directo de personal y material del propio departamento, sin contar sus subdepartamentos).
+    \item \texttt{presupuestoTotalAsignado: real} ($\ge 0$, techo presupuestario concedido al departamento para cubrir tanto su gasto propio como el coste total real de todos sus subdepartamentos descendientes).
+    \item \texttt{deficitario: booleano} (inicialmente con basura; debe actualizarse).
+\end{itemize}
+El \textbf{coste real total} de un departamento $u$ se define recursivamente como su \texttt{gastoPropio} más la suma de los costes reales totales de todos sus hijos directos (\texttt{u$\uparrow$.pri}, \texttt{u$\uparrow$.pri$\uparrow$.sigHermano}, \dots). Un departamento $u$ es \textbf{deficitario} si su coste real total supera estrictamente su \texttt{presupuestoTotalAsignado}. Además, diremos que un departamento $u$ es \textbf{crítico} si $u$ es deficitario pero \textbf{ninguno de sus subdepartamentos descendientes} (ni hijos, ni nietos, etc.) es deficitario; es decir, $u$ es el punto exacto de la jerarquía donde se origina el desfase presupuestario.
+
+Implementa el procedimiento \texttt{recalcularPresupuestosDepartamentos} que, en una sola pasada postorden sobre el árbol \texttt{org}, actualice el campo \texttt{deficitario} de todos los departamentos, devuelva en \texttt{costeTotalEmpresa} el coste real total de la raíz, y devuelva en \texttt{listaCriticos} una lista enlazada con los nombres de todos los departamentos críticos.
+
+\begin{lstlisting}
+tipos
+    organigrama = ↑nodoDepto
+    nodoDepto = registro
+        nombre: cadena
+        gastoPropio: real
+        presupuestoTotalAsignado: real
+        deficitario: booleano
+        pri, sigHermano: organigrama
+    freg
+
+    listaNombres = ↑nodoNombre
+    nodoNombre = registro
+        nombre: cadena
+        sig: listaNombres
+    freg
+
+procedimiento recalcularPresupuestosDepartamentos(e/s org: organigrama;
+                                                  sal costeTotalEmpresa: real;
+                                                  sal listaCriticos: listaNombres)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+El departamento \texttt{"Direccion"} (\texttt{gastoPropio = 100}, \texttt{presupuesto = 500}) tiene dos subdepartamentos: \texttt{"Ventas"} (\texttt{gastoPropio = 200}, \texttt{presupuesto = 250}, hoja) e \texttt{"IT"} (\texttt{gastoPropio = 150}, \texttt{presupuesto = 300}), el cual a su vez tiene un hijo \texttt{"Cloud"} (\texttt{gastoPropio = 180}, \texttt{presupuesto = 200}, hoja).
+\begin{itemize}
+    \item \texttt{"Ventas"}: coste real $= 200 \le 250 \Rightarrow \texttt{deficitario = falso}$.
+    \item \texttt{"Cloud"}: coste real $= 180 \le 200 \Rightarrow \texttt{deficitario = falso}$.
+    \item \texttt{"IT"}: coste real $= 150 + 180 = 330 > 300 \Rightarrow \texttt{deficitario = verdad}$. Como su único descendiente (\texttt{"Cloud"}) no es deficitario, \texttt{"IT"} es \textbf{crítico}.
+    \item \texttt{"Direccion"}: coste real $= 100 + 200 + 330 = 630 > 500 \Rightarrow \texttt{deficitario = verdad}$. Pero como tiene un descendiente deficitario (\texttt{"IT"}), \texttt{"Direccion"} \textbf{no} es crítico.
+    \item \textbf{Salida:} \texttt{costeTotalEmpresa = 630.0}, \texttt{listaCriticos = ["IT"]}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(N)$ en una única pasada postorden. Prohibido recalcular costes o volver a bajar por los subárboles para comprobar si algún descendiente era deficitario.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 72: fusionarBosquesJerarquicosOrdenados}{Nivel 3 --- Fusión in-place de dos bosques ordenados}
+\textbf{Descripción del problema:}
+Se dispone de dos bosques $n$-arios \texttt{b1} y \texttt{b2} donde cada nodo contiene un identificador \texttt{nombre: cadena} y un contador \texttt{visitas: natural}. En ambos bosques, todas las listas de hermanos (tanto las raíces del bosque como la lista de hijos \texttt{pri} de cualquier nodo) están estrictamente ordenadas en orden lexicográfico creciente de \texttt{nombre} (sin nombres repetidos entre hermanos de un mismo nivel).
+
+Implementa un procedimiento \texttt{fusionarBosquesJerarquicosOrdenados} que incorpore todo el contenido de \texttt{b2} dentro de \texttt{b1} \textbf{in-place} (sin usar \texttt{nuevoDato} en ningún caso) y deje \texttt{b2 = nil}, aplicando recursivamente las siguientes reglas de fusión de dos listas ordenadas de hermanos:
+\begin{enumerate}
+    \item Si un nodo de \texttt{b2} tiene un \texttt{nombre} que no aparece en la lista de hermanos actual de \texttt{b1}, el nodo entero de \texttt{b2} (con todo su subárbol de descendientes \texttt{pri} intacto) se desengancha de \texttt{b2} y se enlaza directamente en la posición alfabética correspondiente de \texttt{b1}.
+    \item Si un nodo $u_1$ de \texttt{b1} y un nodo $u_2$ de \texttt{b2} en el mismo nivel tienen el \textbf{mismo} \texttt{nombre}, se suman sus visitas en $u_1$ (\texttt{u1$\uparrow$.visitas := u1$\uparrow$.visitas + u2$\uparrow$.visitas}), se fusionan recursivamente sus respectivos bosques de hijos (\texttt{u1$\uparrow$.pri} con \texttt{u2$\uparrow$.pri}) y se libera el nodo redundante $u_2$ mediante \texttt{disponer(u2)}.
+\end{enumerate}
+
+\begin{lstlisting}
+tipos
+    bosque = ↑nodoBosque
+    nodoBosque = registro
+        nombre: cadena
+        visitas: natural
+        pri, sigHermano: bosque
+    freg
+
+procedimiento fusionarBosquesJerarquicosOrdenados(e/s b1, b2: bosque)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Sea \texttt{b1} con raíces \texttt{["docs"(10) -> "src"(5)]}, donde \texttt{"src"} tiene hijo \texttt{["main.c"(3)]}. Sea \texttt{b2} con raíces \texttt{["bin"(2) -> "src"(7) -> "test"(1)]}, donde \texttt{"src"} de \texttt{b2} tiene hijos \texttt{["main.c"(4) -> "util.c"(2)]}.
+\begin{itemize}
+    \item Tras la fusión, \texttt{b1} tiene raíces \texttt{["bin"(2) -> "docs"(10) -> "src"(12) -> "test"(1)]}.
+    \item El nodo \texttt{"src"} de \texttt{b1} tiene ahora hijos \texttt{["main.c"(7) -> "util.c"(2)]}.
+    \item Los nodos duplicados \texttt{"src"} y \texttt{"main.c"} de \texttt{b2} han sido liberados con \texttt{disponer}, y \texttt{b2 = nil}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(N_1 + N_2)$, siendo $N_1$ y $N_2$ el número de nodos de \texttt{b1} y \texttt{b2} (de hecho, si un subárbol entero de \texttt{b2} no colisiona en su raíz con ninguno de \texttt{b1}, se transfiere en $O(1)$ sin siquiera recorrer sus descendientes). Prohibido usar \texttt{nuevoDato}.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 73: extraerSubarbolesPesados}{Nivel 3 --- Desconexión bottom-up de subárboles pesados}
+\textbf{Descripción del problema:}
+Un proyecto de computación distribuida se representa como un árbol $n$-ario \texttt{a} de tareas, donde cada nodo tiene un identificador \texttt{id: natural} y un tiempo de ejecución propio \texttt{tiempoPropio: natural} ($> 0$). El \textbf{peso actual} de un subárbol es la suma de los campos \texttt{tiempoPropio} de todos los nodos que actualmente permanecen en dicho subárbol.
+
+Para aliviar la carga del servidor principal, se desea recorrer el árbol de abajo arriba (postorden) y \textbf{extraer} (desconectar del árbol) todo subárbol cuyo peso actual supere estrictamente un umbral dado \texttt{maxTiempo}.
+\begin{itemize}
+    \item \textbf{Efecto descuento bottom-up:} Como la evaluación es de abajo arriba, si un descendiente $v$ supera \texttt{maxTiempo} y es extraído del árbol, el subárbol de $v$ deja de formar parte del árbol principal y, por tanto, \textbf{su peso ya no se suma} al calcular el peso de los ancestros de $v$.
+    \item Cada subárbol extraído (excepto la propia raíz principal del árbol \texttt{a}, que nunca puede desconectarse de un padre aunque supere \texttt{maxTiempo}) debe desengancharse limpiamente de la lista de hijos de su padre, poner su campo \texttt{sigHermano := nil} (enlazándolo en su lugar dentro de la lista de salida \texttt{bosqueExtraido}) y pasar a formar parte del bosque de salida \texttt{bosqueExtraido}.
+\end{itemize}
+
+\begin{lstlisting}
+tipos
+    arbolN = ↑nodoTarea
+    nodoTarea = registro
+        id: natural
+        tiempoPropio: natural
+        pri, sigHermano: arbolN
+    freg
+
+procedimiento extraerSubarbolesPesados(e/s a: arbolN; ent maxTiempo: natural;
+                                       sal bosqueExtraido: arbolN)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Sea \texttt{maxTiempo = 10}. La raíz $T_1$ (\texttt{tiempo = 3}) tiene hijos $T_2$ (\texttt{tiempo = 6}) y $T_3$ (\texttt{tiempo = 4}). A su vez, $T_2$ tiene dos hijos hojas: $T_4$ (\texttt{tiempo = 8}) y $T_5$ (\texttt{tiempo = 3}).
+\begin{itemize}
+    \item En las hojas $T_4$ (peso $8 \le 10$) y $T_5$ (peso $3 \le 10$): ninguna supera $10$, luego permanecen como hijos de $T_2$.
+    \item Al subir a $T_2$: su peso acumulado es $6 + 8 + 3 = 17 > 10$. Por tanto, el subárbol completo de raíz $T_2$ (con sus hijos $T_4$ y $T_5$) se desconecta de $T_1$ y se inserta en \texttt{bosqueExtraido}.
+    \item En el hermano $T_3$ (hoja de peso $4 \le 10$): permanece como hijo de $T_1$.
+    \item Al subir a la raíz $T_1$: su peso restante es únicamente $3 + 4 = 7 \le 10$ (pues $T_2$ ya fue extraído).
+    \item \textbf{Salida:} \texttt{a} queda con raíz $T_1$ y único hijo $T_3$; \texttt{bosqueExtraido} contiene el árbol de raíz $T_2$ (con hijos $T_4$ y $T_5$).
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(N)$ en una única pasada postorden. Prohibido usar \texttt{nuevoDato} ni \texttt{disponer}: los subárboles extraídos se reenganchan directamente en \texttt{bosqueExtraido} a través de su puntero \texttt{sigHermano}.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 74: compactarRutasUnicasDirectorios}{Nivel 3 --- Contracción de cadenas de directorios unigénitos}
+\textbf{Descripción del problema:}
+En muchos entornos de desarrollo (como IDEs para Java o proyectos web) se desea compactar visualmente las carpetas que solo contienen otra subcarpeta vacía de hermanos (por ejemplo, mostrar \texttt{"src/main/java"} en un solo nodo en lugar de tres niveles anidados).
+
+Dado un bosque $n$-ario \texttt{b} que representa un sistema de archivos donde cada nodo tiene \texttt{nombre: cadena} y \texttt{esDirectorio: booleano} (los ficheros tienen \texttt{esDirectorio = falso} y siempre tienen \texttt{pri = nil}), implementa un procedimiento \texttt{compactarRutasUnicasDirectorios} que contraiga toda cadena de directorios unigénitos. En concreto, siempre que un nodo $u$ sea un directorio (\texttt{u$\uparrow$.esDirectorio = verdad}), tenga \textbf{exactamente un único hijo} $h$ (\texttt{u$\uparrow$.pri = h} y \texttt{h$\uparrow$.sigHermano = nil}) y dicho único hijo $h$ sea \textbf{también un directorio} (\texttt{h$\uparrow$.esDirectorio = verdad}), se deben fusionar ambos en el nodo $u$:
+\begin{itemize}
+    \item El nombre de $u$ pasa a ser la concatenación \texttt{u$\uparrow$.nombre + "/" + h$\uparrow$.nombre} (asume que dispones de la función u operador de concatenación \texttt{concatenar(c1, "/", c2)}).
+    \item Los hijos de $h$ pasan a ser los hijos directos de $u$ (\texttt{u$\uparrow$.pri := h$\uparrow$.pri}).
+    \item El nodo $h$ absorbido se libera de la memoria mediante \texttt{disponer(h)}.
+\end{itemize}
+Nota: Si un directorio tiene como único hijo un \emph{fichero} (\texttt{esDirectorio = falso}), \textbf{no} deben fusionarse. Si hay una cadena de 3 o más directorios unigénitos consecutivos, todos ellos deben quedar fusionados en un único nodo directorio.
+
+\begin{lstlisting}
+tipos
+    bosqueDir = ↑nodoDir
+    nodoDir = registro
+        nombre: cadena
+        esDirectorio: booleano
+        pri, sigHermano: bosqueDir
+    freg
+
+procedimiento compactarRutasUnicasDirectorios(e/s b: bosqueDir)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+El directorio \texttt{"proyecto"} tiene como único hijo el directorio \texttt{"src"}, que tiene como único hijo el directorio \texttt{"app"}, el cual tiene dos hijos: el directorio \texttt{"utils"} (que tiene como único hijo el fichero \texttt{"math.c"}) y el directorio \texttt{"core"} (que tiene como único hijo el directorio \texttt{" internal"}, el cual está vacío).
+\begin{itemize}
+    \item \texttt{"proyecto"} $\to$ \texttt{"src"} $\to$ \texttt{"app"} se contraen en un único nodo directorio \texttt{"proyecto/src/app"} (liberando los nodos \texttt{"src"} y \texttt{"app"}).
+    \item \texttt{"utils"} tiene un único hijo \texttt{"math.c"}, pero como \texttt{"math.c"} es un fichero (\texttt{esDirectorio = falso}), no se fusiona.
+    \item \texttt{"core"} $\to$ \texttt{"internal"} se contraen en \texttt{"core/internal"} (con \texttt{pri = nil}).
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(N)$ recorriendo cada nodo un número constante de veces. Todos los nodos de directorio absorbidos deben liberarse con \texttt{disponer}.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 75: evaluarArbolJuegoMinimaxConPoda}{Nivel 3 --- Evaluación Minimax y poda de ramas subóptimas}
+\textbf{Descripción del problema:}
+En Inteligencia Artificial, un árbol de juego representa las jugadas alternas de dos jugadores: MAX (que juega en los niveles pares $0, 2, 4, \dots$ y busca maximizar la puntuación) y MIN (que juega en los niveles impares $1, 3, 5, \dots$ y busca minimizar la puntuación).
+
+Dado un árbol $n$-ario no vacío \texttt{a} donde las hojas contienen en su campo \texttt{puntos: entero} la evaluación estática de una posición final (y los nodos internos tienen inicialmente \texttt{puntos = 0}), implementa un procedimiento \texttt{evaluarArbolJuegoMinimaxConPoda} que realice en una sola pasada las dos tareas siguientes:
+\begin{enumerate}
+    \item \textbf{Evaluación postorden:} Para cada nodo interno $u$ situado en el nivel $d$, calcule recursivamente los puntos de todos sus hijos y asigne a \texttt{u$\uparrow$.puntos} el \textbf{máximo} de los puntos de sus hijos (si $d$ es par) o el \textbf{mínimo} de los puntos de sus hijos (si $d$ es impar).
+    \item \textbf{Poda de subárboles subóptimos:} En cada nodo interno $u$, conserve como único hijo (\texttt{u$\uparrow$.pri}) el \textbf{primer hijo} que alcance el valor óptimo \texttt{u$\uparrow$.puntos}, y \textbf{elimine y libere íntegramente con \texttt{disponer}} todos los demás subárboles hijos de $u$ (tanto los anteriores que tenían peor puntuación como todos los posteriores, aunque empatasen con el óptimo). Al terminar, como cada nodo interno conserva un único hijo (su mejor jugada), el árbol \texttt{a} habrá quedado reducido a una única rama lineal (la variante principal óptima del juego) desde la raíz hasta la hoja ganadora.
+\end{enumerate}
+
+\begin{lstlisting}
+tipos
+    arbolJuego = ↑nodoJuego
+    nodoJuego = registro
+        idJugada: natural
+        puntos: entero
+        pri, sigHermano: arbolJuego
+    freg
+
+procedimiento evaluarArbolJuegoMinimaxConPoda(e/s a: arbolJuego)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+La raíz $J_0$ (nivel $0$, MAX) tiene dos hijos en el nivel $1$ (MIN): $J_1$ y $J_2$. $J_1$ tiene hojas $[J_3(\text{puntos}=5), J_4(\text{puntos}=2), J_5(\text{puntos}=8)]$; $J_2$ tiene hojas $[J_6(\text{puntos}=4), J_7(\text{puntos}=4), J_8(\text{puntos}=9)]$.
+\begin{itemize}
+    \item En $J_1$ (MIN): el mínimo de $[5, 2, 8]$ es $2$ (alcanzado en $J_4$). Se liberan $J_3$ y $J_5$; $J_1$ queda con \texttt{puntos = 2} y único hijo $J_4$.
+    \item En $J_2$ (MIN): el mínimo de $[4, 4, 9]$ es $4$ (alcanzado por primera vez en $J_6$). Se liberan $J_7$ y $J_8$; $J_2$ queda con \texttt{puntos = 4} y único hijo $J_6$.
+    \item En $J_0$ (MAX): el máximo entre $J_1(2)$ y $J_2(4)$ es $4$ (alcanzado en $J_2$). Se libera el subárbol de $J_1$ (que incluye a $J_1$ y $J_4$); $J_0$ queda con \texttt{puntos = 4} y único hijo $J_2$ (que a su vez tiene único hijo $J_6$).
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(N)$: a medida que se recorre la lista de hijos de un nodo se puede mantener el mejor hijo visto hasta el momento y liberar al vuelo todo hijo que no mejore (o liberar el antiguo mejor hijo cuando aparezca uno estrictamente mejor), de modo que al terminar la lista de hijos solo quede vivo el hijo óptimo.
+\end{cajaEjercicio}
+
+\newpage
+% =========================================================================
+% NIVEL 4 (Ejercicios 76 al 80)
+% =========================================================================
+\section*{Nivel 4 --- Nivel Examen Difícil / Boss (Ej. 76--80)}
+
+\begin{cajaEjercicio}{Ejercicio 76: moverSubdirectorioPorRuta}{Nivel 4 --- Cirugía de subárboles guiada por rutas}
+\textbf{Descripción del problema:}
+Un sistema de ficheros jerárquico se representa como un bosque $n$-ario \texttt{b} (\texttt{pri}, \texttt{sigHermano}) donde en cada nivel no hay dos hermanos con el mismo \texttt{nombre: cadena}. Una \textbf{ruta} desde el nivel superior del bosque se representa mediante una lista enlazada no vacía de cadenas \texttt{ [c1 -> c2 -> ... -> ck] }, donde \texttt{c1} se busca entre las raíces del bosque, \texttt{c2} entre los hijos de \texttt{c1}, y así sucesivamente hasta llegar al nodo \texttt{ck}.
+
+Implementa el procedimiento \texttt{moverSubdirectorioPorRuta} que, dado el bosque \texttt{b} y dos rutas no vacías \texttt{rutaOrigen} y \texttt{rutaDestino}, mueva el subárbol completo cuya raíz está identificada por \texttt{rutaOrigen} para que pase a ser un hijo más del directorio identificado por \texttt{rutaDestino} (insertándolo al principio de la lista de hijos \texttt{pri} del destino), devolviendo \texttt{exito = verdad}. La operación debe abortar sin modificar nada y devolver \texttt{exito = falso} en cualquiera de los siguientes casos de error:
+\begin{enumerate}
+    \item \textbf{Ruta inválida o destino dentro del origen:} Si \texttt{rutaOrigen} es prefijo de \texttt{rutaDestino} (intentar mover una carpeta dentro de sí misma o de uno de sus propios descendientes, p. ej. mover \texttt{["a", "b"]} dentro de \texttt{["a", "b", "c"]}), lo cual crearía un ciclo y desconectaría el subárbol del bosque.
+    \item \textbf{Inexistencia:} Si \texttt{rutaOrigen} no existe en el bosque, o si \texttt{rutaDestino} no existe o el nodo al final de \texttt{rutaDestino} no es un directorio (\texttt{esDirectorio = falso}).
+    \item \textbf{Colisión de nombres en el destino:} Si el directorio destino ya tiene un hijo directo con el mismo \texttt{nombre} que el nodo raíz del subárbol origen.
+\end{enumerate}
+
+\begin{lstlisting}
+tipos
+    bosqueDir = ↑nodoDir
+    nodoDir = registro
+        nombre: cadena
+        esDirectorio: booleano
+        pri, sigHermano: bosqueDir
+    freg
+
+    listaRuta = ↑nodoRuta
+    nodoRuta = registro
+        nombre: cadena
+        sig: listaRuta
+    freg
+
+procedimiento moverSubdirectorioPorRuta(e/s b: bosqueDir;
+                                        ent rutaOrigen, rutaDestino: listaRuta;
+                                        sal exito: booleano)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+En un bosque con raíz \texttt{"home"} que contiene \texttt{"user"} (con hijos \texttt{"fotos"} y \texttt{"docs"}) y \texttt{"backup"} (vacío):
+\begin{itemize}
+    \item \texttt{rutaOrigen = ["home", "user", "fotos"]}, \texttt{rutaDestino = ["home", "backup"]}: desengancha \texttt{"fotos"} (con todos sus descendientes) de la lista de hijos de \texttt{"user"} y lo engancha como primogénito de \texttt{"backup"}, devolviendo \texttt{exito = verdad}.
+    \item \texttt{rutaOrigen = ["home", "user"]}, \texttt{rutaDestino = ["home", "user", "docs"]}: detecta que \texttt{rutaOrigen} es prefijo de \texttt{rutaDestino} y devuelve \texttt{exito = falso} sin tocar el bosque.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal proporcional a la suma de las longitudes de las rutas multiplicada por el grado de los niveles atravesados. Prohibido copiar nodos o usar \texttt{nuevoDato}/\texttt{disponer}: el movimiento debe hacerse exclusivamente reenganchando punteros tras verificar todas las precondiciones.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 77: serializarYDeserializarArbolNarioEnLista}{Nivel 4 --- Serialización con centinela y reconstrucción lineal}
+\textbf{Descripción del problema:}
+Para transmitir o almacenar un árbol $n$-ario de enteros positivos ($\ge 1$) en una estructura secuencial sin perder su topología exacta, se utiliza una representación en lista simple enlazada con \textbf{marca de fin de hijos} (\texttt{FIN\_HIJOS = 0}):
+\begin{itemize}
+    \item Para serializar un nodo $u$, se escribe primero \texttt{u$\uparrow$.dato}, a continuación se serializan recursivamente cada uno de sus hijos de izquierda a derecha (\texttt{u$\uparrow$.pri}, \texttt{u$\uparrow$.pri$\uparrow$.sigHermano}, \dots), y finalmente se escribe un nodo con el valor centinela \texttt{0} para indicar que la lista de hijos de $u$ ha terminado. (Observa que una hoja $h$ produce la secuencia \texttt{[h$\uparrow$.dato, 0]}, y un árbol vacío produce la lista vacía \texttt{nil}).
+\end{itemize}
+Implementa dos procedimientos complementarios en coste estrictamente lineal $O(N)$:
+\begin{enumerate}
+    \item \texttt{serializarArbolNario(ent a: arbolN; sal L: lista)}: construye en una pasada la lista \texttt{L} correspondiente al árbol \texttt{a} (sin recorrer \texttt{L} desde el principio en cada inserción).
+    \item \texttt{deserializarArbolNario(e/s L: lista; sal a: arbolN)}: dada una lista \texttt{L} válida generada por el formato anterior, reconstruye el árbol $n$-ario original \texttt{a} avanzando y consumiendo (liberando con \texttt{disponer}) los nodos de \texttt{L} a medida que los lee en una única pasada de izquierda a derecha, dejando \texttt{L = nil} al finalizar.
+\end{enumerate}
+
+\begin{lstlisting}
+constantes
+    FIN_HIJOS = 0
+
+tipos
+    arbolN = ↑nodoArbolN
+    nodoArbolN = registro
+        dato: entero
+        pri, sigHermano: arbolN
+    freg
+
+    lista = ↑nodoLista
+    nodoLista = registro
+        dato: entero
+        sig: lista
+    freg
+
+procedimiento serializarArbolNario(ent a: arbolN; sal L: lista)
+procedimiento deserializarArbolNario(e/s L: lista; sal a: arbolN)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Sea el árbol con raíz $1$ e hijos $[2, 3]$, donde $2$ tiene hijos $[4, 5]$ (ambos hojas) y $3$ es hoja.
+\begin{itemize}
+    \item \textbf{Serialización:} \texttt{L = [1 -> 2 -> 4 -> 0 -> 5 -> 0 -> 0 -> 3 -> 0 -> 0]} (exactamente $2N = 10$ elementos en la lista: un valor y un \texttt{0} por cada uno de los $5$ nodos).
+    \item \textbf{Deserialización:} A partir de esa lista \texttt{L}, reconstruye exactamente el árbol original y libera todos los nodos de \texttt{L}, dejando \texttt{L = nil}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Ambos procedimientos deben ejecutarse en tiempo estrictamente lineal $O(N)$ respecto al número de nodos del árbol. En la serialización, está prohibido concatenar listas recorriéndolas hasta el final (lo que daría $O(N^2)$); usa inserción en cabeza construyendo el recorrido en preorden inverso de derecha a izquierda, o mantén un puntero al último nodo de la lista.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 78: balancearCargaServidoresNario}{Nivel 4 --- Propagación bottom-up de excesos con holguras}
+\textbf{Descripción del problema:}
+Una red jerárquica de servidores se modela mediante un árbol $n$-ario \texttt{red} donde cada servidor almacena su carga de trabajo actual (\texttt{cargaActual: entero}, $\ge 0$) y su capacidad máxima de procesamiento sin saturarse (\texttt{capacidadMax: entero}, $\ge 0$).
+
+En esta arquitectura, un servidor hijo que esté sobrecargado (\texttt{cargaActual > capacidadMax}) no puede derivar trabajo a sus hijos ni a sus hermanos, pero \textbf{sí puede delegar hacia arriba} (a su servidor padre directo) el exceso de carga que no pueda procesar (\texttt{exceso = cargaActual - capacidadMax}), dejando su propia \texttt{cargaActual} rebajada exactamente a su \texttt{capacidadMax}. A su vez, el servidor padre suma a su propia \texttt{cargaActual} todos los excesos que le hayan subido sus hijos directos; si tras recibir dichos excesos el padre supera su propia \texttt{capacidadMax}, delegará el nuevo exceso resultante a su propio padre (el abuelo), y así sucesivamente hasta llegar al servidor raíz de la red.
+
+Además, como medida de descongestión adicional, si un nodo padre (una vez recibidos todos los excesos de sus hijos) todavía dispone de \textbf{holgura libre} (\texttt{cargaActual < capacidadMax}), no necesita hacer nada más hacia abajo, pero si el servidor raíz principal termina con \texttt{cargaActual > capacidadMax}, la red entera entra en sobrecarga global porque la raíz no tiene padre a quien delegar su exceso.
+
+Implementa un procedimiento \texttt{balancearCargaServidoresNario} que actualice in-place las cargas de todos los nodos según esta política bottom-up, devuelva en \texttt{excesoRaiz} el exceso no absorbido en la raíz ($0$ si la raíz no supera su capacidad máxima) y devuelva en \texttt{redEstable} el booleano \texttt{verdad} si y solo si toda la red quedó con \texttt{cargaActual <= capacidadMax}.
+
+\begin{lstlisting}
+tipos
+    redServidores = ↑nodoServidor
+    nodoServidor = registro
+        idServidor: natural
+        cargaActual: entero
+        capacidadMax: entero
+        pri, sigHermano: redServidores
+    freg
+
+procedimiento balancearCargaServidoresNario(e/s red: redServidores;
+                                            sal excesoRaiz: entero;
+                                            sal redEstable: booleano)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+La raíz $S_1$ (\texttt{carga = 20, cap = 50}) tiene dos hijos: $S_2$ (\texttt{carga = 30, cap = 25}) y $S_3$ (\texttt{carga = 10, cap = 40}). $S_2$ tiene dos hijos hojas: $S_4$ (\texttt{carga = 18, cap = 10}) y $S_5$ (\texttt{carga = 5, cap = 15}).
+\begin{itemize}
+    \item $S_4$ tiene exceso $18 - 10 = 8$: queda con \texttt{carga = 10} y sube $8$ a $S_2$.
+    \item $S_5$ no tiene exceso ($5 \le 15$): sube $0$ a $S_2$.
+    \item $S_2$ pasa a tener \texttt{carga = 30 + 8 = 38 > 25}. Su exceso es $38 - 25 = 13$: queda con \texttt{carga = 25} y sube $13$ a la raíz $S_1$.
+    \item $S_3$ no tiene exceso ($10 \le 40$): sube $0$ a $S_1$.
+    \item La raíz $S_1$ pasa a tener \texttt{carga = 20 + 13 = 33 <= 50}.
+    \item \textbf{Salida:} \texttt{excesoRaiz = 0} y \texttt{redEstable = verdad}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(N)$ en una sola pasada postorden. Coste espacial auxiliar $O(h)$.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 79: diferenciaEstructuralBosques}{Nivel 4 --- Poda sincronizada sobre dos bosques ordenados}
+\textbf{Descripción del problema:}
+Dados dos bosques $n$-arios \texttt{b1} y \texttt{b2} cuyas listas de hermanos en cada nivel están estrictamente ordenadas de menor a mayor por el campo \texttt{clave: entero}, se desea calcular la \textbf{diferencia estructural de hojas} de \texttt{b1} menos \texttt{b2} modificando \texttt{b1} in-place:
+\begin{enumerate}
+    \item Una hoja $u_1$ de \texttt{b1} (\texttt{u1$\uparrow$.pri = nil}) debe ser \textbf{eliminada y liberada con \texttt{disponer}} si y solo si en la misma ruta exacta de claves desde el nivel raíz existe un nodo $u_2$ en \texttt{b2} que \textbf{también es hoja en \texttt{b2}} (\texttt{u2$\uparrow$.pri = nil}). (Nota: si $u_1$ es hoja en \texttt{b1} pero el nodo homólogo $u_2$ en \texttt{b2} es un nodo interno con hijos, entonces $u_1$ \textbf{no} se elimina).
+    \item \textbf{Poda en cascada de huérfanos:} Si un nodo interno de \texttt{b1} (que originalmente tenía al menos un hijo) se queda completamente sin hijos (\texttt{pri = nil}) como consecuencia de haber eliminado todos sus subárboles hijos durante el proceso, dicho nodo interno debe ser también eliminado y liberado con \texttt{disponer} (lo que a su vez puede dejar sin hijos a su propio padre). En cambio, un nodo de \texttt{b1} que ya era originalmente una hoja y no coincidió con una hoja de \texttt{b2} sí debe conservarse.
+\end{enumerate}
+Devuelve en \texttt{nodosBorrados} el número total de nodos de \texttt{b1} liberados (tanto hojas coincidentes como nodos internos que quedaron vacíos). El bosque \texttt{b2} no debe sufrir ninguna modificación.
+
+\begin{lstlisting}
+tipos
+    bosque = ↑nodoBosque
+    nodoBosque = registro
+        clave: entero
+        pri, sigHermano: bosque
+    freg
+
+procedimiento diferenciaEstructuralBosques(e/s b1: bosque; ent b2: bosque;
+                                           sal nodosBorrados: natural)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Sea \texttt{b1} con raíz $10$ e hijos $[20, 30]$. En \texttt{b1}, $20$ tiene hijos hojas $[21, 22]$ y $30$ es hoja.
+Sea \texttt{b2} con raíz $10$ e hijos $[20, 30]$. En \texttt{b2}, $20$ tiene hijos hojas $[21, 22, 25]$, mientras que $30$ tiene un hijo hoja $[31]$.
+\begin{itemize}
+    \item En la rama $10 \to 20$: las hojas $21$ y $22$ de \texttt{b1} también son hojas en la misma ruta de \texttt{b2}, por lo que se eliminan ($2$ borrados). Como el nodo interno $20$ de \texttt{b1} tenía hijos originalmente y se ha quedado sin ningún hijo, el nodo $20$ también se elimina ($3$ borrados).
+    \item En la rama $10 \to 30$: en \texttt{b1} el nodo $30$ es hoja, pero en \texttt{b2} el nodo $30$ no es hoja (tiene al hijo $31$). Por tanto, la hoja $30$ de \texttt{b1} se conserva, y la raíz $10$ conserva al hijo $30$.
+    \item \textbf{Salida:} \texttt{b1} queda con raíz $10$ y único hijo hoja $30$; \texttt{nodosBorrados = 3}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(N_1 + N_2)$ aprovechando que las listas de hermanos están ordenadas (avance sincronizado de punteros: si una clave de \texttt{b1} es menor que la actual de \texttt{b2}, no tiene homólogo en \texttt{b2} y ni siquiera hace falta bajar por ese subárbol de \texttt{b1} porque ninguna de sus hojas podrá coincidir con \texttt{b2}!).
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 80: caminoMasLargoArbolNario}{Nivel 4 --- Diámetro de un árbol $n$-ario en una sola pasada}
+\textbf{Descripción del problema:}
+El \textbf{diámetro} (o camino más largo) de un árbol $n$-ario es el número máximo de nodos contenidos en un camino simple entre dos nodos cualesquiera del árbol (dicho camino puede subir desde una hoja hasta algún ancestro común $u$ y bajar desde $u$ hasta otra hoja en otro subárbol hijo distinto de $u$, o bien terminar en el propio $u$ si $u$ solo tiene un hijo). Si el árbol es vacío, su diámetro es $0$; si tiene un solo nodo, es $1$.
+
+En un árbol binario basta con sumar las alturas del hijo izquierdo y del hijo derecho más $1$, pero en un árbol $n$-ario un nodo $u$ puede tener un número arbitrario $g$ de hijos encadenados en su lista \texttt{u$\uparrow$.pri} $\to$ \texttt{sigHermano}. El camino más largo que tiene a $u$ como nodo más alto (punto de inflexión) pasará por los \textbf{dos subárboles hijos de $u$ que tengan las dos mayores alturas} ($h_{\max 1}$ y $h_{\max 2}$), sumando $h_{\max 1} + h_{\max 2} + 1$ nodos.
+
+Implementa una función \texttt{caminoMasLargoArbolNario} que calcule en una única pasada postorden $O(N)$ el número de nodos del camino más largo del árbol $n$-ario \texttt{a}.
+
+\begin{lstlisting}
+tipos
+    arbolN = ↑nodoArbolN
+    nodoArbolN = registro
+        dato: entero
+        pri, sigHermano: arbolN
+    freg
+
+funcion caminoMasLargoArbolNario(ent a: arbolN) devuelve natural
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Sea un árbol con raíz $1$ y un único hijo $2$. El nodo $2$ tiene cuatro hijos: $3, 4, 5, 6$.
+\begin{itemize}
+    \item El subárbol de $3$ es una cadena lineal de $3$ nodos ($3 \to 7 \to 8$, altura $3$).
+    \item El subárbol de $4$ es una hoja (altura $1$).
+    \item El subárbol de $5$ es una cadena lineal de $4$ nodos ($5 \to 9 \to 10 \to 11$, altura $4$).
+    \item El subárbol de $6$ es una cadena de $2$ nodos ($6 \to 12$, altura $2$).
+\end{itemize}
+El camino más largo no pasa por la raíz $1$, sino que tiene su punto de inflexión en el nodo $2$, uniendo la rama de $3$ (altura $3$) con la rama de $5$ (altura $4$) a través de $2$: $8 - 7 - 3 - 2 - 5 - 9 - 10 - 11$, con un total de $3 + 4 + 1 = \mathbf{8}$ nodos.
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal estrictamente $O(N)$ en una sola pasada en postorden (mediante un procedimiento inmersivo que devuelva simultáneamente la altura del subárbol y el diámetro máximo encontrado en él). Prohibido calcular alturas por separado o ordenar las alturas de los hijos.
+\end{cajaEjercicio}
+
+\end{document}

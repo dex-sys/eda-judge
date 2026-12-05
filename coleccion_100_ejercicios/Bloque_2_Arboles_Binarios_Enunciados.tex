@@ -1,0 +1,786 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{estilo_eda}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\textbf{EDA --- 100 Ejercicios (Enunciados)}}
+\rhead{\small\textbf{Bloque 2: Árboles Binarios (Ej. 21--40)}}
+\cfoot{Página \thepage}
+
+\begin{document}
+
+\begin{center}
+    {\LARGE \textbf{Colección de 100 Ejercicios Inéditos de Pseudocódigo (EDA)}}\\[0.4em]
+    {\Large \textbf{BLOQUE 2: Árboles Binarios Generales (\texttt{arbin}) --- Enunciados (Ejercicios 21 al 40)}}\\[0.4em]
+    {\normalsize Universidad de Zaragoza --- Estructuras de Datos y Algoritmos}
+\end{center}
+\vspace{0.3em}
+\hrule
+\vspace{0.8em}
+
+\textbf{Objetivo del Bloque 2:} Dominar el diseño de algoritmos recursivos e inmersivos sobre árboles binarios generales dinámicos (\texttt{arbin}), abarcando recorridos en preorden, inorden y postorden, paso de múltiples parámetros de salida (\texttt{sal}) para garantizar coste lineal $O(N)$ en una única pasada, poda de subárboles con liberación completa de memoria (\texttt{disponer}) y transformaciones estructurales \textit{in-place}.
+
+\tableofcontents
+\vspace{0.8em}
+\hrule
+\newpage
+
+% =========================================================================
+% NIVEL 1
+% =========================================================================
+\section{Nivel 1 --- Calentamiento y Recorridos Básicos (Ejercicios 21--25)}
+
+\begin{cajaEjercicio}{Ejercicio 21: contarNodosUnigenitos}{Nivel 1 --- Calentamiento}
+\textbf{Descripción del problema:}
+
+Dado un árbol binario de números enteros \texttt{a}, se denomina \textit{nodo unigénito dominante} a todo aquel nodo del árbol que tenga \textbf{exactamente un hijo} (ya sea únicamente hijo izquierdo o únicamente hijo derecho, pero no ambos ni ninguno) y cuyo campo \texttt{dato} sea estrictamente mayor que el campo \texttt{dato} de ese único hijo directo.
+
+Se pide implementar una función \texttt{contarNodosUnigenitos} que devuelva el número total de nodos unigénitos dominantes presentes en el árbol \texttt{a}.
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+funcion contarNodosUnigenitos(ent a: arbin) devuelve natural
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Considérese el siguiente árbol binario:
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item Raíz \texttt{10} con hijo izquierdo \texttt{8} e hijo derecho \texttt{15}.
+    \item El nodo \texttt{8} tiene únicamente hijo izquierdo \texttt{3} (como $8 > 3$, el nodo \texttt{8} \textbf{sí} es unigénito dominante).
+    \item El nodo \texttt{3} es hoja (0 hijos $\rightarrow$ no cuenta).
+    \item El nodo \texttt{15} tiene únicamente hijo derecho \texttt{20} (tiene 1 hijo, pero $15 \not> 20$ $\rightarrow$ no cuenta).
+    \item El nodo \texttt{20} tiene únicamente hijo izquierdo \texttt{12} (como $20 > 12$, el nodo \texttt{20} \textbf{sí} es unigénito dominante).
+\end{itemize}
+Para este árbol, \texttt{contarNodosUnigenitos(a)} debe devolver \texttt{2} (los nodos \texttt{8} y \texttt{20}).
+
+\textbf{Requisitos de eficiencia:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} $O(N)$ en el caso peor, siendo $N$ el número de nodos del árbol, mediante un único recorrido.
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión, siendo $h$ la altura del árbol. No se permite usar estructuras auxiliares.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 22: espejoSelectivoPorNivel}{Nivel 1 --- Calentamiento}
+\textbf{Descripción del problema:}
+
+Dado un árbol binario de enteros \texttt{a}, se desea modificar su estructura \textit{in-place} invirtiendo (intercambiando entre sí los punteros \texttt{izq} y \texttt{der}) \textbf{únicamente} aquellos nodos que se encuentren situados en \textbf{niveles pares} del árbol ($0, 2, 4, \dots$), considerando que la raíz del árbol se encuentra en el nivel $0$. Los nodos situados en niveles impares ($1, 3, 5, \dots$) deben conservar sus punteros \texttt{izq} y \texttt{der} en su posición original, aunque sus propios descendientes en niveles pares sí deberán invertirse.
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+procedimiento espejoSelectivoPorNivel(e/s a: arbin)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Sea un árbol con raíz \texttt{1} (nivel 0), hijos \texttt{2} (izq) y \texttt{3} (der) en el nivel 1:
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item El nodo \texttt{2} (nivel 1) tiene hijos \texttt{4} (izq) y \texttt{5} (der) en el nivel 2. a su vez, \texttt{4} tiene hijo izq \texttt{8} y der \texttt{9}.
+    \item Al aplicar \texttt{espejoSelectivoPorNivel(a)}:
+    \begin{itemize}[noitemsep]
+        \item En el nivel 0 (par), la raíz \texttt{1} intercambia sus hijos: ahora su hijo izq es \texttt{3} y su hijo der es \texttt{2}.
+        \item En el nivel 1 (impar), el nodo \texttt{2} \textbf{no} intercambia sus hijos: conserva \texttt{4} a la izquierda y \texttt{5} a la derecha.
+        \item En el nivel 2 (par), el nodo \texttt{4} \textbf{sí} intercambia sus hijos: su hijo izq pasa a ser \texttt{9} y el der pasa a ser \texttt{8}.
+    \end{itemize}
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} $O(N)$ en un único recorrido.
+    \item \textbf{Coste espacial y de memoria:} Prohibido usar \texttt{nuevoDato} ni \texttt{disponer}; la transformación debe realizarse exclusivamente reasignando punteros en $O(1)$ espacio auxiliar por nodo ($O(h)$ por la pila de llamadas).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 23: existeCaminoMonotono}{Nivel 1 --- Calentamiento}
+\textbf{Descripción del problema:}
+
+Dado un árbol binario de enteros \texttt{a}, se desea determinar si existe al menos un camino desde la raíz hasta alguna hoja del árbol cuyos valores sean \textbf{estrictamente crecientes} a lo largo de todo el camino (es decir, donde cada nodo del camino, salvo la raíz, tenga un campo \texttt{dato} estrictamente mayor que el de su padre inmediato). Por convenio, en un árbol vacío (\texttt{a = nil}) no existe ningún camino raíz-hoja y debe devolverse \texttt{falso}; en un árbol de un solo nodo (raíz que es hoja), el camino de longitud 1 es trivialmente creciente y debe devolverse \texttt{verdad}.
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+funcion existeCaminoMonotono(ent a: arbin) devuelve booleano
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item Sea \texttt{a} con raíz \texttt{5}, hijo izquierdo \texttt{7} e hijo derecho \texttt{4}.
+    \item El nodo \texttt{7} tiene hijo izquierdo \texttt{6} (hoja) e hijo derecho \texttt{12} (hoja).
+    \item El nodo \texttt{4} es hoja.
+    \item Caminos raíz-hoja:
+    \begin{itemize}[noitemsep]
+        \item $5 \to 7 \to 6$: no es creciente porque $7 \not< 6$.
+        \item $5 \to 7 \to 12$: es estrictamente creciente ($5 < 7 < 12$).
+        \item $5 \to 4$: no es creciente porque $5 \not< 4$.
+    \end{itemize}
+    \item La función debe devolver \texttt{verdad} (y detener la exploración en cuanto encuentre el primer camino válido o podar ramas que violen el crecimiento estricto).
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} $O(N)$ en el caso peor, con poda inmediata en cualquier nodo cuyo valor no supere estrictamente al de su padre, y cortocircuito (\texttt{orelse}) al encontrar el primer camino válido.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 24: profundidadHojaMasCercana}{Nivel 1 --- Calentamiento}
+\textbf{Descripción del problema:}
+
+Dado un árbol binario de enteros \texttt{a}, se desea calcular la profundidad (número de aristas desde la raíz; la raíz tiene profundidad $0$) de la \textbf{hoja con valor estrictamente positivo} ($\texttt{dato} > 0$) más cercana a la raíz. Si el árbol es vacío o no contiene ninguna hoja con valor positivo, la función deberá devolver $-1$.
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+funcion profundidadHojaMasCercana(ent a: arbin) devuelve entero
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item Raíz \texttt{10} (profundidad 0) con hijo izq \texttt{-5} y der \texttt{4} (profundidad 1).
+    \item El nodo \texttt{-5} es una hoja (profundidad 1), pero su valor no es positivo ($\le 0$), por lo que se ignora.
+    \item El nodo \texttt{4} tiene hijo izq \texttt{8} (hoja en profundidad 2) e hijo der \texttt{2} (que a su vez tiene hijo izq \texttt{9}, hoja en profundidad 3).
+    \item Las hojas positivas están en profundidades 2 (nodo \texttt{8}) y 3 (nodo \texttt{9}). La función debe devolver \texttt{2}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} $O(N)$ en el caso peor, visitando cada nodo a lo sumo una vez.
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 25: reemplazarPorSumaHijosInmediatos}{Nivel 1 --- Calentamiento}
+\textbf{Descripción del problema:}
+
+Dado un árbol binario de enteros \texttt{a}, se pide modificar el campo \texttt{dato} de todo \textbf{nodo interno} (aquel que tiene al menos un hijo) para que pase a contener la suma de los valores \textbf{originales} que tenían sus hijos directos antes de la transformación. Las hojas del árbol (nodos sin hijos) no deben modificar su campo \texttt{dato}.
+
+\textit{Nota importante:} La actualización de un nodo hijo no debe alterar el valor que su padre utiliza para calcular su propia suma (o bien la actualización debe realizarse en el orden adecuado para no sobrescribir valores aún necesarios).
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+procedimiento reemplazarPorSumaHijosInmediatos(e/s a: arbin)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item Árbol original: Raíz \texttt{10} con hijo izq \texttt{4} y der \texttt{6}. El nodo \texttt{4} tiene un único hijo izq \texttt{9} (hoja). El nodo \texttt{6} es hoja.
+    \item Resultado esperado tras \texttt{reemplazarPorSumaHijosInmediatos(a)}:
+    \begin{itemize}[noitemsep]
+        \item La raíz \texttt{10} tiene hijos cuyos valores originales eran \texttt{4} y \texttt{6}, por lo que la raíz pasa a valer $4 + 6 = 10$.
+        \item El nodo \texttt{4} es interno con un único hijo original \texttt{9}, por lo que pasa a valer \texttt{9}.
+        \item Las hojas \texttt{9} y \texttt{6} conservan sus valores \texttt{9} y \texttt{6}.
+    \end{itemize}
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} $O(N)$ en una sola pasada recursiva.
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión, sin reservar estructuras auxiliares.
+\end{itemize}
+\end{cajaEjercicio}
+
+\newpage
+% =========================================================================
+% NIVEL 2
+% =========================================================================
+\section{Nivel 2 --- Intermedio: Inmersión Postorden y Construcción de Listas (Ejercicios 26--30)}
+
+\begin{cajaEjercicio}{Ejercicio 26: esArbolSuma}{Nivel 2 --- Intermedio}
+\textbf{Descripción del problema:}
+
+Se dice que un árbol binario de enteros es un \textit{Árbol Suma} si cumple que, para \textbf{todo nodo interno} del árbol, su campo \texttt{dato} es exactamente igual a la suma de los campos \texttt{dato} de \textbf{todos} los nodos pertenecientes a su subárbol izquierdo más la suma de los campos \texttt{dato} de \textbf{todos} los nodos pertenecientes a su subárbol derecho. Por definición, un árbol vacío (\texttt{nil}) y cualquier nodo hoja cumplen trivialmente la propiedad de Árbol Suma.
+
+Se pide implementar la función \texttt{esArbolSuma} que verifique esta propiedad en una \textbf{única pasada $O(N)$}.
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+funcion esArbolSuma(ent a: arbin) devuelve booleano
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item Sea la raíz \texttt{26} con hijo izq \texttt{10} e hijo der \texttt{3}.
+    \item El nodo \texttt{10} tiene hijos \texttt{4} (hoja) y \texttt{6} (hoja).
+    \item El nodo \texttt{3} tiene únicamente hijo der \texttt{3} (hoja).
+    \item Comprobación:
+    \begin{itemize}[noitemsep]
+        \item Las hojas \texttt{4}, \texttt{6} y \texttt{3} son Árbol Suma.
+        \item El nodo \texttt{10} suma en sus subárboles $4 + 6 = 10$ (cumple), y la suma total de su subárbol es $10 + 4 + 6 = 20$.
+        \item El nodo \texttt{3} (interno) suma en sus subárboles $0 + 3 = 3$ (cumple), y la suma total de su subárbol es $3 + 3 = 6$.
+        \item La raíz \texttt{26} suma en sus subárboles $20 + 6 = 26$ (cumple).
+    \end{itemize}
+    \item La función devuelve \texttt{verdad}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} Estrictamente $O(N)$ en el caso peor mediante inmersión en postorden. Queda terminantemente prohibido llamar a una función auxiliar \texttt{sumaSubarbol(a)} desde cada nodo (lo que daría coste cuadrático $O(N^2)$).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 27: podarHojasValor}{Nivel 2 --- Intermedio}
+\textbf{Descripción del problema:}
+
+Dado un árbol binario de enteros \texttt{a} y un entero \texttt{x}, se desea eliminar del árbol (liberando su memoria con \texttt{disponer}) todas las hojas cuyo campo \texttt{dato} sea igual a \texttt{x}. Además, la poda es \textbf{en cascada}: si al eliminar los hijos de un nodo interno cuyo campo \texttt{dato} también es \texttt{x}, dicho nodo interno se queda sin hijos (convirtiéndose en una nueva hoja con valor \texttt{x}), deberá ser eliminado y liberado igualmente en la misma pasada.
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+procedimiento podarHojasValor(e/s a: arbin; ent x: entero)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item Sea \texttt{x = 5} y un árbol con raíz \texttt{8}, hijo izq \texttt{5} e hijo der \texttt{5}.
+    \item El hijo izq \texttt{5} tiene dos hijos hojas: \texttt{5} y \texttt{5}.
+    \item El hijo der \texttt{5} tiene hijo izq \texttt{5} (hoja) e hijo der \texttt{2} (hoja).
+    \item Al ejecutar \texttt{podarHojasValor(a, 5)}:
+    \begin{itemize}[noitemsep]
+        \item En el subárbol izquierdo de la raíz, las dos hojas \texttt{5} se podan. Su padre (que también vale \texttt{5}) se convierte en hoja con valor \texttt{5}, por lo que también se poda. El hijo izquierdo de la raíz \texttt{8} pasa a ser \texttt{nil}.
+        \item En el subárbol derecho de la raíz, la hoja izquierda \texttt{5} se poda, pero la hoja derecha \texttt{2} permanece. Su padre (que vale \texttt{5}) sigue teniendo un hijo (\texttt{2}), por lo que \textbf{no} se convierte en hoja y \textbf{no} se poda.
+    \end{itemize}
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} $O(N)$ en una única pasada en postorden (no se permite repetir pasadas desde la raíz hasta que no haya cambios).
+    \item \textbf{Gestión de memoria:} Uso obligatorio de \texttt{disponer} para cada nodo eliminado.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 28: listarFronteraDerecha}{Nivel 2 --- Intermedio}
+\textbf{Descripción del problema:}
+
+Dado un árbol binario de enteros \texttt{a}, se denomina \textit{frontera derecha} (o vista lateral derecha) a la secuencia de valores correspondientes al nodo situado \textbf{más a la derecha en cada nivel} del árbol, ordenados desde el nivel $0$ (la raíz) hacia abajo hasta el nivel más profundo.
+
+Se pide implementar un procedimiento \texttt{listarFronteraDerecha} que construya una lista enlazada simple \texttt{L} con los elementos de la frontera derecha ordenados de arriba abajo, utilizando un \textbf{único recorrido en profundidad} (priorizando la rama derecha antes que la izquierda y manteniendo el nivel máximo alcanzado hasta el momento), sin utilizar colas ni recorridos por anchura.
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodoArbol
+    nodoArbol = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+    lista = ↑nodoLista
+    nodoLista = registro
+        dato: entero
+        sig: lista
+    freg
+
+procedimiento listarFronteraDerecha(ent a: arbin; sal L: lista)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item Raíz \texttt{1} (nivel 0) con hijo izq \texttt{2} y der \texttt{3} (nivel 1).
+    \item El nodo \texttt{2} tiene hijo izq \texttt{4} (nivel 2), y \texttt{4} tiene hijo der \texttt{7} (nivel 3).
+    \item El nodo \texttt{3} tiene únicamente hijo izq \texttt{5} (nivel 2).
+    \item El nodo más a la derecha de cada nivel es: nivel 0 $\to \texttt{1}$; nivel 1 $\to \texttt{3}$; nivel 2 $\to \texttt{5}$; nivel 3 $\to \texttt{7}$ (visible desde la derecha porque la rama del \texttt{3} termina en el nivel 2).
+    \item La lista resultante debe ser $\texttt{L} = [1 \to 3 \to 5 \to 7]$.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} $O(N)$ en una sola pasada (la inserción al final de la lista debe hacerse en $O(1)$ manteniendo un puntero al último nodo o insertando directamente por el puntero \texttt{sig} en la inmersión).
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 29: diametroYAltura}{Nivel 2 --- Intermedio}
+\textbf{Descripción del problema:}
+
+El \textit{diámetro} (o anchura máxima de camino) de un árbol binario se define como el número máximo de \textbf{nodos} contenidos en un camino simple entre dos nodos cualesquiera del árbol (este camino puede o no pasar por la raíz del árbol). Por convenio, el diámetro y la altura (medida en número de nodos del camino más largo raíz-hoja) de un árbol vacío (\texttt{nil}) son $0$, y los de un árbol con un único nodo son $1$.
+
+Se pide implementar un procedimiento \texttt{diametroYAltura} que calcule simultáneamente en una \textbf{única pasada $O(N)$} tanto la altura como el diámetro del árbol \texttt{a}.
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+procedimiento diametroYAltura(ent a: arbin; sal diametro, altura: natural)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item Considérese un árbol donde la raíz \texttt{1} tiene hijo der \texttt{2} (hoja) e hijo izq \texttt{3}.
+    \item El nodo \texttt{3} tiene un subárbol izquierdo de altura 3 (cadena $4 \to 5 \to 6$) y un subárbol derecho de altura 3 (cadena $7 \to 8 \to 9$).
+    \item El camino más largo del árbol no pasa por la raíz \texttt{1}, sino que va de la hoja \texttt{6} a la hoja \texttt{9} pasando por \texttt{3}: $[6 - 5 - 4 - 3 - 7 - 8 - 9]$, que contiene $3 + 1 + 3 = 7$ nodos.
+    \item Para este árbol, \texttt{altura = 5} (camino $1 \to 3 \to 4 \to 5 \to 6$) y \texttt{diametro = 7}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} Estrictamente $O(N)$ en una sola pasada en postorden. Calcular la altura mediante una función independiente invocada en cada nodo daría coste $O(N^2)$ y será calificado como incorrecto.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 30: ancestroComunMasBajo}{Nivel 2 --- Intermedio}
+\textbf{Descripción del problema:}
+
+Dado un árbol binario general (que \textbf{no} es necesariamente un ABB) de enteros sin elementos repetidos, y dos valores enteros \texttt{x} e \texttt{y}, se desea encontrar un puntero al nodo que constituye el \textbf{Ancestro Común Más Bajo} (LCA, \textit{Lowest Common Ancestor}) de los nodos que contienen \texttt{x} e \texttt{y}, es decir, el nodo más profundo del árbol que es ancestro simultáneamente de \texttt{x} y de \texttt{y} (un nodo se considera ancestro de sí mismo). Si alguno de los dos valores \texttt{x} o \texttt{y} \textbf{no existe} en el árbol, el procedimiento deberá devolver \texttt{lca = nil}.
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+procedimiento ancestroComunMasBajo(ent a: arbin; ent x, y: entero; sal lca: arbin)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item Raíz \texttt{3} con hijo izq \texttt{5} y der \texttt{1}. El nodo \texttt{5} tiene hijo izq \texttt{6} y der \texttt{2} (que a su vez tiene hijos \texttt{7} y \texttt{4}).
+    \item Si \texttt{x = 6} e \texttt{y = 4}: ambos están en el subárbol de \texttt{5} (uno a la izquierda de \texttt{5} y otro a la derecha de \texttt{5}), por lo que \texttt{lca} apunta al nodo con dato \texttt{5}.
+    \item Si \texttt{x = 5} e \texttt{y = 4}: como \texttt{4} es descendiente de \texttt{5}, \texttt{lca} apunta al propio nodo \texttt{5}.
+    \item Si \texttt{x = 5} e \texttt{y = 99} (donde \texttt{99} no está en el árbol): \texttt{lca} debe ser \texttt{nil}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} $O(N)$ en una \textbf{única pasada recursiva} sobre el árbol (sin hacer búsquedas previas separadas ni almacenar listas de caminos).
+\end{itemize}
+\end{cajaEjercicio}
+
+\newpage
+% =========================================================================
+% NIVEL 3
+% =========================================================================
+\section{Nivel 3 --- Nivel Examen Estándar: Poda Bottom-Up y Parámetros \texttt{sal} Múltiples (Ejercicios 31--35)}
+
+\begin{cajaEjercicio}{Ejercicio 31: podarSubarbolesMediaInferior}{Nivel 3 --- Nivel Examen Estándar}
+\textbf{Descripción del problema:}
+
+Dado un árbol binario de números reales \texttt{a} y un valor umbral real \texttt{M}, se desea podar (eliminar y liberar íntegramente su memoria con \texttt{disponer}) todo subárbol cuya \textbf{media aritmética en el árbol original} (definida como la suma de los datos de todos los nodos originalmente presentes en ese subárbol dividida entre el número total de nodos originalmente presentes en ese subárbol) sea estrictamente menor que \texttt{M} ($\text{media} < M$). Además, el procedimiento debe devolver en el parámetro \texttt{numLiberados} el número total de nodos que han sido eliminados y liberados con \texttt{disponer}.
+
+\textit{Observación crucial:} La decisión de podar o no un nodo $v$ depende de la suma y cantidad de nodos que tenía el subárbol de $v$ \textbf{antes} de que se podaran posibles subárboles descendientes de $v$. Y si el subárbol de $v$ debe podarse porque su media original es $< M$, deben liberarse todos los nodos que aún queden vivos dentro del subárbol de $v$ sin provocar fugas de memoria ni dobles liberaciones.
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: real
+        izq, der: arbin
+    freg
+
+procedimiento podarSubarbolesMediaInferior(e/s a: arbin; ent M: real;
+                                           sal numLiberados: natural)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item Sea \texttt{M = 5.0} y un árbol con raíz \texttt{10.0}, hijo izq \texttt{2.0} (hoja) e hijo der \texttt{6.0} (con hijo izq \texttt{1.0} hoja).
+    \item Subárbol hoja \texttt{2.0}: media $= 2.0 / 1 = 2.0 < 5.0 \implies$ se poda (\texttt{1} nodo liberado).
+    \item Subárbol hoja \texttt{1.0}: media $= 1.0 / 1 = 1.0 < 5.0 \implies$ se poda (\texttt{1} nodo liberado).
+    \item Subárbol con raíz \texttt{6.0}: su media \textbf{original} era $(6.0 + 1.0) / 2 = 3.5 < 5.0 \implies$ también debe podarse (se libera el nodo \texttt{6.0}, que es el único que quedaba vivo en ese subárbol; total en esta rama: \texttt{2} nodos liberados).
+    \item Raíz \texttt{10.0}: su media \textbf{original} era $(10.0 + 2.0 + 6.0 + 1.0) / 4 = 4.75 < 5.0 \implies$ también se poda la raíz \texttt{10.0}. El árbol queda \texttt{a = nil} y \texttt{numLiberados = 4}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} $O(N)$ en una sola pasada en postorden.
+    \item \textbf{Gestión de memoria:} Liberación exacta con \texttt{disponer} de cada nodo eliminado.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 32: caminoMaximoPesoSinNegativos}{Nivel 3 --- Nivel Examen Estándar}
+\textbf{Descripción del problema:}
+
+Dado un árbol binario de enteros \texttt{a}, se considera que un camino desde la raíz hasta una hoja es \textit{válido} si \textbf{no contiene dos números estrictamente negativos consecutivos} (es decir, en el camino nunca aparece un nodo con $\texttt{dato} < 0$ cuyo hijo en el camino también tenga $\texttt{dato} < 0$).
+
+Se pide implementar un procedimiento \texttt{caminoMaximoPesoSinNegativos} que determine si existe algún camino raíz-hoja válido y, en caso afirmativo, devuelva su suma máxima en \texttt{sumaMax} y construya en \texttt{camino} una lista enlazada con los valores de dicho camino óptimo ordenados desde la raíz hasta la hoja.
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodoArbol
+    nodoArbol = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+    lista = ↑nodoLista
+    nodoLista = registro
+        dato: entero
+        sig: lista
+    freg
+
+procedimiento caminoMaximoPesoSinNegativos(ent a: arbin; sal existe: booleano;
+                                           sal sumaMax: entero; sal camino: lista)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item Raíz \texttt{10} con hijo izq \texttt{-3} e hijo der \texttt{-2}.
+    \item El nodo \texttt{-3} tiene hijo izq \texttt{-5} (hoja, camino $10 \to -3 \to -5$ \textbf{inválido} por dos negativos seguidos) e hijo der \texttt{8} (hoja, camino $10 \to -3 \to 8$ válido con suma $15$).
+    \item El nodo \texttt{-2} tiene hijo der \texttt{4} (hoja, camino $10 \to -2 \to 4$ válido con suma $12$).
+    \item El procedimiento devolverá \texttt{existe = verdad}, \texttt{sumaMax = 15} y \texttt{camino = [10 -> -3 -> 8]}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} $O(N)$ visitando cada nodo del árbol una sola vez y liberando con \texttt{disponer} las sub-listas de los caminos descartados, o construyendo únicamente la lista del camino ganador.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 33: contraerNodosLineales}{Nivel 3 --- Nivel Examen Estándar}
+\textbf{Descripción del problema:}
+
+En un árbol binario de enteros \texttt{a}, una \textit{cadena lineal} es una secuencia maximal de nodos conectados padre-hijo tales que todos ellos, salvo el último nodo de la cadena, tienen \textbf{exactamente un hijo}. Se desea transformar el árbol \textit{in-place} contrayendo cada cadena lineal en un único nodo (que tendrá o bien $0$ hijos o bien $2$ hijos), cuyo campo \texttt{dato} sea la \textbf{suma de los valores de todos los nodos que formaban la cadena contraída}, y liberando con \texttt{disponer} los nodos intermedios sobrantes.
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+procedimiento contraerNodosLineales(e/s a: arbin)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item Sea la raíz \texttt{5} con un único hijo izq \texttt{3}, que a su vez tiene un único hijo der \texttt{4}.
+    \item El nodo \texttt{4} tiene \textbf{dos} hijos: \texttt{10} (izq) y \texttt{20} (der).
+    \item El nodo \texttt{10} es hoja. El nodo \texttt{20} tiene un único hijo izq \texttt{7} (hoja).
+    \item Al ejecutar \texttt{contraerNodosLineales(a)}:
+    \begin{itemize}[noitemsep]
+        \item La cadena superior $5 \to 3 \to 4$ termina en el nodo \texttt{4} (que se bifurca en dos hijos). Se contrae en un solo nodo con valor $5 + 3 + 4 = 12$, con hijo izq \texttt{10} y der la contracción de la rama derecha, liberando dos nodos con \texttt{disponer}.
+        \item La cadena derecha $20 \to 7$ termina en la hoja \texttt{7}. Se contrae en una sola hoja con valor $20 + 7 = 27$, liberando un nodo con \texttt{disponer}.
+        \item El árbol resultante tiene raíz \texttt{12} con dos hijos hojas: \texttt{10} y \texttt{27}.
+    \end{itemize}
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} $O(N)$ en una sola pasada en postorden.
+    \item \textbf{Gestión de memoria:} Prohibido usar \texttt{nuevoDato}; se deben reutilizar nodos existentes y liberar los nodos contraídos mediante \texttt{disponer}.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 34: verificarCasiCompletoEnUnaPasada}{Nivel 3 --- Nivel Examen Estándar}
+\textbf{Descripción del problema:}
+
+Un árbol binario de altura $h$ se dice:
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Completo (o lleno/perfecto):} Si todos sus niveles desde $0$ hasta $h-1$ están totalmente llenos (tiene exactamente $2^h - 1$ nodos).
+    \item \textbf{Casi-completo:} Si todos sus niveles están totalmente llenos salvo posiblemente el último nivel, en el cual todas las hojas están agrupadas lo más a la izquierda posible (la estructura exacta de un montículo binario). Todo árbol completo es también casi-completo.
+\end{itemize}
+
+Se pide implementar una función \texttt{verificarCasiCompletoEnUnaPasada} que determine en una \textbf{única pasada recursiva $O(N)$} si el árbol \texttt{a} es casi-completo, diseñando un procedimiento inmersivo que devuelva simultáneamente para cada subárbol si es completo (\texttt{esComp}), si es casi-completo (\texttt{esCasi}) y su altura (\texttt{alt}).
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+funcion verificarCasiCompletoEnUnaPasada(ent a: arbin) devuelve booleano
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item Árbol 1: Raíz \texttt{1} con hijos \texttt{2} y \texttt{3}; el nodo \texttt{2} tiene hijo izq \texttt{4} y der \texttt{5}; el nodo \texttt{3} tiene solo hijo izq \texttt{6}. $\implies$ Devuelve \texttt{verdad}.
+    \item Árbol 2: Igual que el anterior, pero el nodo \texttt{3} tiene solo hijo \textbf{derecho} \texttt{6} (falta el hijo izquierdo de \texttt{3}). $\implies$ Devuelve \texttt{falso}.
+    \item Árbol 3: El nodo \texttt{2} tiene solo hijo izq \texttt{4}, y el nodo \texttt{3} tiene hijo izq \texttt{6} (falta el hijo derecho de \texttt{2} antes de llenar \texttt{3}). $\implies$ Devuelve \texttt{falso}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} $O(N)$ en una sola pasada recursiva en postorden, sin estructuras auxiliares (sin colas ni vectores).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 35: evaluarYSimplificarExpresion}{Nivel 3 --- Nivel Examen Estándar}
+\textbf{Descripción del problema:}
+
+Se representa una expresión algebraica mediante un árbol binario donde cada nodo tiene un campo \texttt{tipoNodo} (\texttt{'O'} para operador, \texttt{'C'} para constante entera, \texttt{'V'} para la variable incógnita $X$), un campo \texttt{op} (\texttt{'+'}, \texttt{'-'} o \texttt{'*'}) válido cuando es operador, y un campo \texttt{val} (entero) válido cuando es constante. Los nodos constantes (\texttt{'C'}) y variables (\texttt{'V'}) son siempre hojas, y los operadores (\texttt{'O'}) tienen siempre dos hijos no nulos.
+
+Se pide implementar \texttt{evaluarYSimplificarExpresion} que simplifique \textit{in-place} el árbol de expresión en una sola pasada postorden aplicando las siguientes reglas:
+\begin{enumerate}[noitemsep,topsep=2pt]
+    \item Si tras simplificar los dos hijos de un operador \textbf{ambos hijos son constantes} (\texttt{'C'}), se evalúa la operación (\texttt{'+'}, \texttt{'-'} o \texttt{'*'}), se liberan con \texttt{disponer} ambos nodos hijos y el nodo operador se transforma en una hoja constante (\texttt{'C'}) con el resultado.
+    \item \textbf{Anulación por cero en el producto:} Si el operador es \texttt{'*'} y alguno de sus dos hijos (tras simplificarse) es una constante con valor \texttt{0}, entonces \textbf{aunque el otro hijo contenga la variable \texttt{'V'}}, todo el subárbol del operador vale $0$: se deben liberar íntegramente con \texttt{disponer} ambos subárboles hijos y transformar el nodo operador en una hoja constante (\texttt{'C'}) con \texttt{val = 0}.
+    \item \textbf{Elementos neutros:} Si el operador es \texttt{'+'} y uno de sus hijos es la constante \texttt{0}, o si es \texttt{'*'} y uno de sus hijos es la constante \texttt{1} (o si es \texttt{'-'} y el hijo \textbf{derecho} es la constante \texttt{0}), el nodo operador y el hijo neutro deben eliminarse con \texttt{disponer}, siendo sustituidos directamente por el otro subárbol hijo.
+\end{enumerate}
+
+\begin{lstlisting}
+tipos
+    arbinExp = ↑nodoExp
+    nodoExp = registro
+        tipoNodo: caracter   { 'O' = operador, 'C' = constante, 'V' = variable X }
+        op: caracter         { '+', '-', '*' }
+        val: entero          { valor entero si tipoNodo = 'C' }
+        izq, der: arbinExp
+    freg
+
+procedimiento evaluarYSimplificarExpresion(e/s a: arbinExp)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Para la expresión $(X + 5) * (3 - 3) + (X * 1)$:
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item El subárbol $(3 - 3)$ se evalúa a la constante \texttt{0} (liberando sus dos hojas \texttt{3}).
+    \item El producto $(X + 5) * 0$ detecta multiplicación por \texttt{0}, libera todo el subárbol $(X + 5)$ y la hoja \texttt{0}, y se convierte en la hoja constante \texttt{0}.
+    \item El subárbol $(X * 1)$ elimina el operador \texttt{'*'} y la hoja \texttt{1}, quedando reducido a la hoja variable $X$.
+    \item Finalmente, la raíz $0 + X$ elimina el operador \texttt{'+'} y la hoja \texttt{0}, quedando el árbol reducido a un único nodo hoja variable $X$.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} $O(N)$ en una única pasada en postorden.
+    \item \textbf{Gestión de memoria:} Liberación completa con \texttt{disponer} de todos los nodos y subárboles descartados, sin usar \texttt{nuevoDato}.
+\end{itemize}
+\end{cajaEjercicio}
+
+\newpage
+% =========================================================================
+% NIVEL 4
+% =========================================================================
+\section{Nivel 4 --- Nivel Examen Difícil / Boss (Ejercicios 36--40)}
+
+\begin{cajaEjercicio}{Ejercicio 36: desacoplarNodosParesEnBosque}{Nivel 4 --- Boss}
+\textbf{Descripción del problema:}
+
+Dado un árbol binario de enteros \texttt{a}, se desea eliminar y liberar con \texttt{disponer} todos los nodos cuyo campo \texttt{dato} sea un número \textbf{par} ($\texttt{dato} \bmod 2 = 0$). Al eliminar estos nodos pares, el árbol original queda fragmentado en cero, uno o varios árboles binarios desconectados formados exclusivamente por nodos impares.
+
+Se pide implementar \texttt{desacoplarNodosParesEnBosque} que consuma el árbol \texttt{a} (dejando \texttt{a = nil}) y devuelva en \texttt{bosque} una lista enlazada con las raíces de todos los árboles binarios de nodos impares resultantes de la fragmentación, \textbf{reutilizando los propios nodos impares del árbol original} (sin clonar nodos de árbol).
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodoArbol
+    nodoArbol = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+    listaArboles = ↑nodoBosque
+    nodoBosque = registro
+        raiz: arbin
+        sig: listaArboles
+    freg
+
+procedimiento desacoplarNodosParesEnBosque(e/s a: arbin; sal bosque: listaArboles)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item Raíz \texttt{1} (impar) con hijo izq \texttt{2} (par) e hijo der \texttt{3} (impar).
+    \item El nodo \texttt{2} (par) tiene hijo izq \texttt{5} (impar, con hijo izq \texttt{7} impar) e hijo der \texttt{4} (par, con hijo der \texttt{9} impar).
+    \item Al eliminar los nodos pares \texttt{2} y \texttt{4} (con \texttt{disponer}):
+    \begin{itemize}[noitemsep]
+        \item En el árbol de raíz \texttt{1}, su puntero \texttt{izq} pasa a ser \texttt{nil} (porque el \texttt{2} desaparece) y conserva su hijo der \texttt{3}. Este árbol $\{1, 3\}$ entra en \texttt{bosque}.
+        \item El subárbol de raíz \texttt{5} (con su hijo izq \texttt{7}) quedó huérfano al borrarse \texttt{2}, por lo que su raíz \texttt{5} entra en \texttt{bosque}.
+        \item El nodo hoja \texttt{9} quedó huérfano al borrarse \texttt{4}, por lo que su raíz \texttt{9} también entra en \texttt{bosque}.
+    \end{itemize}
+    \item La lista \texttt{bosque} contendrá 3 raíces de árboles: las encabezadas por \texttt{1}, \texttt{5} y \texttt{9}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} $O(N)$ en una sola pasada en postorden.
+    \item \textbf{Gestión de memoria:} Solo se permite usar \texttt{nuevoDato} para los nodos de la lista \texttt{listaArboles} (uno por cada componente conexa resultante), reutilizando los nodos de \texttt{arbin} y aplicando \texttt{disponer} a todos los nodos pares.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 37: equilibrarPesosConTransferencia}{Nivel 4 --- Boss}
+\textbf{Descripción del problema:}
+
+Considérese un árbol binario que modela una estructura de soporte donde cada nodo almacena un peso actual \texttt{carga} (entero positivo) y un límite \texttt{capMax} (capacidad máxima soportada por ese nodo, con $\texttt{carga} \le \texttt{capMax}$). Se dice que un nodo interno está \textit{equilibrado en peso} si la suma total de las cargas de todos los nodos de su subárbol izquierdo es igual a la suma total de las cargas de todos los nodos de su subárbol derecho (si un nodo interno solo tiene un hijo, el subárbol vacío tiene peso $0$, por lo que nunca podrá equilibrarse dado que las cargas son estrictamente positivas).
+
+Para equilibrar el árbol, \textbf{únicamente está permitido añadir carga extra ($\ge 0$) en los nodos hoja}, sin que ninguna hoja supere jamás su propia \texttt{capMax}, y sin que la suma total del subárbol de ningún nodo interno supere su \texttt{capMax}. Cuando un subárbol necesita incrementar su peso en $\Delta$ unidades para igualar a su hermano, dicho incremento puede repartirse entre las hojas de ese subárbol hasta el límite de la holgura máxima disponible en cada hoja.
+
+Se pide implementar \texttt{equilibrarPesosConTransferencia} que determine si es posible equilibrar todos los nodos internos del árbol y, en caso afirmativo, deje actualizados los campos \texttt{carga} de las hojas con el mínimo incremento total necesario.
+
+\begin{lstlisting}
+tipos
+    arbinPeso = ↑nodoPeso
+    nodoPeso = registro
+        carga: entero
+        capMax: entero
+        izq, der: arbinPeso
+    freg
+
+procedimiento equilibrarPesosConTransferencia(e/s a: arbinPeso; sal posible: booleano)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item Raíz con $\texttt{carga}=5, \texttt{capMax}=50$.
+    \item Hijo izquierdo (hoja): $\texttt{carga}=4, \texttt{capMax}=10$ (holgura disponible $= 6$).
+    \item Hijo derecho (interno): $\texttt{carga}=3, \texttt{capMax}=20$, con dos hojas: hoja izq ($\texttt{carga}=2, \texttt{capMax}=5$) y hoja der ($\texttt{carga}=4, \texttt{capMax}=6$).
+    \item En el hijo derecho, para igualar sus dos hojas ($2$ y $4$), la hoja izq sube de $2$ a $4$ ($+2 \le$ holgura $3$). Ahora el subárbol derecho pesa $3 + 4 + 4 = 11$ (que es $\le \texttt{capMax}=20$).
+    \item En la raíz, el subárbol izquierdo pesa $4$ y el derecho pesa $11$ (diferencia $\Delta = 7$). Pero la hoja izquierda solo tiene holgura $10 - 4 = 6 < 7 \implies$ no cabe el incremento necesario; devuelve \texttt{posible = falso}. (Si su \texttt{capMax} fuera $12$, subiría a $\texttt{carga}=11$ y devolvería \texttt{posible = verdad}).
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} $O(N)$ en a lo sumo dos pasadas sobre el árbol (una en postorden para calcular pesos mínimos y holguras máximas, y una segunda para repartir el incremento exacto en las hojas).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 38: enhebrarHojasEnListaCircular}{Nivel 4 --- Boss}
+\textbf{Descripción del problema:}
+
+Dado un árbol binario \texttt{a}, se desea encadenar todas las \textbf{hojas} del árbol de izquierda a derecha formando una \textbf{lista simplemente enlazada circular}, utilizando para ello el propio campo puntero \texttt{der} de cada nodo hoja (que originalmente valía \texttt{nil}). Es decir, el puntero \texttt{der} de cada hoja deberá apuntar a la siguiente hoja situada a su derecha en el árbol, y el puntero \texttt{der} de la última hoja (la más a la derecha del árbol) deberá apuntar a la primera hoja (la más a la izquierda). Además, el procedimiento debe devolver en \texttt{primeraHoja} un puntero a la primera hoja (o \texttt{nil} si el árbol es vacío).
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+procedimiento enhebrarHojasEnListaCircular(e/s a: arbin; sal primeraHoja: arbin)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item Sea un árbol con raíz \texttt{10}, hijo izq \texttt{5} (con hojas \texttt{2} y \texttt{7}) e hijo der \texttt{15} (con una única hoja derecha \texttt{20}).
+    \item Las hojas de izquierda a derecha son \texttt{2}, \texttt{7} y \texttt{20}.
+    \item Tras ejecutar \texttt{enhebrarHojasEnListaCircular(a, primeraHoja)}:
+    \begin{itemize}[noitemsep]
+        \item \texttt{primeraHoja} apunta al nodo hoja \texttt{2}.
+        \item El campo \texttt{der} de la hoja \texttt{2} apunta a la hoja \texttt{7}.
+        \item El campo \texttt{der} de la hoja \texttt{7} apunta a la hoja \texttt{20}.
+        \item El campo \texttt{der} de la hoja \texttt{20} apunta de vuelta a la hoja \texttt{2} (cerrando el ciclo).
+    \end{itemize}
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} $O(N)$ en un único recorrido en profundidad.
+    \item \textbf{Coste espacial:} $O(h)$ exclusivamente por la pila de recursión. Queda prohibido usar \texttt{nuevoDato} o estructuras auxiliares.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 39: distanciaKDesdeObjetivo}{Nivel 4 --- Boss}
+\textbf{Descripción del problema:}
+
+Dado un árbol binario de enteros \texttt{a} (sin elementos repetidos y \textbf{sin punteros al padre}), un entero \texttt{objetivo} y un número natural \texttt{k}, se desea obtener en una lista enlazada \texttt{L} los valores de todos los nodos del árbol que se encuentran exactamente a distancia \texttt{k} aristas del nodo cuyo dato es \texttt{objetivo}.
+
+\textit{Nota:} Los nodos a distancia \texttt{k} pueden ser tanto \textbf{descendientes} del nodo \texttt{objetivo} (situados $k$ niveles por debajo de él) como nodos situados en \textbf{otras ramas del árbol} cuyo camino más corto hasta \texttt{objetivo} sube por uno o varios ancestros comunes y vuelve a bajar. Si el valor \texttt{objetivo} no existe en el árbol, debe devolverse \texttt{L = nil}.
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodoArbol
+    nodoArbol = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+    lista = ↑nodoLista
+    nodoLista = registro
+        dato: entero
+        sig: lista
+    freg
+
+procedimiento distanciaKDesdeObjetivo(ent a: arbin; ent objetivo: entero;
+                                      ent k: natural; sal L: lista)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item Raíz \texttt{3} con hijo izq \texttt{5} y der \texttt{1}.
+    \item El nodo \texttt{5} tiene hijo izq \texttt{6} y der \texttt{2} (el cual tiene hijos \texttt{7} y \texttt{4}).
+    \item El nodo \texttt{1} tiene hijos \texttt{0} y \texttt{8}.
+    \item Si \texttt{objetivo = 5} y \texttt{k = 2}:
+    \begin{itemize}[noitemsep]
+        \item Hacia abajo desde \texttt{5} a distancia 2 están los hijos de \texttt{2}: \texttt{7} y \texttt{4}.
+        \item Hacia arriba desde \texttt{5}, a distancia 1 está la raíz \texttt{3}, y bajando a distancia 1 por la otra rama de \texttt{3} está el nodo \texttt{1} (distancia total $1 + 1 = 2$).
+        \item Por tanto, \texttt{L} debe contener los valores \texttt{7}, \texttt{4} y \texttt{1} (en cualquier orden).
+    \end{itemize}
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} $O(N)$ en una sola exploración recursiva del árbol (combinando la búsqueda del objetivo, que devuelve la distancia desde el objetivo hacia sus ancestros al desapilar la recursión, con una recolecta a profundidad exacta en las ramas opuestas).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 40: sincronizarIsomorfismoConFusion}{Nivel 4 --- Boss}
+\textbf{Descripción del problema:}
+
+Dos árboles binarios \texttt{a1} y \texttt{a2} se dicen \textit{estructuralmente cuasi-isomorfos} si o bien ambos son vacíos (\texttt{nil}), o bien ambos son no vacíos y:
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Sin giro:} \texttt{a1↑.izq} es cuasi-isomorfo a \texttt{a2↑.izq} \textbf{y} \texttt{a1↑.der} es cuasi-isomorfo a \texttt{a2↑.der}; \textbf{o bien}
+    \item \textbf{Con giro:} \texttt{a1↑.izq} es cuasi-isomorfo a \texttt{a2↑.der} \textbf{y} \texttt{a1↑.der} es cuasi-isomorfo a \texttt{a2↑.izq}.
+\end{itemize}
+
+Se pide implementar un procedimiento \texttt{sincronizarIsomorfismoConFusion} que compruebe si \texttt{a1} y \texttt{a2} son estructuralmente cuasi-isomorfos. En caso afirmativo (\texttt{sonIsomorfos = verdad}), debe transformar \texttt{a1} \textit{in-place} (girando los hijos izquierdo y derecho en aquellos nodos de \texttt{a1} donde fue necesario el giro para emparejarse con \texttt{a2}, dando prioridad a la opción \textit{Sin giro} si ambas fueran estructuralmente válidas) de modo que \texttt{a1} adopte exactamente la misma forma que \texttt{a2} y cada nodo de \texttt{a1} sume a su campo \texttt{dato} el campo \texttt{dato} de su nodo emparejado en \texttt{a2}. En caso negativo (\texttt{sonIsomorfos = falso}), el árbol \texttt{a1} debe quedar \textbf{exactamente en su estado original} (sin ningún giro parcial ni suma parcial aplicada).
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+procedimiento sincronizarIsomorfismoConFusion(e/s a1: arbin; ent a2: arbin;
+                                              sal sonIsomorfos: booleano)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item Sea \texttt{a1} con raíz \texttt{10}, hijo izq \texttt{20} (con hijo izq \texttt{30}) e hijo der \texttt{40} (hoja).
+    \item Sea \texttt{a2} con raíz \texttt{1}, hijo izq \texttt{4} (hoja) e hijo der \texttt{2} (con hijo der \texttt{3}).
+    \item Son cuasi-isomorfos girando la raíz de \texttt{a1} y girando el nodo \texttt{20} de \texttt{a1}:
+    \begin{itemize}[noitemsep]
+        \item Tras la fusión, \texttt{sonIsomorfos = verdad}, la raíz de \texttt{a1} vale $10 + 1 = 11$, su nuevo hijo izq vale $40 + 4 = 44$ (hoja), y su nuevo hijo der vale $20 + 2 = 22$ con un único hijo der que vale $30 + 3 = 33$.
+    \end{itemize}
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Coste temporal:} $O(N)$ cuando las formas de los subárboles izquierdo y derecho son asimétricas (y sin dejar efectos laterales sobre \texttt{a1} si el emparejamiento global fracasa).
+    \item \textbf{Gestión de memoria:} Prohibido reservar o liberar nodos (\texttt{nuevoDato}/\texttt{disponer}).
+\end{itemize}
+\end{cajaEjercicio}
+
+\end{document}

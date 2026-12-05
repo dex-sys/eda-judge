@@ -1,0 +1,1616 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{estilo_eda}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\textbf{EDA --- 100 Ejercicios (Solucionario)}}
+\rhead{\small\textbf{Bloque 3: ABB, ABB Aumentados y AVL (Ej. 41--60)}}
+\cfoot{Página \thepage}
+
+\begin{document}
+
+\begin{center}
+    {\LARGE \textbf{Estructuras de Datos y Algoritmos (EDA)}}\\[0.4em]
+    {\Large \textbf{Colección de 100 Ejercicios Inéditos de Pseudocódigo}}\\[0.6em]
+    {\large \textbf{BLOQUE 3: Árboles Binarios de Búsqueda (ABB), ABB Aumentados y AVL}}\\[0.2em]
+    {\normalsize \textit{Solucionario Oficial Detallado (Ejercicios 41 al 60)}}
+\end{center}
+
+\vspace{0.5em}
+\hrule
+\vspace{0.8em}
+
+% =========================================================================
+% NIVEL 1 (Ejercicios 41 - 45)
+% =========================================================================
+\section*{Nivel 1 --- Calentamiento y Propiedad de Orden en ABB (Ejercicios 41--45)}
+
+\begin{cajaEjercicio}{Solución Ejercicio 41: sucesorYPredecesorEstricto}{Nivel 1}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Descendemos iterativamente desde la raíz buscando \texttt{x}. Si el nodo actual tiene clave $< x$, es un candidato válido a predecesor estricto (el mejor visto hasta ahora, pues al bajar nos acercamos más a $x$) y avanzamos a la derecha. Si tiene clave $> x$, es candidato a sucesor estricto y avanzamos a la izquierda. Si encontramos el nodo con clave exactamente igual a \texttt{x}, su predecesor estricto (si tiene hijo izquierdo) es el máximo de su subárbol izquierdo, y su sucesor estricto (si tiene hijo derecho) es el mínimo de su subárbol derecho.\\[0.3em]
+\textbf{Trampa habitual de examen:} Hacer un recorrido in-orden de todo el árbol ($O(N)$), o bien olvidar que cuando \texttt{act$\uparrow$.dato = x} y \texttt{act$\uparrow$.izq = nil}, el predecesor ya quedó registrado en un ancestro durante la bajada (no hay que poner \texttt{hayPred := falso}).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    abb = ↑nodoABB
+    nodoABB = registro
+        dato: entero
+        izq, der: abb
+    freg
+
+procedimiento sucesorYPredecesorEstricto(ent a: abb, ent x: entero,
+                                         sal hayPred: booleano, sal pred: entero,
+                                         sal haySuc: booleano, sal suc: entero)
+variables
+    act, aux: abb
+principio
+    hayPred := falso
+    haySuc := falso
+    act := a
+    mientrasQue act ≠ nil hacer
+        si act↑.dato < x entonces
+            hayPred := verdad
+            pred := act↑.dato
+            act := act↑.der
+        sino_si act↑.dato > x entonces
+            haySuc := verdad
+            suc := act↑.dato
+            act := act↑.izq
+        sino
+            { Hemos encontrado un nodo con clave exactamente igual a x }
+            si act↑.izq ≠ nil entonces
+                aux := act↑.izq
+                mientrasQue aux↑.der ≠ nil hacer
+                    aux := aux↑.der
+                fmq
+                hayPred := verdad
+                pred := aux↑.dato
+            fsi
+            si act↑.der ≠ nil entonces
+                aux := act↑.der
+                mientrasQue aux↑.izq ≠ nil hacer
+                    aux := aux↑.izq
+                fmq
+                haySuc := verdad
+                suc := aux↑.dato
+            fsi
+            act := nil { Terminar búsqueda }
+        fsi
+    fmq
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} En cada iteración se desciende un nivel en el árbol. Incluso cuando se encuentra \texttt{x} y se buscan el máximo del hijo izquierdo y el mínimo del hijo derecho, la suma de longitudes de los caminos recorridos está acotada por $2h$. Por tanto, el coste temporal es $O(h)$, lo que equivale a $O(\log N)$ si el ABB está equilibrado y a $O(N)$ en el caso peor de un ABB degenerado en lista.
+    \item \textbf{Coste espacial:} $O(1)$ adicional, ya que es puramente iterativo y solo emplea dos punteros auxiliares (\texttt{act} y \texttt{aux}).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 42: contarEnRangoConPoda}{Nivel 1}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Aprovechamos el orden del ABB en cada nodo:
+1) Si $\texttt{t}\uparrow.\texttt{dato} < a$, todos los nodos de su subárbol izquierdo son aún menores ($< \texttt{t}\uparrow.\texttt{dato} < a$), por lo que podamos completamente el hijo izquierdo y solo exploramos el derecho.
+2) Si $\texttt{t}\uparrow.\texttt{dato} > b$, todos los nodos de su subárbol derecho son mayores que $b$, por lo que podamos completamente el hijo derecho y solo exploramos el izquierdo.
+3) Si $a \le \texttt{t}\uparrow.\texttt{dato} \le b$, contabilizamos la raíz y exploramos ambos subárboles.\\[0.3em]
+\textbf{Trampa habitual de examen:} Escribir llamadas recursivas incondicionales a ambos hijos y filtrar con un \texttt{si} solo al sumar el nodo actual; eso funciona pero visita los $N$ nodos del árbol ($O(N)$ siempre), perdiendo todos los puntos de eficiencia de ABB en el examen.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    abb = ↑nodoABB
+    nodoABB = registro
+        dato: entero
+        izq, der: abb
+    freg
+
+procedimiento contarEnRangoConPoda(ent t: abb, ent a, b: entero,
+                                   sal cuenta: natural, sal suma: entero)
+variables
+    cIzq, cDer: natural
+    sIzq, sDer: entero
+principio
+    si t = nil entonces
+        cuenta := 0
+        suma := 0
+    sino_si t↑.dato < a entonces
+        { Podamos el subárbol izquierdo: todos sus elementos son < t↑.dato < a }
+        contarEnRangoConPoda(t↑.der, a, b, cuenta, suma)
+    sino_si t↑.dato > b entonces
+        { Podamos el subárbol derecho: todos sus elementos son > t↑.dato > b }
+        contarEnRangoConPoda(t↑.izq, a, b, cuenta, suma)
+    sino
+        { a ≤ t↑.dato ≤ b: el nodo actual entra en el rango }
+        contarEnRangoConPoda(t↑.izq, a, b, cIzq, sIzq)
+        contarEnRangoConPoda(t↑.der, a, b, cDer, sDer)
+        cuenta := 1 + cIzq + cDer
+        suma := t↑.dato + sIzq + sDer
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} Los nodos visitados se dividen en los $k$ nodos pertenecientes a $[a, b]$ y los nodos de los dos caminos frontera (el de búsqueda de $a$ y el de búsqueda de $b$), que son a lo sumo $2h$. Por tanto, el coste temporal es $O(h + k)$. En un árbol equilibrado es $O(\log N + k)$, y en un árbol degenerado (o si $[a, b]$ abarca todo el árbol) es $O(N)$ en el caso peor.
+    \item \textbf{Coste espacial:} $O(h)$ por la pila de llamadas recursivas ($O(\log N)$ si está equilibrado, $O(N)$ en el caso peor degenerado).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 43: ancestroComunABB}{Nivel 1}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Ordenamos primero los valores en dos variables locales $\texttt{menor} = \min(x, y)$ y $\texttt{mayor} = \max(x, y)$. Bajamos desde la raíz mientras ambos valores caigan del mismo lado estricto del nodo actual (ambos $< \texttt{act}\uparrow.\texttt{dato}$ o ambos $> \texttt{act}\uparrow.\texttt{dato}$). El primer nodo \texttt{cand} que cumpla $\texttt{menor} \le \texttt{cand}\uparrow.\texttt{dato} \le \texttt{mayor}$ es el único candidato posible a ancestro común más bajo (LCA). A partir de \texttt{cand}, verificamos iterativamente que \texttt{menor} y \texttt{mayor} existen realmente en los subárboles de \texttt{cand}.\\[0.3em]
+\textbf{Trampa habitual de examen:} Devolver directamente el nodo de bifurcación sin comprobar si \texttt{x} e \texttt{y} pertenecen de verdad al árbol (si uno de ellos no está en el ABB, el enunciado exige devolver \texttt{existeAmbos = falso} y \texttt{lca = nil}).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    abb = ↑nodoABB
+    nodoABB = registro
+        dato: entero
+        izq, der: abb
+    freg
+
+funcion estaEnABB(ent t: abb, ent v: entero) devuelve booleano
+variables
+    act: abb
+    enc: booleano
+principio
+    act := t
+    enc := falso
+    mientrasQue (act ≠ nil) and (not enc) hacer
+        si v < act↑.dato entonces
+            act := act↑.izq
+        sino_si v > act↑.dato entonces
+            act := act↑.der
+        sino
+            enc := verdad
+        fsi
+    fmq
+    devuelve enc
+fin
+
+procedimiento ancestroComunABB(ent t: abb, ent x, y: entero,
+                               sal existeAmbos: booleano, sal lca: abb)
+variables
+    menor, mayor: entero
+    cand: abb
+principio
+    si x ≤ y entonces
+        menor := x
+        mayor := y
+    sino
+        menor := y
+        mayor := x
+    fsi
+    cand := t
+    mientrasQue (cand ≠ nil) andthen ((mayor < cand↑.dato) or (menor > cand↑.dato)) hacer
+        si mayor < cand↑.dato entonces
+            cand := cand↑.izq
+        sino
+            cand := cand↑.der
+        fsi
+    fmq
+    si cand = nil entonces
+        existeAmbos := falso
+        lca := nil
+    sino
+        existeAmbos := estaEnABB(cand, menor) andthen estaEnABB(cand, mayor)
+        si existeAmbos entonces
+            lca := cand
+        sino
+            lca := nil
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} La bajada hasta \texttt{cand} recorre un único camino de longitud $d \le h$, y las dos búsquedas posteriores desde \texttt{cand} recorren caminos de longitud a lo sumo $h - d$. En total se visitan a lo sumo $2h$ nodos, por lo que el coste temporal es $O(h)$ ($O(\log N)$ en ABB equilibrado y $O(N)$ en ABB degenerado).
+    \item \textbf{Coste espacial:} $O(1)$, al ser completamente iterativo.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 44: verificarPropiedadABBLineal}{Nivel 1}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Un árbol binario es un ABB estricto si y solo si su recorrido \textbf{in-orden} produce una secuencia estrictamente creciente. Llevando por entrada/salida un booleano \texttt{hayAnt} y el valor del último nodo visitado \texttt{ant} en in-orden, comprobamos en cada nodo que $\texttt{t}\uparrow.\texttt{dato} > \texttt{ant}$ y actualizamos $\texttt{ant} := \texttt{t}\uparrow.\texttt{dato}$. (Alternativamente, se pueden bajar cotas \texttt{hayMin, min, hayMax, max} en preorden; incluimos ambas técnicas porque son un clásico de examen).\\[0.3em]
+\textbf{Trampa habitual de examen:} Comprobar únicamente la condición local ($\texttt{t}\uparrow.\texttt{izq}\uparrow.\texttt{dato} < \texttt{t}\uparrow.\texttt{dato}$), lo que da por válido un árbol donde un nieto izquierdo es mayor que el abuelo, o llamar a \texttt{maxABB(t$\uparrow$.izq)} en cada nodo ($O(N^2)$).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbin = ↑nodo
+    nodo = registro
+        dato: entero
+        izq, der: arbin
+    freg
+
+{ MÉTODO 1: Recorrido In-Orden llevando el valor anterior visitado }
+procedimiento verificarInOrdenRec(ent t: arbin, e/s hayAnt: booleano,
+                                  e/s ant: entero, sal ok: booleano)
+principio
+    si t = nil entonces
+        ok := verdad
+    sino
+        verificarInOrdenRec(t↑.izq, hayAnt, ant, ok)
+        si ok entonces
+            si hayAnt and (t↑.dato ≤ ant) entonces
+                ok := falso
+            sino
+                hayAnt := verdad
+                ant := t↑.dato
+                verificarInOrdenRec(t↑.der, hayAnt, ant, ok)
+            fsi
+        fsi
+    fsi
+fin
+
+funcion verificarPropiedadABBLineal(ent t: arbin) devuelve booleano
+variables
+    hayAnt, ok: booleano
+    ant: entero
+principio
+    hayAnt := falso
+    ant := 0
+    verificarInOrdenRec(t, hayAnt, ant, ok)
+    devuelve ok
+fin
+
+{ MÉTODO 2 (Alternativo): Propagación de cotas (min, max) hacia abajo }
+funcion esABBCotasRec(ent t: arbin, ent hayMin: booleano, ent cotaMin: entero,
+                      ent hayMax: booleano, ent cotaMax: entero) devuelve booleano
+principio
+    si t = nil entonces
+        devuelve verdad
+    sino_si (hayMin and (t↑.dato ≤ cotaMin)) or (hayMax and (t↑.dato ≥ cotaMax)) entonces
+        devuelve falso
+    sino
+        devuelve esABBCotasRec(t↑.izq, hayMin, cotaMin, verdad, t↑.dato) andthen
+                 esABBCotasRec(t↑.der, verdad, t↑.dato, hayMax, cotaMax)
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} En ambos métodos cada nodo del árbol se visita a lo sumo una vez, realizando un número constante $O(1)$ de comparaciones por nodo. Además, el cortocircuito detiene la exploración en cuanto se detecta la primera violación. Coste en el caso peor: $O(N)$.
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión ($O(\log N)$ para árboles equilibrados y $O(N)$ para árboles degenerados).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 45: recortarFueraDeRangoABB}{Nivel 1}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Si la raíz actual cumple $\texttt{t}\uparrow.\texttt{dato} < a$, tanto la raíz como \textbf{todo su subárbol izquierdo} están fuera de rango ($< a$): liberamos su subárbol izquierdo íntegro con un procedimiento \texttt{liberarABB}, liberamos el nodo raíz, sustituimos \texttt{t} por su hijo derecho y llamamos recursivamente sobre el nuevo \texttt{t}. Análogamente si $\texttt{t}\uparrow.\texttt{dato} > b$ (liberamos el subárbol derecho y el propio nodo, y nos quedamos con el izquierdo recortado). Si $a \le \texttt{t}\uparrow.\texttt{dato} \le b$, conservamos la raíz y recortamos recursivamente ambos hijos.\\[0.3em]
+\textbf{Trampa habitual de examen:} Olvidar hacer \texttt{disponer} de los subárboles descartados (dejando basura en memoria), o llamar a \texttt{recortarFueraDeRangoABB} sobre el subárbol izquierdo cuando ya sabemos que $\texttt{t}\uparrow.\texttt{dato} < a$.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    abb = ↑nodoABB
+    nodoABB = registro
+        dato: entero
+        izq, der: abb
+    freg
+
+procedimiento liberarABB(e/s t: abb)
+principio
+    si t ≠ nil entonces
+        liberarABB(t↑.izq)
+        liberarABB(t↑.der)
+        disponer(t)
+        t := nil
+    fsi
+fin
+
+procedimiento recortarFueraDeRangoABB(e/s t: abb, ent a, b: entero)
+variables
+    aux: abb
+principio
+    si t ≠ nil entonces
+        si t↑.dato < a entonces
+            { Todo el subárbol izquierdo y la raíz son < a: se liberan }
+            liberarABB(t↑.izq)
+            aux := t
+            t := t↑.der
+            disponer(aux)
+            recortarFueraDeRangoABB(t, a, b)
+        sino_si t↑.dato > b entonces
+            { Todo el subárbol derecho y la raíz son > b: se liberan }
+            liberarABB(t↑.der)
+            aux := t
+            t := t↑.izq
+            disponer(aux)
+            recortarFueraDeRangoABB(t, a, b)
+        sino
+            { a ≤ t↑.dato ≤ b: la raíz sobrevive, recortamos ambos hijos }
+            recortarFueraDeRangoABB(t↑.izq, a, b)
+            recortarFueraDeRangoABB(t↑.der, a, b)
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} Cada nodo se visita una única vez (bien para conservarlo o bien para liberarlo con \texttt{disponer}), por lo que el coste en el caso peor es $O(N)$. Más aún, los subárboles que cuelgan por dentro de $[a, b]$ o que se liberan tienen coste proporcional a su tamaño: $O(h + K_{\text{en rango}} + M_{\text{liberados}}) \subseteq O(N)$.
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión ($O(\log N)$ si está equilibrado, $O(N)$ si está degenerado).
+\end{itemize}
+\end{cajaEjercicio}
+
+\newpage
+% =========================================================================
+% NIVEL 2 (Ejercicios 46 - 50)
+% =========================================================================
+\section*{Nivel 2 --- Intermedio: Rotaciones, Reconstrucción y Listas Ordenadas (Ejercicios 46--50)}
+
+\begin{cajaEjercicio}{Solución Ejercicio 46: insertarEnRaizPorRotaciones}{Nivel 2}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Una rotación simple a la derecha (\texttt{rotarDer(t)}) sube el hijo izquierdo de \texttt{t} a la raíz de ese subárbol conservando el orden de ABB; una rotación simple a la izquierda (\texttt{rotarIzq(t)}) sube el hijo derecho de \texttt{t}. Si insertamos (o localizamos) \texttt{x} en el subárbol izquierdo (\texttt{t$\uparrow$.izq}), al regresar de la llamada recursiva \texttt{x} ya estará en la raíz de \texttt{t$\uparrow$.izq}, por lo que basta ejecutar \texttt{rotarDer(t)} para que \texttt{x} pase a ser la raíz de \texttt{t}. Simétricamente con \texttt{rotarIzq(t)} si bajamos por la derecha.\\[0.3em]
+\textbf{Trampa habitual de examen:} Equivocarse en el cruce de punteros de la rotación simple (perdiendo el hijo derecho de \texttt{izq} al rotar a la derecha) o no pasar el puntero raíz por \texttt{e/s}.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    abb = ↑nodoABB
+    nodoABB = registro
+        dato: entero
+        izq, der: abb
+    freg
+
+procedimiento rotarDer(e/s t: abb)
+variables
+    q: abb
+principio
+    q := t↑.izq
+    t↑.izq := q↑.der
+    q↑.der := t
+    t := q
+fin
+
+procedimiento rotarIzq(e/s t: abb)
+variables
+    q: abb
+principio
+    q := t↑.der
+    t↑.der := q↑.izq
+    q↑.izq := t
+    t := q
+fin
+
+procedimiento insertarEnRaizPorRotaciones(e/s t: abb, ent x: entero, sal eraNuevo: booleano)
+principio
+    si t = nil entonces
+        nuevoDato(t)
+        t↑.dato := x
+        t↑.izq := nil
+        t↑.der := nil
+        eraNuevo := verdad
+    sino_si x < t↑.dato entonces
+        insertarEnRaizPorRotaciones(t↑.izq, x, eraNuevo)
+        rotarDer(t)
+    sino_si x > t↑.dato entonces
+        insertarEnRaizPorRotaciones(t↑.der, x, eraNuevo)
+        rotarIzq(t)
+    sino
+        { x = t↑.dato: ya está en la raíz de este subárbol }
+        eraNuevo := falso
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} La búsqueda/inserción recorre un único camino desde la raíz hasta el nivel de \texttt{x} (a lo sumo $h$ niveles) y al regresar ejecuta una rotación de coste $O(1)$ en cada nivel del camino. Coste total: $O(h)$, que es $O(\log N)$ en un ABB equilibrado y $O(N)$ en un ABB degenerado.
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión ($O(\log N)$ equilibrado, $O(N)$ degenerado).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 47: abbAListaDobleInPlace}{Nivel 2}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Recorremos el ABB en \textbf{in-orden} manteniendo el puntero \texttt{ult} al último nodo añadido hasta el momento a la lista doblemente enlazada. Al visitar el nodo actual \texttt{act}:
+1) Primero procesamos su subárbol izquierdo.
+2) A continuación, enlazamos \texttt{act} detrás de \texttt{ult}: \texttt{act$\uparrow$.izq := ult}; si \texttt{ult = nil}, entonces \texttt{act} es el primer elemento de toda la lista (\texttt{pri := act}); si \texttt{ult $\neq$ nil}, hacemos \texttt{ult$\uparrow$.der := act}. Actualizamos \texttt{ult := act}.
+3) Finalmente procesamos el subárbol derecho \texttt{act$\uparrow$.der}.\\[0.3em]
+\textbf{Trampa habitual de examen:} Convertir recursivamente el hijo izquierdo en lista y luego recorrer esa lista desde el principio hasta el final buscando su último nodo para enganchar la raíz, lo que eleva el coste a $O(N^2)$ o $O(N \log N)$.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    abb = ↑nodoABB
+    nodoABB = registro
+        dato: entero
+        izq, der: abb
+    freg
+
+procedimiento aplanarInOrdenDoble(ent act: abb, e/s pri, ult: abb)
+variables
+    hijoDer: abb
+principio
+    si act ≠ nil entonces
+        aplanarInOrdenDoble(act↑.izq, pri, ult)
+        { Guardamos el hijo derecho antes de pisar punteros si fuera necesario }
+        hijoDer := act↑.der
+        { Enlazamos act al final de la lista doble construida hasta ahora }
+        act↑.izq := ult
+        si ult = nil entonces
+            pri := act
+        sino
+            ult↑.der := act
+        fsi
+        act↑.der := nil
+        ult := act
+        aplanarInOrdenDoble(hijoDer, pri, ult)
+    fsi
+fin
+
+procedimiento abbAListaDobleInPlace(e/s t: abb, sal pri, ult: abb)
+principio
+    pri := nil
+    ult := nil
+    aplanarInOrdenDoble(t, pri, ult)
+    t := nil
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} Cada uno de los $N$ nodos del árbol se visita exactamente una vez en el recorrido in-orden y realiza $O(1)$ asignaciones de punteros gracias a mantener el puntero \texttt{ult} al final de la lista. Coste temporal: $O(N)$ siempre (tanto en árbol equilibrado como degenerado).
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión ($O(\log N)$ si el árbol era equilibrado, $O(N)$ si era degenerado) y $O(1)$ de memoria dinámica en el montículo (cero llamadas a \texttt{nuevoDato}).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 48: listaEnlazadaAABBEquilibrado}{Nivel 2}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Para lograr $O(N)$ en lugar de $O(N \log N)$, no buscamos el nodo central de la lista en cada llamada. Primero contamos la longitud $N$ de la lista en una pasada. Luego implementamos una función recursiva \texttt{construirRec(cursor, n, t)} que consume exactamente los siguientes \texttt{n} nodos a partir de \texttt{cursor} (pasado por \texttt{e/s}):
+1) Construye recursivamente el subárbol izquierdo con los primeros $n \text{ div } 2$ nodos (lo que avanza \texttt{cursor} hasta situarlo exactamente en el nodo central).
+2) Crea el nodo raíz con \texttt{cursor$\uparrow$.dato} y avanza \texttt{cursor := cursor$\uparrow$.sig}.
+3) Construye recursivamente el subárbol derecho con los $n - 1 - (n \text{ div } 2)$ nodos restantes.\\[0.3em]
+\textbf{Trampa habitual de examen:} Usar un bucle \texttt{para i := 1 hasta n div 2} dentro de cada llamada recursiva para encontrar la mediana de la sublista; eso cumple $T(N) = 2T(N/2) + \Theta(N) = \Theta(N \log N)$ e incumple el requisito de tiempo lineal.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    lista = ↑nodoLista
+    nodoLista = registro
+        dato: entero
+        sig: lista
+    freg
+
+    abb = ↑nodoABB
+    nodoABB = registro
+        dato: entero
+        izq, der: abb
+    freg
+
+procedimiento construirABBDesdeListaRec(e/s cursor: lista, ent n: natural, sal t: abb)
+variables
+    nIzq, nDer: natural
+    subIzq, subDer: abb
+principio
+    si n = 0 entonces
+        t := nil
+    sino
+        nIzq := n div 2
+        nDer := n - 1 - nIzq
+        { 1. Construimos el subárbol izquierdo consumiendo nIzq nodos }
+        construirABBDesdeListaRec(cursor, nIzq, subIzq)
+        { 2. Ahora cursor apunta exactamente al elemento mediano (raíz) }
+        nuevoDato(t)
+        t↑.dato := cursor↑.dato
+        t↑.izq := subIzq
+        cursor := cursor↑.sig
+        { 3. Construimos el subárbol derecho consumiendo nDer nodos }
+        construirABBDesdeListaRec(cursor, nDer, subDer)
+        t↑.der := subDer
+    fsi
+fin
+
+procedimiento listaEnlazadaAABBEquilibrado(ent L: lista, sal t: abb)
+variables
+    aux, cursor: lista
+    n: natural
+principio
+    n := 0
+    aux := L
+    mientrasQue aux ≠ nil hacer
+        n := n + 1
+        aux := aux↑.sig
+    fmq
+    cursor := L
+    construirABBDesdeListaRec(cursor, n, t)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} Contar la longitud de la lista cuesta $\Theta(N)$. En \texttt{construirABBDesdeListaRec}, cada llamada con $n > 0$ realiza un trabajo constante $O(1)$ (crea un nodo y avanza \texttt{cursor} una posición) más dos llamadas recursivas sobre tamaños que suman $n - 1$. Por tanto, $T(N) = \Theta(N)$ en todos los casos.
+    \item \textbf{Coste espacial:} El árbol construido está perfectamente equilibrado, por lo que su altura es $h = \lfloor \log_2 N \rfloor + 1 = \Theta(\log N)$. El espacio auxiliar en la pila de recursión es $O(\log N)$, más los $N$ nodos creados para el ABB de salida ($O(N)$).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 49: interseccionDosABBsEnLista}{Nivel 2}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Volcamos cada ABB a una lista ordenada en tiempo lineal $O(N_i)$ haciendo un recorrido in-orden inverso (derecha -- raíz -- izquierda) e insertando por cabeza en $O(1)$. Una vez obtenidas las dos listas ordenadas crecientes \texttt{L1} y \texttt{L2}, ejecutamos un algoritmo de intersección sincronizada de dos punteros: si $\texttt{L1}\uparrow.\texttt{dato} < \texttt{L2}\uparrow.\texttt{dato}$, liberamos el nodo de \texttt{L1} con \texttt{disponer}; si es mayor, liberamos el de \texttt{L2}; si son iguales, reutilizamos el nodo de \texttt{L1} enganchándolo al final de la lista resultado \texttt{L} y liberamos el de \texttt{L2}. Finalmente liberamos el resto de la lista que no se haya agotado.\\[0.3em]
+\textbf{Trampa habitual de examen:} Recorrer \texttt{a1} y por cada nodo llamar a \texttt{pertenece(a2, x)}: si \texttt{a2} es degenerado ($h_2 = N_2$), el coste se dispara a $O(N_1 \cdot N_2)$ en lugar de $O(N_1 + N_2)$.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    abb = ↑nodoABB
+    nodoABB = registro
+        dato: entero
+        izq, der: abb
+    freg
+
+    lista = ↑nodoLista
+    nodoLista = registro
+        dato: entero
+        sig: lista
+    freg
+
+procedimiento volcarInOrdenInverso(ent t: abb, e/s L: lista)
+variables
+    nuevo: lista
+principio
+    si t ≠ nil entonces
+        volcarInOrdenInverso(t↑.der, L)
+        nuevoDato(nuevo)
+        nuevo↑.dato := t↑.dato
+        nuevo↑.sig := L
+        L := nuevo
+        volcarInOrdenInverso(t↑.izq, L)
+    fsi
+fin
+
+procedimiento liberarLista(e/s L: lista)
+variables
+    aux: lista
+principio
+    mientrasQue L ≠ nil hacer
+        aux := L
+        L := L↑.sig
+        disponer(aux)
+    fmq
+fin
+
+procedimiento interseccionDosABBsEnLista(ent a1, a2: abb, sal L: lista)
+variables
+    L1, L2, ult, aux: lista
+principio
+    L1 := nil
+    L2 := nil
+    volcarInOrdenInverso(a1, L1)
+    volcarInOrdenInverso(a2, L2)
+    L := nil
+    ult := nil
+    mientrasQue (L1 ≠ nil) and (L2 ≠ nil) hacer
+        si L1↑.dato < L2↑.dato entonces
+            aux := L1
+            L1 := L1↑.sig
+            disponer(aux)
+        sino_si L1↑.dato > L2↑.dato entonces
+            aux := L2
+            L2 := L2↑.sig
+            disponer(aux)
+        sino
+            { Elemento común: reutilizamos el nodo de L1 y liberamos el de L2 }
+            aux := L2
+            L2 := L2↑.sig
+            disponer(aux)
+            si L = nil entonces
+                L := L1
+            sino
+                ult↑.sig := L1
+            fsi
+            ult := L1
+            L1 := L1↑.sig
+            ult↑.sig := nil
+        fsi
+    fmq
+    liberarLista(L1)
+    liberarLista(L2)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} El volcado de \texttt{a1} cuesta $\Theta(N_1)$ y el de \texttt{a2} cuesta $\Theta(N_2)$. El bucle de intersección y la limpieza final avanzan en cada paso al menos uno de los dos punteros \texttt{L1} o \texttt{L2}, ejecutando a lo sumo $N_1 + N_2$ iteraciones de coste $O(1)$. Por tanto, el coste temporal en el caso peor (incluso si ambos árboles están totalmente degenerados) es estrictamente $\Theta(N_1 + N_2)$.
+    \item \textbf{Coste espacial:} $O(N_1 + N_2)$ para las listas temporales (de las cuales se liberan todos los nodos no comunes) más $O(h_1 + h_2)$ en la pila de recursión.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 50: repararDosNodosIntercambiadosABB}{Nivel 2}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} En la secuencia in-orden de un ABB, intercambiar dos elementos produce una o dos inversiones ($\texttt{ant}\uparrow.\texttt{dato} > \texttt{act}\uparrow.\texttt{dato}$):
+\begin{itemize}
+    \item En la \textbf{primera inversión} que encontremos, el nodo culpable mayor es \texttt{ant} (lo guardamos en \texttt{primero := ant}) y provisionalmente guardamos \texttt{segundo := act} (por si los dos nodos intercambiados fueran adyacentes en in-orden y no hubiera segunda inversión).
+    \item Si aparece una \textbf{segunda inversión} más adelante, el segundo nodo culpable es el menor de ese par, por lo que actualizamos \texttt{segundo := act}.
+\end{itemize}
+Al terminar el recorrido in-orden, intercambiamos \texttt{primero$\uparrow$.dato} y \texttt{segundo$\uparrow$.dato}.\\[0.3em]
+\textbf{Trampa habitual de examen:} No contemplar el caso en que los dos nodos intercambiados son consecutivos en el recorrido in-orden (en cuyo caso solo se produce una única inversión $\texttt{ant}\uparrow.\texttt{dato} > \texttt{act}\uparrow.\texttt{dato}$ y \texttt{segundo} quedaría a \texttt{nil} si no se asigna ya en la primera inversión).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    abb = ↑nodoABB
+    nodoABB = registro
+        dato: entero
+        izq, der: abb
+    freg
+
+procedimiento buscarIntercambiadosInOrden(ent t: abb, e/s ant, primero, segundo: abb)
+principio
+    si t ≠ nil entonces
+        buscarIntercambiadosInOrden(t↑.izq, ant, primero, segundo)
+        si (ant ≠ nil) andthen (ant↑.dato > t↑.dato) entonces
+            si primero = nil entonces
+                { Primera inversión detectada }
+                primero := ant
+                segundo := t
+            sino
+                { Segunda inversión detectada }
+                segundo := t
+            fsi
+        fsi
+        ant := t
+        buscarIntercambiadosInOrden(t↑.der, ant, primero, segundo)
+    fsi
+fin
+
+procedimiento repararDosNodosIntercambiadosABB(e/s t: abb)
+variables
+    ant, primero, segundo: abb
+    auxDato: entero
+principio
+    ant := nil
+    primero := nil
+    segundo := nil
+    buscarIntercambiadosInOrden(t, ant, primero, segundo)
+    si (primero ≠ nil) and (segundo ≠ nil) entonces
+        auxDato := primero↑.dato
+        primero↑.dato := segundo↑.dato
+        segundo↑.dato := auxDato
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} Realiza un único recorrido in-orden visitando cada uno de los $N$ nodos exactamente una vez con trabajo $O(1)$ por nodo, más un intercambio final en $O(1)$. Coste temporal: $\Theta(N)$ en todos los casos.
+    \item \textbf{Coste espacial:} $O(h)$ por la pila de llamadas recursivas ($O(\log N)$ si el árbol es equilibrado y $O(N)$ si es degenerado), con $O(1)$ variables puntero adicionales.
+\end{itemize}
+\end{cajaEjercicio}
+
+\newpage
+% =========================================================================
+% NIVEL 3 (Ejercicios 51 - 55)
+% =========================================================================
+\section*{Nivel 3 --- Nivel Examen Estándar: ABB Aumentados y AVL (Ejercicios 51--55)}
+
+\begin{cajaEjercicio}{Solución Ejercicio 51: kEsimoYRankingABBAumentado}{Nivel 3}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:}
+1) Para \texttt{elementoEnPosicion}: en cualquier nodo \texttt{act}, su posición relativa dentro de su propio subárbol es $\texttt{posRaiz} = \texttt{act}\uparrow.\texttt{tamIzq} + 1$. Si $k = \texttt{posRaiz}$, hemos dado con el elemento; si $k < \texttt{posRaiz}$, bajamos al hijo izquierdo buscando el mismo $k$; si $k > \texttt{posRaiz}$, bajamos al hijo derecho restando los elementos que dejamos atrás: $k := k - \texttt{posRaiz}$.
+2) Para \texttt{insertarActualizandoTamIzq}: al insertar recursivamente por la rama izquierda, solo debemos incrementar $\texttt{t}\uparrow.\texttt{tamIzq}$ al volver de la recursión \textbf{si y solo si} el booleano \texttt{insertado} devuelve \texttt{verdad}.\\[0.3em]
+\textbf{Trampa habitual de examen:} Incrementar $\texttt{t}\uparrow.\texttt{tamIzq}$ antes de bajar por la izquierda sin saber si \texttt{x} ya estaba repetido en el árbol, o no descontar $\texttt{act}\uparrow.\texttt{tamIzq} + 1$ de $k$ al bajar hacia el subárbol derecho.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    abbAum = ↑nodoAum
+    nodoAum = registro
+        dato: entero
+        tamIzq: natural
+        izq, der: abbAum
+    freg
+
+procedimiento elementoEnPosicion(ent t: abbAum, ent k: natural,
+                                 sal exito: booleano, sal val: entero)
+variables
+    act: abbAum
+    kRestante, posRaiz: natural
+principio
+    exito := falso
+    si k ≥ 1 entonces
+        act := t
+        kRestante := k
+        mientrasQue (act ≠ nil) and (not exito) hacer
+            posRaiz := act↑.tamIzq + 1
+            si kRestante = posRaiz entonces
+                exito := verdad
+                val := act↑.dato
+            sino_si kRestante < posRaiz entonces
+                act := act↑.izq
+            sino
+                kRestante := kRestante - posRaiz
+                act := act↑.der
+            fsi
+        fmq
+    fsi
+fin
+
+procedimiento insertarActualizandoTamIzq(e/s t: abbAum, ent x: entero,
+                                         sal insertado: booleano)
+principio
+    si t = nil entonces
+        nuevoDato(t)
+        t↑.dato := x
+        t↑.tamIzq := 0
+        t↑.izq := nil
+        t↑.der := nil
+        insertado := verdad
+    sino_si x < t↑.dato entonces
+        insertarActualizandoTamIzq(t↑.izq, x, insertado)
+        si insertado entonces
+            t↑.tamIzq := t↑.tamIzq + 1
+        fsi
+    sino_si x > t↑.dato entonces
+        insertarActualizandoTamIzq(t↑.der, x, insertado)
+    sino
+        insertado := falso
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} Ambas operaciones recorren un único camino raíz-hoja haciendo $O(1)$ operaciones aritméticas por nivel. Su coste temporal en el caso peor es $O(h)$, es decir, $O(\log N)$ si el árbol está equilibrado y $O(N)$ si está degenerado.
+    \item \textbf{Coste espacial:} \texttt{elementoEnPosicion} es iterativo y usa espacio auxiliar $O(1)$; \texttt{insertarActualizandoTamIzq} es recursivo y usa espacio $O(h)$ en la pila de llamadas.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 52: rotacionDobleYActualizacionFE\_AVL}{Nivel 3}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Sea $p$ la raíz con $\texttt{fe} = -2$, $q = p\uparrow.\text{izq}$ con $\texttt{fe} = +1$ y $r = q\uparrow.\text{der}$ con subárboles $B = r\uparrow.\text{izq}$ y $C = r\uparrow.\text{der}$. La rotación doble Izquierda-Derecha coloca a $r$ como nueva raíz, con hijo izquierdo $q$ (cuyo hijo derecho pasa a ser $B$) e hijo derecho $p$ (cuyo hijo izquierdo pasa a ser $C$). Si la altura original de $q\uparrow.\text{izq}$ y $p\uparrow.\text{der}$ era $H$, entonces el par $(B, C)$ tenía altura máxima $H$:
+\begin{itemize}
+    \item Si $r\uparrow.fe = -1$: $\text{alt}(B)=H, \text{alt}(C)=H-1 \implies q\uparrow.fe = 0, p\uparrow.fe = +1$.
+    \item Si $r\uparrow.fe = +1$: $\text{alt}(B)=H-1, \text{alt}(C)=H \implies q\uparrow.fe = -1, p\uparrow.fe = 0$.
+    \item Si $r\uparrow.fe = 0$: $\text{alt}(B)=\text{alt}(C)=0 \implies q\uparrow.fe = 0, p\uparrow.fe = 0$.
+\end{itemize}
+Y en los tres casos la nueva raíz $r$ queda perfectamente equilibrada: $r\uparrow.fe = 0$.\\[0.3em]
+\textbf{Trampa habitual de examen:} Poner siempre $p\uparrow.fe := 0$ y $q\uparrow.fe := 0$ tras la rotación doble, olvidando que cuando $r\uparrow.fe \neq 0$ uno de los dos subárboles de $r$ es una unidad más bajo que el otro.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    avl = ↑nodoAVL
+    nodoAVL = registro
+        dato: entero
+        fe: entero   { altura(der) - altura(izq), en {-1, 0, +1} }
+        izq, der: avl
+    freg
+
+procedimiento rotacionDobleIzqDer(e/s p: avl)
+variables
+    q, r: avl
+principio
+    q := p↑.izq
+    r := q↑.der
+    { Reestructuración de punteros: q <- r -> p }
+    q↑.der := r↑.izq
+    p↑.izq := r↑.der
+    r↑.izq := q
+    r↑.der := p
+    { Actualización exacta de factores de equilibrio en O(1) }
+    si r↑.fe = -1 entonces
+        q↑.fe := 0
+        p↑.fe := 1
+    sino_si r↑.fe = 1 entonces
+        q↑.fe := -1
+        p↑.fe := 0
+    sino
+        q↑.fe := 0
+        p↑.fe := 0
+    fsi
+    r↑.fe := 0
+    p := r
+fin
+
+procedimiento rotacionDobleDerIzq(e/s p: avl)
+variables
+    q, r: avl
+principio
+    q := p↑.der
+    r := q↑.izq
+    { Reestructuración de punteros: p <- r -> q }
+    p↑.der := r↑.izq
+    q↑.izq := r↑.der
+    r↑.izq := p
+    r↑.der := q
+    { Actualización exacta de factores de equilibrio en O(1) }
+    si r↑.fe = -1 entonces
+        p↑.fe := 0
+        q↑.fe := 1
+    sino_si r↑.fe = 1 entonces
+        p↑.fe := -1
+        q↑.fe := 0
+    sino
+        p↑.fe := 0
+        q↑.fe := 0
+    fsi
+    r↑.fe := 0
+    p := r
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} $\Theta(1)$ estricto: realiza únicamente $6$ asignaciones de punteros y una estructura condicional sobre \texttt{r$\uparrow$.fe}, sin recorrer ningún subárbol.
+    \item \textbf{Coste espacial:} $\Theta(1)$, utilizando solo dos variables puntero locales (\texttt{q} y \texttt{r}).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 53: partirABBPorClave}{Nivel 3}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Resolvemos el problema por inmersión sobre la raíz \texttt{t}:
+\begin{itemize}
+    \item Si $\texttt{t}\uparrow.\texttt{dato} < x$: la raíz \texttt{t} y todo su subárbol izquierdo son menores que $x$, luego pertenecen íntegramente a \texttt{tMenores}. Hacemos que \texttt{tMenores := t} y partimos recursivamente el hijo derecho \texttt{t$\uparrow$.der} dejando la mitad menor enganchada en \texttt{tMenores$\uparrow$.der} y la mitad mayor en \texttt{tMayores}.
+    \item Si $\texttt{t}\uparrow.\texttt{dato} > x$: simétrico (\texttt{tMayores := t} y partimos \texttt{t$\uparrow$.izq} dejando la mitad menor en \texttt{tMenores} y la mayor en \texttt{tMayores$\uparrow$.izq}).
+    \item Si $\texttt{t}\uparrow.\texttt{dato} = x$: \texttt{tMenores := t$\uparrow$.izq}, \texttt{tMayores := t$\uparrow$.der} y liberamos el nodo \texttt{t} con \texttt{disponer(t)}.
+\end{itemize}
+\textbf{Trampa habitual de examen:} Recorrer el árbol insertando cada nodo en uno de los dos árboles nuevos, lo que cuesta $O(N \cdot h)$ en lugar de $O(h)$.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    abb = ↑nodoABB
+    nodoABB = registro
+        dato: entero
+        izq, der: abb
+    freg
+
+procedimiento partirABBPorClave(e/s t: abb, ent x: entero,
+                                sal tMenores, tMayores: abb)
+variables
+    hijoDer, hijoIzq: abb
+principio
+    si t = nil entonces
+        tMenores := nil
+        tMayores := nil
+    sino_si t↑.dato < x entonces
+        hijoDer := t↑.der
+        tMenores := t
+        partirABBPorClave(hijoDer, x, tMenores↑.der, tMayores)
+        t := nil
+    sino_si t↑.dato > x entonces
+        hijoIzq := t↑.izq
+        tMayores := t
+        partirABBPorClave(hijoIzq, x, tMenores, tMayores↑.izq)
+        t := nil
+    sino
+        { t↑.dato = x: eliminamos el nodo x y separamos sus dos hijos }
+        tMenores := t↑.izq
+        tMayores := t↑.der
+        disponer(t)
+        t := nil
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} En cada llamada recursiva se desciende a un único hijo (\texttt{t$\uparrow$.der} o \texttt{t$\uparrow$.izq}) y el otro subárbol queda colgado intacto en $O(1)$. Por tanto, solo se visitan los nodos del camino de búsqueda de \texttt{x}: coste $O(h)$, que es $O(\log N)$ si el ABB está equilibrado y $O(N)$ en el peor caso si está degenerado.
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión ($O(\log N)$ equilibrado, $O(N)$ degenerado) y $O(1)$ en memoria dinámica.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 54: eliminarRangoEnABBAumentadoSuma}{Nivel 3}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Gracias a los campos aumentados \texttt{minSub}, \texttt{maxSub} y \texttt{sumaSub}, antes de bajar a cualquier subárbol comprobamos dos condiciones de corte en $O(1)$:
+1) \textbf{Disjunción total} ($\texttt{t}\uparrow.\texttt{maxSub} < a$ o $\texttt{t}\uparrow.\texttt{minSub} > b$): ningún nodo del subárbol está en $[a, b]$; devolvemos $\texttt{sumaEliminada} := 0$ inmediatamente.
+2) \textbf{Inclusión total} ($\texttt{t}\uparrow.\texttt{minSub} \ge a$ y $\texttt{t}\uparrow.\texttt{maxSub} \le b$): \textbf{todo} el subárbol cae dentro de $[a, b]$; tomamos $\texttt{sumaEliminada} := \texttt{t}\uparrow.\texttt{sumaSub}$ en $O(1)$ y liberamos todos sus nodos con \texttt{liberarSubarbol(t)}.
+3) \textbf{Solapamiento parcial:} procesamos recursivamente ambos hijos. Si el propio nodo \texttt{t} tiene su dato en $[a, b]$, lo borramos (si le quedan dos hijos, sustituimos su dato por el mínimo del subárbol derecho y borramos dicho mínimo actualizando campos aumentados) y finalmente recalculamos \texttt{sumaSub, minSub, maxSub} de \texttt{t} en $O(1)$.\\[0.3em]
+\textbf{Trampa habitual de examen:} Al borrar un nodo con dos hijos mediante sustitución por el mínimo del hijo derecho, olvidar actualizar los campos aumentados (\texttt{sumaSub}, \texttt{minSub}, \texttt{maxSub}) a lo largo del camino de extracción del mínimo.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    abbSuma = ↑nodoSuma
+    nodoSuma = registro
+        dato: entero
+        sumaSub, minSub, maxSub: entero
+        izq, der: abbSuma
+    freg
+
+procedimiento actualizarCamposSuma(e/s t: abbSuma)
+principio
+    si t ≠ nil entonces
+        t↑.sumaSub := t↑.dato
+        t↑.minSub := t↑.dato
+        t↑.maxSub := t↑.dato
+        si t↑.izq ≠ nil entonces
+            t↑.sumaSub := t↑.sumaSub + t↑.izq↑.sumaSub
+            t↑.minSub := t↑.izq↑.minSub
+        fsi
+        si t↑.der ≠ nil entonces
+            t↑.sumaSub := t↑.sumaSub + t↑.der↑.sumaSub
+            t↑.maxSub := t↑.der↑.maxSub
+        fsi
+    fsi
+fin
+
+procedimiento liberarArbolSuma(e/s t: abbSuma)
+principio
+    si t ≠ nil entonces
+        liberarArbolSuma(t↑.izq)
+        liberarArbolSuma(t↑.der)
+        disponer(t)
+        t := nil
+    fsi
+fin
+
+procedimiento extraerMinimoActualizando(e/s t: abbSuma, sal minVal: entero)
+variables
+    aux: abbSuma
+principio
+    si t↑.izq = nil entonces
+        minVal := t↑.dato
+        aux := t
+        t := t↑.der
+        disponer(aux)
+    sino
+        extraerMinimoActualizando(t↑.izq, minVal)
+        actualizarCamposSuma(t)
+    fsi
+fin
+
+procedimiento eliminarRangoEnABBAumentadoSuma(e/s t: abbSuma, ent a, b: entero,
+                                              sal sumaEliminada: entero)
+variables
+    sIzq, sDer, sucVal: entero
+    aux: abbSuma
+principio
+    si t = nil entonces
+        sumaEliminada := 0
+    sino_si (t↑.maxSub < a) or (t↑.minSub > b) entonces
+        { Poda por disjunción total en O(1) }
+        sumaEliminada := 0
+    sino_si (t↑.minSub ≥ a) and (t↑.maxSub ≤ b) entonces
+        { Inclusión total: obtenemos la suma en O(1) y liberamos todo el subárbol }
+        sumaEliminada := t↑.sumaSub
+        liberarArbolSuma(t)
+    sino
+        eliminarRangoEnABBAumentadoSuma(t↑.izq, a, b, sIzq)
+        eliminarRangoEnABBAumentadoSuma(t↑.der, a, b, sDer)
+        sumaEliminada := sIzq + sDer
+        si (t↑.dato ≥ a) and (t↑.dato ≤ b) entonces
+            sumaEliminada := sumaEliminada + t↑.dato
+            si t↑.izq = nil entonces
+                aux := t
+                t := t↑.der
+                disponer(aux)
+            sino_si t↑.der = nil entonces
+                aux := t
+                t := t↑.izq
+                disponer(aux)
+            sino
+                extraerMinimoActualizando(t↑.der, sucVal)
+                t↑.dato := sucVal
+                actualizarCamposSuma(t)
+            fsi
+        sino
+            actualizarCamposSuma(t)
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} Los subárboles disjuntos de $[a, b]$ se descartan en $\Theta(1)$. Los subárboles totalmente contenidos se liberan nodo a nodo en tiempo proporcional al número de nodos liberados $M$. Solo se desciende parcialmente por los dos caminos frontera de $a$ y $b$ (a lo sumo $2h$ nodos). Coste total: $O(h + M)$ (o $O(h^2 + M)$ si hubiera muchos borrados con dos hijos en el camino frontera, aunque tras podar hijos en $[a, b]$, cuando la raíz está en $[a, b]$ al menos todas las claves entre la raíz y $b$ ya han sido eliminadas de \texttt{t$\uparrow$.der}, por lo que el mínimo de \texttt{t$\uparrow$.der} se alcanza en un único camino). En un árbol equilibrado es $O(\log N + M)$ y en uno degenerado $O(N)$.
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión ($O(\log N)$ equilibrado, $O(N)$ degenerado).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 55: verificarYCorregirAlturasAVL}{Nivel 3}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Necesitamos un recorrido \textbf{postorden} que calcule de abajo arriba la altura real de cada subárbol, actualice \texttt{t$\uparrow$.altura} y \texttt{t$\uparrow$.fe}, y simultáneamente verifique el orden de ABB y la condición $|\texttt{fe}| \le 1$. Para comprobar el orden de ABB en el mismo recorrido postorden (o en orden de visita), llevamos el valor anterior en in-orden (\texttt{hayAnt, ant}) pero \textbf{sin cortocircuitar} las llamadas recursivas cuando \texttt{esValidoAVL} se vuelva \texttt{falso}, porque el enunciado exige dejar corregidos los campos \texttt{altura} y \texttt{fe} de \textbf{todos} los nodos del árbol.\\[0.3em]
+\textbf{Trampa habitual de examen:} Cortar la recursión en cuanto se detecta un nodo con $|\texttt{fe}| > 1$, dejando la mitad derecha del árbol con sus campos \texttt{altura} y \texttt{fe} sin reparar.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    avlAudit = ↑nodoAudit
+    nodoAudit = registro
+        dato: entero
+        altura: natural
+        fe: entero
+        izq, der: avlAudit
+    freg
+
+procedimiento auditarAVLRec(e/s t: avlAudit, e/s hayAnt: booleano, e/s ant: entero,
+                            sal altReal: natural, sal esValido: booleano)
+variables
+    altIzq, altDer: natural
+    valIzq, valDer, ordenOk, eqOk: booleano
+principio
+    si t = nil entonces
+        altReal := 0
+        esValido := verdad
+    sino
+        { 1. Procesar subárbol izquierdo }
+        auditarAVLRec(t↑.izq, hayAnt, ant, altIzq, valIzq)
+        { 2. Comprobar orden estricto de ABB en in-orden }
+        si hayAnt and (t↑.dato ≤ ant) entonces
+            ordenOk := falso
+        sino
+            ordenOk := verdad
+        fsi
+        hayAnt := verdad
+        ant := t↑.dato
+        { 3. Procesar subárbol derecho (obligatorio siempre para reparar todo el árbol) }
+        auditarAVLRec(t↑.der, hayAnt, ant, altDer, valDer)
+        { 4. Reparar altura y factor de equilibrio del nodo actual }
+        si altIzq ≥ altDer entonces
+            altReal := 1 + altIzq
+        sino
+            altReal := 1 + altDer
+        fsi
+        t↑.altura := altReal
+        t↑.fe := altDer - altIzq
+        eqOk := (t↑.fe ≥ -1) and (t↑.fe ≤ 1)
+        esValido := valIzq and valDer and ordenOk and eqOk
+    fsi
+fin
+
+procedimiento verificarYCorregirAlturasAVL(e/s t: avlAudit, sal esValidoAVL: booleano)
+variables
+    hayAnt: booleano
+    ant: entero
+    altTotal: natural
+principio
+    hayAnt := falso
+    ant := 0
+    auditarAVLRec(t, hayAnt, ant, altTotal, esValidoAVL)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} Visita todos y cada uno de los $N$ nodos del árbol exactamente una vez, realizando operaciones aritméticas y asignaciones de coste constante $O(1)$ en cada nodo. Coste temporal: $\Theta(N)$ siempre.
+    \item \textbf{Coste espacial:} $O(h)$ por la pila de recursión ($O(\log N)$ si el árbol es equilibrado y $O(N)$ si es degenerado).
+\end{itemize}
+\end{cajaEjercicio}
+
+\newpage
+% =========================================================================
+% NIVEL 4 (Ejercicios 56 - 60)
+% =========================================================================
+\section*{Nivel 4 --- Nivel Examen Difícil / Boss: ABBs Especializados (Ejercicios 56--60)}
+
+\begin{cajaEjercicio}{Solución Ejercicio 56: eliminarEnABBDeIntervalos}{Nivel 4}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Buscamos el nodo cuyo intervalo $[ini..fin]$ contenga a \texttt{num}:
+\begin{itemize}
+    \item Si $num < \texttt{C}\uparrow.\texttt{ini}$, bajamos por la izquierda; si $num > \texttt{C}\uparrow.\texttt{fin}$, bajamos por la derecha.
+    \item Si $\texttt{C}\uparrow.\texttt{ini} \le num \le \texttt{C}\uparrow.\texttt{fin}$, hemos localizado el único intervalo que contiene a \texttt{num} y distinguimos 4 subcasos:
+    1) Intervalo de un solo punto ($\texttt{ini} = \texttt{fin} = num$): borramos el nodo del ABB (si tiene dos hijos, copiamos el intervalo mínimo del hijo derecho y lo eliminamos de \texttt{C$\uparrow$.der}).
+    2) Extremo izquierdo ($num = \texttt{ini} < \texttt{fin}$): $\texttt{C}\uparrow.\texttt{ini} := \texttt{C}\uparrow.\texttt{ini} + 1$.
+    3) Extremo derecho ($\texttt{ini} < num = \texttt{fin}$): $\texttt{C}\uparrow.\texttt{fin} := \texttt{C}\uparrow.\texttt{fin} - 1$.
+    4) Interior estricto ($\texttt{ini} < num < \texttt{fin}$): guardamos $\texttt{antFin} := \texttt{C}\uparrow.\texttt{fin}$, encogemos el nodo actual a $\texttt{C}\uparrow.\texttt{fin} := num - 1$, e insertamos el nuevo intervalo $[num+1 .. \texttt{antFin}]$ en el subárbol derecho \texttt{C$\uparrow$.der}.
+\end{itemize}
+\textbf{Trampa habitual de examen:} Al partir un intervalo en dos, olvidarse de guardar el valor original de \texttt{C$\uparrow$.fin} antes de sobrescribirlo con \texttt{num - 1}, o no implementar el borrado completo con dos hijos para el caso $[num..num]$.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    abbInterv = ↑nodoInterv
+    nodoInterv = registro
+        ini, fin: entero
+        izq, der: abbInterv
+    freg
+
+procedimiento insertarIntervaloABB(e/s t: abbInterv, ent nIni, nFin: entero)
+principio
+    si t = nil entonces
+        nuevoDato(t)
+        t↑.ini := nIni
+        t↑.fin := nFin
+        t↑.izq := nil
+        t↑.der := nil
+    sino_si nFin < t↑.ini entonces
+        insertarIntervaloABB(t↑.izq, nIni, nFin)
+    sino
+        insertarIntervaloABB(t↑.der, nIni, nFin)
+    fsi
+fin
+
+procedimiento extraerMinIntervalo(e/s t: abbInterv, sal mIni, mFin: entero)
+variables
+    aux: abbInterv
+principio
+    si t↑.izq = nil entonces
+        mIni := t↑.ini
+        mFin := t↑.fin
+        aux := t
+        t := t↑.der
+        disponer(aux)
+    sino
+        extraerMinIntervalo(t↑.izq, mIni, mFin)
+    fsi
+fin
+
+procedimiento borrarNodoIntervalo(e/s t: abbInterv)
+variables
+    aux: abbInterv
+    mIni, mFin: entero
+principio
+    si t↑.izq = nil entonces
+        aux := t
+        t := t↑.der
+        disponer(aux)
+    sino_si t↑.der = nil entonces
+        aux := t
+        t := t↑.izq
+        disponer(aux)
+    sino
+        extraerMinIntervalo(t↑.der, mIni, mFin)
+        t↑.ini := mIni
+        t↑.fin := mFin
+    fsi
+fin
+
+procedimiento borrarNumero(e/s C: abbInterv, ent num: entero, sal borrado: booleano)
+variables
+    finOriginal: entero
+principio
+    si C = nil entonces
+        borrado := falso
+    sino_si num < C↑.ini entonces
+        borrarNumero(C↑.izq, num, borrado)
+    sino_si num > C↑.fin entonces
+        borrarNumero(C↑.der, num, borrado)
+    sino
+        { C↑.ini ≤ num ≤ C↑.fin: el número pertenece a este nodo }
+        borrado := verdad
+        si C↑.ini = C↑.fin entonces
+            { Caso 1: intervalo unitario [num..num], eliminamos el nodo }
+            borrarNodoIntervalo(C)
+        sino_si num = C↑.ini entonces
+            { Caso 2: extremo izquierdo }
+            C↑.ini := C↑.ini + 1
+        sino_si num = C↑.fin entonces
+            { Caso 3: extremo derecho }
+            C↑.fin := C↑.fin - 1
+        sino
+            { Caso 4: interior estricto (C↑.ini < num < C↑.fin) }
+            finOriginal := C↑.fin
+            C↑.fin := num - 1
+            insertarIntervaloABB(C↑.der, num + 1, finOriginal)
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} La búsqueda del intervalo recorre un único camino de longitud a lo sumo $h$. Una vez localizado el nodo, los casos 2 y 3 cuestan $O(1)$, y los casos 1 (extracción del mínimo del hijo derecho) y 4 (inserción en el hijo derecho) descienden por una única rama adicional hasta una hoja. Por tanto, el coste temporal en el caso peor es $O(h)$, que es $O(\log N)$ si el ABB está equilibrado y $O(N)$ si está degenerado.
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión ($O(\log N)$ equilibrado, $O(N)$ degenerado).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 57: unirDosABBsConCosteLineal}{Nivel 4}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Dividimos el problema en tres fases lineales $\Theta(N_1 + N_2)$ \textbf{100\% in-place} (sin usar \texttt{nuevoDato}):
+1) \textbf{Aplastado in-place (\texttt{aplastarAListaDer}):} mediante un recorrido in-orden inverso (derecha -- raíz -- izquierda), encadenamos los nodos de cada ABB como una lista simple ordenada usando su puntero \texttt{der} y poniendo \texttt{izq := nil} en cada nodo.
+2) \textbf{Fusión ordenada sin duplicados (\texttt{fusionarListasABB}):} fusionamos las dos listas ordenadas reutilizando sus nodos; cuando encontramos una clave repetida en ambas listas, conservamos el nodo de la primera y liberamos el de la segunda con \texttt{disponer}, contando además el número total $N$ de nodos únicos resultantes.
+3) \textbf{Levantado de ABB equilibrado bottom-up (\texttt{levantarABBEquilibrado}):} aplicamos la técnica de construcción en in-orden con tamaño $N$ reutilizando los propios nodos de la lista fusionada a medida que avanza el cursor.\\[0.3em]
+\textbf{Trampa habitual de examen:} Olvidar poner \texttt{t$\uparrow$.izq := nil} al aplastar el árbol a lista o en las hojas del árbol reconstruido, dejando punteros colgantes al árbol antiguo que crean ciclos.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    abb = ↑nodoABB
+    nodoABB = registro
+        dato: entero
+        izq, der: abb
+    freg
+
+{ Fase 1: Aplasta un ABB in-place a una lista ordenada encadenada por .der }
+procedimiento aplastarAListaDer(ent t: abb, e/s cab: abb)
+variables
+    hijoIzq: abb
+principio
+    si t ≠ nil entonces
+        aplastarAListaDer(t↑.der, cab)
+        hijoIzq := t↑.izq
+        t↑.izq := nil
+        t↑.der := cab
+        cab := t
+        aplastarAListaDer(hijoIzq, cab)
+    fsi
+fin
+
+{ Fase 2: Fusiona dos listas ordenadas por .der eliminando duplicados con disponer }
+procedimiento fusionarListasABB(ent L1, L2: abb, sal Lfus: abb, sal totalNodos: natural)
+variables
+    ult, eleg, dup: abb
+principio
+    Lfus := nil
+    ult := nil
+    totalNodos := 0
+    mientrasQue (L1 ≠ nil) or (L2 ≠ nil) hacer
+        si L2 = nil entonces
+            eleg := L1
+            L1 := L1↑.der
+        sino_si L1 = nil entonces
+            eleg := L2
+            L2 := L2↑.der
+        sino_si L1↑.dato < L2↑.dato entonces
+            eleg := L1
+            L1 := L1↑.der
+        sino_si L2↑.dato < L1↑.dato entonces
+            eleg := L2
+            L2 := L2↑.der
+        sino
+            { Clave duplicada: conservamos L1 y liberamos el nodo de L2 }
+            eleg := L1
+            L1 := L1↑.der
+            dup := L2
+            L2 := L2↑.der
+            disponer(dup)
+        fsi
+        eleg↑.izq := nil
+        eleg↑.der := nil
+        si Lfus = nil entonces
+            Lfus := eleg
+        sino
+            ult↑.der := eleg
+        fsi
+        ult := eleg
+        totalNodos := totalNodos + 1
+    fmq
+fin
+
+{ Fase 3: Reconstruye un ABB perfectamente equilibrado in-place desde la lista .der }
+procedimiento levantarABBEquilibrado(e/s cursor: abb, ent n: natural, sal raiz: abb)
+variables
+    nIzq, nDer: natural
+    subIzq, subDer: abb
+principio
+    si n = 0 entonces
+        raiz := nil
+    sino
+        nIzq := n div 2
+        nDer := n - 1 - nIzq
+        levantarABBEquilibrado(cursor, nIzq, subIzq)
+        raiz := cursor
+        cursor := cursor↑.der
+        raiz↑.izq := subIzq
+        levantarABBEquilibrado(cursor, nDer, subDer)
+        raiz↑.der := subDer
+    fsi
+fin
+
+procedimiento unirDosABBsConCosteLineal(e/s a1, a2: abb)
+variables
+    L1, L2, Lfus: abb
+    total: natural
+principio
+    L1 := nil
+    L2 := nil
+    aplastarAListaDer(a1, L1)
+    aplastarAListaDer(a2, L2)
+    a2 := nil
+    fusionarListasABB(L1, L2, Lfus, total)
+    levantarABBEquilibrado(Lfus, total, a1)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} La Fase 1 visita cada nodo de \texttt{a1} y \texttt{a2} una sola vez en $\Theta(N_1 + N_2)$. La Fase 2 recorre linealmente ambas listas en $\Theta(N_1 + N_2)$. La Fase 3 levanta el ABB con $N \le N_1 + N_2$ nodos en $\Theta(N)$ dedicando $O(1)$ por nodo. Por tanto, el coste temporal total es $\Theta(N_1 + N_2)$ en todos los casos (incluso si los árboles de entrada estaban degenerados).
+    \item \textbf{Coste espacial:} $O(1)$ en el montículo (cero llamadas a \texttt{nuevoDato}, reutilizando el $100\%$ de los nodos existentes) y $O(h_1 + h_2 + \log(N_1 + N_2))$ en la pila de recursión.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 58: abbConContadoresYBorradoMasivo}{Nivel 4}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} En un nodo \texttt{t}, miramos cuántas copias hay en total en su subárbol:
+1) Si $\texttt{t}\uparrow.\texttt{totalSub} \le k$: hay que eliminar \textbf{todos} los elementos de este subárbol; devolvemos $\texttt{eliminados} := \texttt{t}\uparrow.\texttt{totalSub}$ y liberamos el subárbol entero con \texttt{liberarMulti(t)}.
+2) Si $\texttt{t}\uparrow.\texttt{totalSub} > k$: eliminamos primero en el subárbol izquierdo llamando con $k$, lo que elimina \texttt{elimIzq} elementos. Si aún faltan elementos por eliminar ($\texttt{restan} = k - \texttt{elimIzq} > 0$), miramos la raíz actual \texttt{t}:
+   - Si $\texttt{restan} < \texttt{t}\uparrow.\texttt{frec}$, basta con restar \texttt{restan} a \texttt{t$\uparrow$.frec} y ya hemos terminado ($\texttt{eliminados} := k$).
+   - Si $\texttt{restan} \ge \texttt{t}\uparrow.\texttt{frec}$, como el subárbol izquierdo ya fue vaciado por completo (pues $\texttt{restan} > 0$), el nodo \texttt{t} ya no tiene hijo izquierdo (\texttt{t$\uparrow$.izq = nil}); por tanto, liberamos el nodo \texttt{t}, subimos \texttt{t := t$\uparrow$.der} y continuamos eliminando los $\texttt{restan} - \texttt{frecRaiz}$ restantes en el nuevo \texttt{t}.\\[0.3em]
+\textbf{Trampa habitual de examen:} No darse cuenta de que cuando llegamos a borrar el nodo raíz \texttt{t}, su subárbol izquierdo \textbf{necesariamente ha quedado vacío} ($\texttt{t}\uparrow.\texttt{izq} = \text{nil}$), lo que simplifica el borrado del nodo \texttt{t} a un simple avance $\texttt{t} := \texttt{t}\uparrow.\texttt{der}$ en $O(1)$ sin necesitar nunca borrado con dos hijos.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    abbMulti = ↑nodoMulti
+    nodoMulti = registro
+        dato: entero
+        frec: natural
+        totalSub: natural
+        izq, der: abbMulti
+    freg
+
+procedimiento liberarMulti(e/s t: abbMulti)
+principio
+    si t ≠ nil entonces
+        liberarMulti(t↑.izq)
+        liberarMulti(t↑.der)
+        disponer(t)
+        t := nil
+    fsi
+fin
+
+procedimiento actualizarTotalSub(e/s t: abbMulti)
+principio
+    si t ≠ nil entonces
+        t↑.totalSub := t↑.frec
+        si t↑.izq ≠ nil entonces
+            t↑.totalSub := t↑.totalSub + t↑.izq↑.totalSub
+        fsi
+        si t↑.der ≠ nil entonces
+            t↑.totalSub := t↑.totalSub + t↑.der↑.totalSub
+        fsi
+    fsi
+fin
+
+procedimiento eliminarKMenores(e/s t: abbMulti, ent k: natural, sal eliminados: natural)
+variables
+    elimIzq, elimDer, restan, frecRaiz: natural
+    aux: abbMulti
+principio
+    si (t = nil) or (k = 0) entonces
+        eliminados := 0
+    sino_si t↑.totalSub ≤ k entonces
+        { Todo el subárbol contiene ≤ k elementos: se libera íntegro }
+        eliminados := t↑.totalSub
+        liberarMulti(t)
+    sino
+        { 1. Consumir primero del subárbol izquierdo }
+        eliminarKMenores(t↑.izq, k, elimIzq)
+        restan := k - elimIzq
+        si restan = 0 entonces
+            eliminados := elimIzq
+            actualizarTotalSub(t)
+        sino_si restan < t↑.frec entonces
+            { 2. La raíz absorbe lo que falta sin llegar a desaparecer }
+            t↑.frec := t↑.frec - restan
+            eliminados := k
+            actualizarTotalSub(t)
+        sino
+            { 3. restan ≥ t↑.frec: como restan > 0, t↑.izq ya quedó a nil }
+            frecRaiz := t↑.frec
+            restan := restan - frecRaiz
+            aux := t
+            t := t↑.der
+            disponer(aux)
+            eliminarKMenores(t, restan, elimDer)
+            eliminados := elimIzq + frecRaiz + elimDer
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} Todo nodo que es eliminado totalmente se libera una sola vez con \texttt{disponer}. Los únicos nodos visitados que no se eliminan son los que forman el único camino desde la raíz hasta el primer nodo cuya frecuencia no se agota (a lo sumo $h$ nodos). Por tanto, el coste temporal es $\Theta(h + M)$, siendo $M$ el número de nodos liberados ($O(\log N + M)$ en un ABB equilibrado y $O(N)$ en el peor caso degenerado).
+    \item \textbf{Coste espacial:} $O(h)$ por la pila de llamadas recursivas ($O(\log N)$ equilibrado, $O(N)$ degenerado).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 59: rebalancearNodoDesequilibradoConAlturas}{Nivel 4}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Definimos una función segura \texttt{alt(t)} que devuelve $0$ si $\texttt{t} = \text{nil}$ y $\texttt{t}\uparrow.\texttt{altura}$ en otro caso, y \texttt{difAltura(t)} $= \text{alt}(\texttt{t}\uparrow.\texttt{der}) - \text{alt}(\texttt{t}\uparrow.\texttt{izq})$. Tras borrar en un subárbol (o al extraer el mínimo del hijo derecho cuando el nodo borrado tenía dos hijos), llamamos a \texttt{reequilibrarAVL(t)}:
+\begin{itemize}
+    \item Si $\text{difAltura}(t) = -2$ (el subárbol izquierdo es $2$ unidades más alto): miramos $\text{difAltura}(t\uparrow.\text{izq})$. Si es $\le 0$ (casos $-1$ o $0$), basta una \textbf{rotación simple a la derecha}; si es $+1$, hacemos \textbf{rotación doble Izquierda-Derecha} (\texttt{rotarIzq(t$\uparrow$.izq)} seguido de \texttt{rotarDer(t)}).
+    \item Si $\text{difAltura}(t) = +2$ (el subárbol derecho es $2$ unidades más alto): si $\text{difAltura}(t\uparrow.\text{der}) \ge 0$ (casos $+1$ o $0$), hacemos \textbf{rotación simple a la izquierda}; si es $-1$, hacemos \textbf{rotación doble Derecha-Izquierda}.
+\end{itemize}
+\textbf{Trampa habitual de examen:} Dos errores clásicos en borrado AVL: 1) Olvidar que cuando el hijo más alto tiene diferencia de alturas $0$ (empate), debe aplicarse rotación \textbf{simple} (no doble); 2) cuando se borra un nodo con dos hijos extrayendo el mínimo de \texttt{t$\uparrow$.der}, no reequilibrar también el camino de \texttt{extraerMinAVL}.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    avlAlt = ↑nodoAVLAlt
+    nodoAVLAlt = registro
+        dato: entero
+        altura: natural
+        izq, der: avlAlt
+    freg
+
+funcion alt(ent t: avlAlt) devuelve natural
+principio
+    si t = nil entonces
+        devuelve 0
+    sino
+        devuelve t↑.altura
+    fsi
+fin
+
+procedimiento actualizarAltura(e/s t: avlAlt)
+variables
+    aIzq, aDer: natural
+principio
+    si t ≠ nil entonces
+        aIzq := alt(t↑.izq)
+        aDer := alt(t↑.der)
+        si aIzq ≥ aDer entonces
+            t↑.altura := 1 + aIzq
+        sino
+            t↑.altura := 1 + aDer
+        fsi
+    fsi
+fin
+
+funcion difAltura(ent t: avlAlt) devuelve entero
+principio
+    si t = nil entonces
+        devuelve 0
+    sino
+        devuelve alt(t↑.der) - alt(t↑.izq)
+    fsi
+fin
+
+procedimiento rotarDerAVL(e/s t: avlAlt)
+variables
+    q: avlAlt
+principio
+    q := t↑.izq
+    t↑.izq := q↑.der
+    q↑.der := t
+    actualizarAltura(t)
+    actualizarAltura(q)
+    t := q
+fin
+
+procedimiento rotarIzqAVL(e/s t: avlAlt)
+variables
+    q: avlAlt
+principio
+    q := t↑.der
+    t↑.der := q↑.izq
+    q↑.izq := t
+    actualizarAltura(t)
+    actualizarAltura(q)
+    t := q
+fin
+
+procedimiento reequilibrarAVL(e/s t: avlAlt)
+variables
+    feRaiz: entero
+principio
+    si t ≠ nil entonces
+        actualizarAltura(t)
+        feRaiz := difAltura(t)
+        si feRaiz = -2 entonces
+            { Pesado a la izquierda }
+            si difAltura(t↑.izq) ≤ 0 entonces
+                rotarDerAVL(t)
+            sino
+                rotarIzqAVL(t↑.izq)
+                rotarDerAVL(t)
+            fsi
+        sino_si feRaiz = 2 entonces
+            { Pesado a la derecha }
+            si difAltura(t↑.der) ≥ 0 entonces
+                rotarIzqAVL(t)
+            sino
+                rotarDerAVL(t↑.der)
+                rotarIzqAVL(t)
+            fsi
+        fsi
+    fsi
+fin
+
+procedimiento extraerMinAVL(e/s t: avlAlt, sal minVal: entero)
+variables
+    aux: avlAlt
+principio
+    si t↑.izq = nil entonces
+        minVal := t↑.dato
+        aux := t
+        t := t↑.der
+        disponer(aux)
+    sino
+        extraerMinAVL(t↑.izq, minVal)
+        reequilibrarAVL(t)
+    fsi
+fin
+
+procedimiento borrarAVL(e/s t: avlAlt, ent x: entero, sal borrado: booleano)
+variables
+    aux: avlAlt
+    sucVal: entero
+principio
+    si t = nil entonces
+        borrado := falso
+    sino_si x < t↑.dato entonces
+        borrarAVL(t↑.izq, x, borrado)
+        si borrado entonces
+            reequilibrarAVL(t)
+        fsi
+    sino_si x > t↑.dato entonces
+        borrarAVL(t↑.der, x, borrado)
+        si borrado entonces
+            reequilibrarAVL(t)
+        fsi
+    sino
+        borrado := verdad
+        si t↑.izq = nil entonces
+            aux := t
+            t := t↑.der
+            disponer(aux)
+        sino_si t↑.der = nil entonces
+            aux := t
+            t := t↑.izq
+            disponer(aux)
+        sino
+            extraerMinAVL(t↑.der, sucVal)
+            t↑.dato := sucVal
+            reequilibrarAVL(t)
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} Al ser un árbol AVL, su altura está garantizada en $h = \Theta(\log N)$ incluso en el peor caso (nunca puede degenerar en $O(N)$). En cada nivel del camino de descenso y de extracción del mínimo se ejecuta \texttt{reequilibrarAVL(t)} en tiempo constante $\Theta(1)$. Por tanto, el coste temporal en el caso peor es estrictamente $O(\log N)$.
+    \item \textbf{Coste espacial:} $O(\log N)$ en la pila de llamadas recursivas.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 60: consultarDominancia2D\_ABBAumentado}{Nivel 4}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Queremos obtener los puntos con $x \ge x_0$ e $y \ge y_0$ ordenados de menor a mayor $x$. Si hacemos un recorrido \textbf{in-orden inverso} (derecha $\to$ raíz $\to$ izquierda) e insertamos por cabeza en la lista \texttt{L} en $O(1)$, los puntos quedarán automáticamente ordenados de menor a mayor $x$. Aplicamos las dos podas en cada nodo:
+1) \textbf{Poda por $Y$ (al entrar):} si $\texttt{t} = \text{nil}$ o $\texttt{t}\uparrow.\texttt{maxYSub} < y_0$, ningún punto de todo este subárbol alcanza la altura $y_0$; terminamos en $O(1)$.
+2) \textbf{Poda por $X$ (al decidir ramas):} el subárbol derecho siempre puede tener puntos con $x \ge x_0$ (incluso si $\texttt{t}\uparrow.\texttt{x} < x_0$), así que lo exploramos primero. Luego, solo si $\texttt{t}\uparrow.\texttt{x} \ge x_0$, comprobamos si el punto de la raíz cumple también $\texttt{t}\uparrow.\texttt{y} \ge y_0$ (para añadirlo a \texttt{L}) y descendemos al subárbol izquierdo \texttt{t$\uparrow$.izq}. Si $\texttt{t}\uparrow.\texttt{x} < x_0$, podamos por completo \texttt{t$\uparrow$.izq}.\\[0.3em]
+\textbf{Trampa habitual de examen:} Confundir las condiciones del nodo raíz con las del subárbol: si $\texttt{t}\uparrow.\texttt{y} < y_0$ pero $\texttt{t}\uparrow.\texttt{maxYSub} \ge y_0$, \textbf{no} se puede podar el subárbol (el punto con $y \ge y_0$ está en alguno de sus descendientes; solo se omite insertar la raíz en \texttt{L}).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    abb2D = ↑nodo2D
+    nodo2D = registro
+        x, y: entero
+        maxYSub: entero
+        izq, der: abb2D
+    freg
+
+    listaPuntos = ↑nodoPunto
+    nodoPunto = registro
+        x, y: entero
+        sig: listaPuntos
+    freg
+
+procedimiento consultarDominanciaRec(ent t: abb2D, ent x0, y0: entero,
+                                     e/s L: listaPuntos)
+variables
+    nuevo: listaPuntos
+principio
+    { Poda 1 (por campo aumentado Y): si maxYSub < y0, abortamos todo el subárbol en O(1) }
+    si (t ≠ nil) andthen (t↑.maxYSub ≥ y0) entonces
+        { 1. Exploramos primero el subárbol derecho (mayores coordenadas X) }
+        consultarDominanciaRec(t↑.der, x0, y0, L)
+        { Poda 2 (por orden ABB en X): solo si t↑.x ≥ x0 miramos la raíz y el hijo izquierdo }
+        si t↑.x ≥ x0 entonces
+            si t↑.y ≥ y0 entonces
+                nuevoDato(nuevo)
+                nuevo↑.x := t↑.x
+                nuevo↑.y := t↑.y
+                nuevo↑.sig := L
+                L := nuevo
+            fsi
+            consultarDominanciaRec(t↑.izq, x0, y0, L)
+        fsi
+    fsi
+fin
+
+procedimiento consultarDominancia2D_ABBAumentado(ent t: abb2D, ent x0, y0: entero,
+                                                 sal L: listaPuntos)
+principio
+    L := nil
+    consultarDominanciaRec(t, x0, y0, L)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} En el mejor caso (cuando $\texttt{t}\uparrow.\texttt{maxYSub} < y_0$ en la raíz), el coste es $\Theta(1)$. En general, se podan todos los subárboles con $x < x_0$ y todos los subárboles con $\texttt{maxYSub} < y_0$. Cada rama en la que se penetra porque tiene $\texttt{maxYSub} \ge y_0$ y está a la derecha de $x_0$ contiene al menos un punto válido que será añadido a la respuesta (salvo a lo sumo los $O(h)$ nodos del camino frontera de $x_0$). Por tanto, el coste es $O(h \cdot (1 + K))$ acotado superiormente por $O(N)$ en el peor caso (con $h = O(\log N)$ en ABB equilibrado y $h = O(N)$ en ABB degenerado).
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión más $O(K)$ nodos reservados para los $K$ puntos devueltos en la lista \texttt{L}.
+\end{itemize}
+\end{cajaEjercicio}
+
+\end{document}

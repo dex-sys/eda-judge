@@ -1,0 +1,784 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{estilo_eda}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\textbf{EDA --- 100 Ejercicios (Enunciados)}}
+\rhead{\small\textbf{Bloque 5: Tries, Montículos e Híbridos (Ej. 81--100)}}
+\cfoot{Página \thepage}
+
+\begin{document}
+
+\begin{center}
+    {\LARGE \textbf{ESTRUCTURAS DE DATOS Y ALGORITMOS}}\\[0.4em]
+    {\Large \textbf{Colección de 100 Ejercicios Inéditos de Pseudocódigo}}\\[0.6em]
+    {\large \textbf{CUADERNO DE ENUNCIADOS --- BLOQUE 5 (Ejercicios 81 al 100)}}\\[0.3em]
+    {\normalsize \textit{Tries (Árboles de Prefijos), Montículos Estáticos y Problemas Híbridos de Nivel Examen / Boss}}
+\end{center}
+\vspace{0.4em}
+\hrule
+\vspace{0.8em}
+
+\textbf{Índice de contenidos por nivel de dificultad:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.2em]
+    \item \textbf{Nivel 1 (Ejercicios 81--85):} \textit{Tries en representación primogénito--siguiente hermano con marca de fin de palabra \texttt{'\$'}} (recorridos, inserción ordenada, prefijos únicos, filtrado por longitud y borrado con poda de huérfanos).
+    \item \textbf{Nivel 2 (Ejercicios 86--90):} \textit{Tries Avanzados y Montículos Binarios Estáticos} (fusión in-place de Tries, búsqueda con comodines, cambio de prioridad en montículo, extracción acotada y conversión a punteros en tiempo lineal).
+    \item \textbf{Nivel 3 (Ejercicios 91--95):} \textit{Problemas Híbridos de Nivel Examen Estándar} (combinación de colas, listas multinivel, tablas hash abiertas, Tries, ABBs y árboles $n$-arios con reutilización estricta de memoria).
+    \item \textbf{Nivel 4 (Ejercicios 96--100):} \textit{Simulacros ``Boss'' de Examen Completo} (ABBs aumentados con poda e histórico in-place, almacenes $n$-arios con extracción ordenada, compresión a árbol PATRICIA, planificador multinivel con envejecimiento y auditoría de árboles de expresiones con tabla de símbolos).
+\end{itemize}
+\vspace{0.4em}
+\hrule
+\vspace{1em}
+
+% =========================================================================
+% NIVEL 1: EJERCICIOS 81 AL 85
+% =========================================================================
+\section*{Nivel 1 --- Tries (\texttt{primogénito}--\texttt{sigHermano} con marca \texttt{'\$'}) (Ejercicios 81--85)}
+
+\begin{cajaEjercicio}{Ejercicio 81: contarPalabrasYLongitudMaximaTrie}{Nivel 1 --- Calentamiento en Tries}
+\textbf{Descripción del problema:}
+Un árbol de prefijos (\textit{Trie}) almacena un conjunto no vacío de palabras formadas por letras minúsculas (\texttt{'a'}..\texttt{'z'}) utilizando la representación \textit{primogénito--siguiente hermano}. El final de cada palabra válida almacenada en el Trie se indica mediante un nodo hijo especial cuyo carácter es la marca de fin de palabra \texttt{'\$'} (dicho nodo marca no tiene hijos, es decir, su campo \texttt{primogenito} vale \texttt{nil}, y el carácter \texttt{'\$'} no cuenta para la longitud de la palabra).
+
+Implementar un procedimiento recursivo \texttt{contarPalabrasYLongitudMaximaTrie} que, dado un Trie \texttt{t}, calcule en una única pasada el número total de palabras almacenadas en él (\texttt{numPalabras}) y la longitud (número de letras, sin contar \texttt{'\$'}) de la palabra más larga (\texttt{maxLong}). Si el Trie está vacío (\texttt{t = nil}), ambos resultados deben valer $0$.
+
+\begin{lstlisting}
+tipos
+    trie = ↑nodoTrie
+    nodoTrie = registro
+        car: caracter
+        primogenito: trie
+        sigHermano: trie
+    freg
+
+procedimiento contarPalabrasYLongitudMaximaTrie(ent t: trie;
+                                                sal numPalabras, maxLong: natural)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Si el Trie almacena las palabras \texttt{"sol"}, \texttt{"ola"}, \texttt{"sola"} y \texttt{"solapa"}, el procedimiento devolverá \texttt{numPalabras = 4} y \texttt{maxLong = 6} (correspondiente a \texttt{"solapa"}).
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(N)$ en el caso peor, siendo $N$ el número total de nodos del Trie, visitando cada nodo exactamente una vez. Coste espacial adicional $O(L_{\max} + A)$ en la pila de recursión (o $O(L_{\max})$ si se itera en hermanos), donde $L_{\max}$ es la longitud máxima de palabra y $A$ el tamaño del alfabeto.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 82: insertarPalabraTrieOrdenado}{Nivel 1 --- Calentamiento en Tries}
+\textbf{Descripción del problema:}
+Se dispone de un Trie donde la lista de hijos de cada nodo (encadenada mediante \texttt{primogenito} y \texttt{sigHermano}) se mantiene estrictamente ordenada de menor a mayor según el código ASCII del carácter \texttt{car}, cumpliéndose que la marca de fin de palabra \texttt{'\$'} es estrictamente menor que cualquier letra del alfabeto (\texttt{'\$' < 'a' < ... < 'z'}).
+
+Implementar el procedimiento \texttt{insertarPalabraTrieOrdenado} que reciba el Trie \texttt{t}, una cadena no vacía \texttt{c} (de longitud $\ge 1$ que no contiene el carácter \texttt{'\$'}) y añada la palabra \texttt{c} al Trie manteniendo el orden alfabético en todas las listas de hermanos. El parámetro booleano de salida \texttt{insertada} debe valer \texttt{verdad} si la palabra no pertenecía previamente al Trie y ha sido añadida, o \texttt{falso} si la palabra ya existía en \texttt{t} (en cuyo caso el Trie no debe modificarse ni reservarse memoria innecesaria). Recuerde que en el pseudocódigo oficial de la asignatura las cadenas se indexan desde $1$ hasta \texttt{long(c)}.
+
+\begin{lstlisting}
+tipos
+    trie = ↑nodoTrie
+    nodoTrie = registro
+        car: caracter
+        primogenito: trie
+        sigHermano: trie
+    freg
+
+procedimiento insertarPalabraTrieOrdenado(e/s t: trie; ent c: cadena;
+                                          sal insertada: booleano)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Si \texttt{t} contiene \texttt{"mar"} y \texttt{"masa"}, al invocar \texttt{insertarPalabraTrieOrdenado(t, "ma", ok)} se recorrerán los nodos \texttt{'m'} y \texttt{'a'}, y al principio de la lista de hijos de \texttt{'a'} (antes de \texttt{'r'} y \texttt{'s'}) se insertará un nuevo nodo con \texttt{car = '\$'}, devolviendo \texttt{ok = verdad}. Si se vuelve a insertar \texttt{"mar"}, devolverá \texttt{ok = falso}.
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(\text{long}(c) \cdot A)$ en el caso peor (donde $A$ es el número máximo de hermanos en un nivel), realizando un único descenso por los caracteres de \texttt{c} sin buscar previamente si la palabra existe antes de insertar.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 83: autocompletarPrefijoMasCortoUnico}{Nivel 1 --- Calentamiento en Tries}
+\textbf{Descripción del problema:}
+En un sistema de autocompletado basado en un Trie, se desea conocer cuántas letras de una palabra \texttt{p} (de longitud $\ge 1$, que se sabe con certeza que pertenece al Trie) necesita escribir el usuario como mínimo para que \texttt{p} sea la \textbf{única} palabra del diccionario que comienza por dicho prefijo. Si incluso escribiendo todas las letras de \texttt{p} existen otras palabras más largas en el Trie que tienen a \texttt{p} como prefijo propio (por ejemplo, \texttt{p = "sol"} cuando también existe \texttt{"solar"}), entonces ningún prefijo de letras de \texttt{p} la identifica sin necesidad de pulsar el delimitador de fin de palabra, por lo que la función deberá devolver $0$.
+
+Implementar la función \texttt{autocompletarPrefijoMasCortoUnico} que calcule dicha longitud mínima en una única bajada-subida por el camino de \texttt{p} en el Trie.
+
+\begin{lstlisting}
+tipos
+    trie = ↑nodoTrie
+    nodoTrie = registro
+        car: caracter
+        primogenito: trie
+        sigHermano: trie
+    freg
+
+funcion autocompletarPrefijoMasCortoUnico(ent t: trie; ent p: cadena) devuelve natural
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+En un Trie con las palabras \texttt{"casa"}, \texttt{"caso"}, \texttt{"castillo"} y \texttt{"castor"}:
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item Para \texttt{p = "casa"} devuelve $4$ (el prefijo \texttt{"cas"} es compartido, pero \texttt{"casa"} ya es único en el cuarto carácter).
+    \item Para \texttt{p = "castillo"} devuelve $5$ (el prefijo \texttt{"casti"} de longitud $5$ ya no se comparte con \texttt{"castor"}).
+    \item Si además estuviera \texttt{"casas"}, para \texttt{p = "casa"} devolvería $0$ (porque el nodo \texttt{'a'} final tiene dos hijos: \texttt{'\$'} y \texttt{'s'}).
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(\text{long}(p) \cdot A)$ en el caso peor: sólo se permite descender por el camino correspondiente a los caracteres de \texttt{p} y comprobar si cada nodo del camino tiene ramificaciones (más de un hijo), quedando prohibido recorrer subárboles ajenos al camino de \texttt{p}.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 84: listarPalabrasEnRangoLongitudTrie}{Nivel 1 --- Calentamiento en Tries}
+\textbf{Descripción del problema:}
+Dado un Trie \texttt{t} cuyas listas de hermanos están ordenadas alfabéticamente (con \texttt{'\$'} al principio de la lista de hijos cuando un prefijo es palabra) y dos naturales \texttt{minL} y \texttt{maxL} tales que $1 \le \text{minL} \le \text{maxL}$, se desea obtener en una lista enlazada simple \texttt{L} todas las palabras del Trie cuya longitud (número de letras) pertenezca al intervalo cerrado $[\text{minL}..\text{maxL}]$, ordenadas alfabéticamente de menor a mayor.
+
+Implementar el procedimiento \texttt{listarPalabrasEnRangoLongitudTrie} aplicando \textbf{poda por profundidad}: nunca se debe descender a los hijos de un nodo situado a profundidad \texttt{maxL} (salvo para comprobar si tiene el hijo marca \texttt{'\$'}).
+
+\begin{lstlisting}
+tipos
+    trie = ↑nodoTrie
+    nodoTrie = registro
+        car: caracter
+        primogenito: trie
+        sigHermano: trie
+    freg
+
+    listaCadenas = ↑nodoCadena
+    nodoCadena = registro
+        palabra: cadena
+        sig: listaCadenas
+    freg
+
+procedimiento listarPalabrasEnRangoLongitudTrie(ent t: trie; ent minL, maxL: natural;
+                                                sal L: listaCadenas)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Si el Trie contiene \texttt{"a"}, \texttt{"al"}, \texttt{"ala"}, \texttt{"alameda"}, \texttt{"sol"} y \texttt{"solar"}, y se invoca con \texttt{minL = 2} y \texttt{maxL = 3}, la lista \texttt{L} resultante será \texttt{"al" -> "ala" -> "sol" -> nil} (no se explora \texttt{"meda"} debajo de \texttt{"ala"}).
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal proporcional al número de nodos del Trie situados a nivel $\le \text{maxL} + 1$, con inserción en \texttt{L} en tiempo $O(1)$ por palabra (manteniendo un puntero al último nodo de \texttt{L} o recorriendo en orden inverso).
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 85: eliminarPalabrasDeLongitudExactaTrie}{Nivel 1 --- Calentamiento en Tries}
+\textbf{Descripción del problema:}
+Dado un Trie \texttt{t} y un natural $K \ge 1$, implementar el procedimiento \texttt{eliminarPalabrasDeLongitudExactaTrie} que elimine del Trie todas las palabras que tengan exactamente $K$ letras, devolviendo en \texttt{borradas} el número de palabras eliminadas.
+
+Al eliminar una palabra de longitud $K$, se debe liberar con \texttt{disponer} su nodo marca \texttt{'\$'} (situado en el nivel $K+1$) y, al regresar de la recursión, liberar también todos los nodos antecesores que hayan quedado \textbf{huérfanos} (sin ningún hijo, es decir, con \texttt{primogenito = nil}), de modo que en el Trie no quede ninguna rama inútil que no conduzca a ningún \texttt{'\$'}.
+
+\begin{lstlisting}
+tipos
+    trie = ↑nodoTrie
+    nodoTrie = registro
+        car: caracter
+        primogenito: trie
+        sigHermano: trie
+    freg
+
+procedimiento eliminarPalabrasDeLongitudExactaTrie(e/s t: trie; ent K: natural;
+                                                   sal borradas: natural)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Si el Trie contiene \texttt{"mar"}, \texttt{"marinero"} y \texttt{"sol"}, y se invoca con $K = 3$:
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item En la rama de \texttt{"mar"}, se libera el nodo \texttt{'\$'} hijo de \texttt{'r'}, pero los nodos \texttt{'m'}, \texttt{'a'} y \texttt{'r'} se conservan porque \texttt{'r'} aún tiene el hijo \texttt{'i'} de \texttt{"marinero"}.
+    \item En la rama de \texttt{"sol"}, tras liberar el nodo \texttt{'\$'}, quedan sin hijos \texttt{'l'}, luego \texttt{'o'} y luego \texttt{'s'}, liberándose todos ellos con \texttt{disponer}. Se devuelve \texttt{borradas = 2}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(N_{K+1})$ acotado por el número de nodos hasta profundidad $K+1$, en una sola pasada y sin dejar fugas de memoria.
+\end{cajaEjercicio}
+
+% =========================================================================
+% NIVEL 2: EJERCICIOS 86 AL 90
+% =========================================================================
+\newpage
+\section*{Nivel 2 --- Tries Avanzados y Montículos Estáticos (Ejercicios 86--90)}
+
+\begin{cajaEjercicio}{Ejercicio 86: fusionarDosTriesInPlace}{Nivel 2 --- Tries Avanzados y Montículos}
+\textbf{Descripción del problema:}
+Dados dos Tries \texttt{t1} y \texttt{t2} cuyas listas de hermanos en cada nivel están estrictamente ordenadas por el campo \texttt{car} (con \texttt{'\$'} menor que cualquier letra), implementar el procedimiento \texttt{fusionarDosTriesInPlace} que incorpore dentro de \texttt{t1} todas las palabras almacenadas en \texttt{t2}, dejando \texttt{t2 = nil}.
+
+La operación debe realizarse \textbf{estrictamente in-place (cero llamadas a \texttt{nuevoDato})}:
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item Si un nodo de \texttt{t2} tiene un carácter \texttt{car} que \textbf{no existe} en la lista de hermanos actual de \texttt{t1}, dicho nodo (junto con todo su subárbol \texttt{primogenito} íntegro) se desengancha de \texttt{t2} y se enlaza directamente en la posición ordenada correspondiente de \texttt{t1} en tiempo $O(1)$.
+    \item Si el carácter \texttt{car} \textbf{ya existe} tanto en \texttt{t1} como en \texttt{t2}, se fusionan recursivamente sus listas de hijos (\texttt{primogenito}) y se libera con \texttt{disponer} el nodo redundante de \texttt{t2}.
+\end{itemize}
+
+\begin{lstlisting}
+tipos
+    trie = ↑nodoTrie
+    nodoTrie = registro
+        car: caracter
+        primogenito: trie
+        sigHermano: trie
+    freg
+
+procedimiento fusionarDosTriesInPlace(e/s t1, t2: trie)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Si \texttt{t1} contiene \texttt{"casa"} y \texttt{t2} contiene \texttt{"caso"} y \texttt{"luna"}, los nodos \texttt{'c'}, \texttt{'a'} y \texttt{'s'} de \texttt{t2} coinciden con los de \texttt{t1} y se liberan con \texttt{disponer}; el nodo \texttt{'o'} (con su hijo \texttt{'\$'}) de \texttt{t2} se engancha como hermano de \texttt{'a'} bajo \texttt{'s'}; y el nodo raíz \texttt{'l'} de \texttt{t2} (con toda la rama \texttt{"una\$"} colgando de él) se engancha en $O(1)$ como hermano de \texttt{'c'} en \texttt{t1} sin recorrer sus descendientes. Al terminar, \texttt{t2 = nil}.
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal proporcional únicamente al número de nodos situados en los prefijos comunes a ambos Tries, $O(|\text{prefijos}(\texttt{t1}) \cap \text{prefijos}(\texttt{t2})| \cdot A)$. Prohibido usar \texttt{nuevoDato}.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 87: buscarConComodinEnTrie}{Nivel 2 --- Tries Avanzados y Montículos}
+\textbf{Descripción del problema:}
+Dado un Trie ordenado \texttt{t} y una cadena no vacía \texttt{pat} que actúa como patrón de búsqueda y puede contener letras minúsculas (\texttt{'a'}..\texttt{'z'}) y el carácter comodín \texttt{'?'} (que representa la coincidencia con \textbf{exactamente una letra cualquiera} del alfabeto, pero nunca con la marca \texttt{'\$'}), implementar el procedimiento \texttt{buscarConComodinEnTrie} que devuelva en una lista enlazada ordenada \texttt{L} todas las palabras del Trie que encajen exactamente con el patrón \texttt{pat}.
+
+\begin{lstlisting}
+tipos
+    trie = ↑nodoTrie
+    nodoTrie = registro
+        car: caracter
+        primogenito: trie
+        sigHermano: trie
+    freg
+
+    listaCadenas = ↑nodoCadena
+    nodoCadena = registro
+        palabra: cadena
+        sig: listaCadenas
+    freg
+
+procedimiento buscarConComodinEnTrie(ent t: trie; ent pat: cadena;
+                                     sal L: listaCadenas)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Si el Trie contiene \texttt{"cama"}, \texttt{"casa"}, \texttt{"capa"}, \texttt{"copa"}, \texttt{"cosa"} y \texttt{"casas"}, y el patrón es \texttt{pat = "c?sa"}, el procedimiento devolverá la lista \texttt{"casa" -> "cosa" -> nil}. (Nótese que \texttt{"casas"} no coincide porque tiene longitud 5 y el patrón tiene longitud 4).
+
+\textbf{Requisitos de eficiencia:}
+Cuando el carácter actual del patrón sea una letra concreta (distinta de \texttt{'?'}), sólo se debe descender por el hijo que coincida con esa letra (aprovechando además que los hermanos están ordenados para detener la búsqueda en la lista de hermanos en cuanto \texttt{car > letra}).
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 88: cambiarPrioridadEnMonticuloMinimos}{Nivel 2 --- Tries Avanzados y Montículos}
+\textbf{Descripción del problema:}
+Un montículo binario de mínimos (\textit{min-heap}) se representa de forma estática mediante un registro con un vector \texttt{datos} indexado de $1$ a \texttt{maxNum} y un campo natural \texttt{num} que indica el número actual de elementos ($0 \le \text{num} \le \text{maxNum}$). En esta representación, para todo nodo en posición $i$, su padre está en $i \text{ div } 2$, su hijo izquierdo en $2i$ y su hijo derecho en $2i + 1$, cumpliéndose que $\texttt{datos}[i \text{ div } 2].\text{prio} \le \texttt{datos}[i].\text{prio}$.
+
+Implementar el procedimiento \texttt{cambiarPrioridadEnMonticuloMinimos} que, dado un montículo \texttt{m}, un índice válido $i \in [1..\text{m.num}]$ y una nueva prioridad \texttt{nuevaPrio}, actualice la prioridad del elemento en la posición $i$ y restaure la propiedad de orden del montículo de mínimos haciendo que el elemento \textit{flote} hacia la raíz o se \textit{hunda} hacia las hojas según corresponda.
+
+\begin{lstlisting}
+constantes
+    maxNum = 1000
+
+tipos
+    elemMonticulo = registro
+        idTarea: natural
+        prio: entero
+    freg
+    monticuloMin = registro
+        datos: vector [1..maxNum] de elemMonticulo
+        num: natural
+    freg
+
+procedimiento cambiarPrioridadEnMonticuloMinimos(e/s m: monticuloMin;
+                                                 ent i: natural; ent nuevaPrio: entero)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+En un montículo cuyas prioridades en \texttt{datos[1..6]} son \texttt{[10, 20, 15, 30, 40, 25]}:
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item Si se invoca con $i = 5$ (prioridad actual $40$) y \texttt{nuevaPrio = 5}, como $5 < 40$, el elemento flota intercambiándose con su padre en $i=2$ ($20$) y luego con la raíz en $i=1$ ($10$), quedando las prioridades \texttt{[5, 10, 15, 30, 20, 25]}.
+    \item Si sobre el montículo original se invoca con $i = 1$ ($10$) y \texttt{nuevaPrio = 28}, el elemento se hunde intercambiándose con el menor de sus hijos ($i=3$, prioridad $15$) y después con $i=6$ ($25$), quedando \texttt{[15, 20, 25, 30, 40, 28]}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(\log(\text{m.num}))$ en el caso peor y coste espacial adicional $O(1)$.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 89: eliminarTodosMenoresUmbralMonticulo}{Nivel 2 --- Tries Avanzados y Montículos}
+\textbf{Descripción del problema:}
+Dado un montículo binario de mínimos estático \texttt{m} de números enteros y un entero \texttt{umbral}, se desea extraer del montículo todos los elementos que sean estrictamente menores que \texttt{umbral} ($< \text{umbral}$), devolviéndolos en una lista enlazada \texttt{L} ordenada de menor a mayor, y dejando en \texttt{m} un montículo válido con los elementos $\ge \text{umbral}$.
+
+Implementar el procedimiento \texttt{eliminarTodosMenoresUmbralMonticulo} apoyándose en los procedimientos auxiliares \texttt{hundir} y \texttt{desencolarMinimo} (que debe implementar también en su respuesta).
+
+\begin{lstlisting}
+constantes
+    maxNum = 1000
+
+tipos
+    monticuloMin = registro
+        datos: vector [1..maxNum] de entero
+        num: natural
+    freg
+    lista = ↑nodoLista
+    nodoLista = registro
+        dato: entero
+        sig: lista
+    freg
+
+procedimiento eliminarTodosMenoresUmbralMonticulo(e/s m: monticuloMin; ent umbral: entero;
+                                                  sal L: lista)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Si \texttt{m} contiene \texttt{[2, 7, 4, 12, 9, 15]} y \texttt{umbral = 8}, el procedimiento extraerá sucesivamente el mínimo mientras la raíz del montículo sea $< 8$, obteniendo \texttt{L = 2 -> 4 -> 7 -> nil} y dejando en \texttt{m} un montículo válido con los elementos $\{9, 12, 15\}$.
+
+\textbf{Requisitos de eficiencia:}
+Si hay $k$ elementos menores que \texttt{umbral}, el coste temporal debe ser $O(k \log N)$ en el caso peor (y $O(1)$ si ningún elemento es menor que \texttt{umbral}, consultando únicamente \texttt{m.datos[1]}).
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 90: convertirMonticuloEnArbolBinarioPunteros}{Nivel 2 --- Tries Avanzados y Montículos}
+\textbf{Descripción del problema:}
+Dado un montículo estático almacenado en un registro \texttt{m} con \texttt{datos[1..m.num]}, se desea construir su representación dinámica equivalente como un árbol binario enlazado mediante punteros en el que cada nodo contiene, además de \texttt{dato}, \texttt{izq} y \texttt{der}, un puntero \texttt{padre} que apunta a su nodo padre en el árbol (o \texttt{nil} en el caso de la raíz).
+
+Implementar el procedimiento \texttt{convertirMonticuloEnArbolBinarioPunteros} que construya dicho árbol en tiempo estrictamente lineal $O(N)$ (siendo $N = \text{m.num}$) mediante inmersión recursiva directa por índice $i \to (2i, 2i+1)$, sin realizar inserciones sucesivas desde la raíz ni divisiones enteras repetidas.
+
+\begin{lstlisting}
+constantes
+    maxNum = 1000
+
+tipos
+    monticulo = registro
+        datos: vector [1..maxNum] de entero
+        num: natural
+    freg
+    arbinConPadre = ↑nodoArbinP
+    nodoArbinP = registro
+        dato: entero
+        padre, izq, der: arbinConPadre
+    freg
+
+procedimiento convertirMonticuloEnArbolBinarioPunteros(ent m: monticulo;
+                                                       sal a: arbinConPadre)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Si \texttt{m.num = 4} y \texttt{m.datos[1..4] = [3, 8, 5, 12]}, la raíz tendrá \texttt{dato = 3, padre = nil}, su hijo izquierdo \texttt{dato = 8, padre = ↑(nodo 3)}, su hijo derecho \texttt{dato = 5, padre = ↑(nodo 3)}, y el hijo izquierdo del nodo $8$ tendrá \texttt{dato = 12, padre = ↑(nodo 8)}.
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(N)$ (tiempo constante $O(1)$ por cada nodo creado) y coste espacial en pila de recursión $O(\log N)$ gracias a que el árbol de un montículo es casi-completo.
+\end{cajaEjercicio}
+
+% =========================================================================
+% NIVEL 3: EJERCICIOS 91 AL 95
+% =========================================================================
+\newpage
+\section*{Nivel 3 --- Problemas Híbridos de Nivel Examen Estándar (Ejercicios 91--95)}
+
+\begin{cajaEjercicio}{Ejercicio 91: agruparColaPrioridadEnListasPorTramo}{Nivel 3 --- Híbrido Cola + Lista Multinivel}
+\textbf{Descripción del problema:}
+Una plataforma logística recibe una cola dinámica \texttt{c} (con punteros \texttt{pri} y \texttt{ult}) de peticiones de compra. Cada nodo de la cola contiene el identificador del pedido (\texttt{id}), el nombre de su \texttt{categoria} (cadena), su \texttt{coste} (real positivo $\le \text{maxPresupuesto}$) y el puntero \texttt{sig}.
+
+Se desea vaciar por completo la cola \texttt{c} (dejando \texttt{c.pri = nil} y \texttt{c.ult = nil}) y organizar todas sus peticiones en una estructura multinivel de categorías \texttt{Lcat}, ordenada alfabéticamente de menor a mayor por \texttt{nombreCat}. Dentro de cada categoría, las peticiones se agrupan en una lista enlazada de \textbf{lotes} (\texttt{listaLotes}). Al procesar una petición de la cola:
+\begin{enumerate}[leftmargin=1.8em, itemsep=0.1em]
+    \item Se busca (o se crea en orden alfabético si no existía) su categoría en \texttt{Lcat}.
+    \item Si el \textbf{último lote} abierto de esa categoría puede asumir el \texttt{coste} de la petición sin que su \texttt{sumaCostes} supere \texttt{maxPresupuesto}, el nodo petición desencolado se engancha al final de ese lote y se incrementa \texttt{sumaCostes}.
+    \item En caso contrario (o si la categoría acaba de crearse), se abre un nuevo lote al final de la lista de lotes de esa categoría conteniendo esa petición.
+\end{enumerate}
+\textbf{Restricción de memoria:} Los nodos de tipo \texttt{nodoPeticion} \textbf{no pueden copiarse ni crearse con \texttt{nuevoDato}}; deben reutilizarse exactamente los mismos nodos desencolados de \texttt{c} reasignando sus punteros \texttt{sig}. Solo está permitido usar \texttt{nuevoDato} para crear nodos de categoría (\texttt{nodoCat}) y cabeceras de lote (\texttt{nodoLote}).
+
+\begin{lstlisting}
+tipos
+    listaPet = ↑nodoPeticion
+    nodoPeticion = registro
+        id: natural
+        categoria: cadena
+        coste: real
+        sig: listaPet
+    freg
+    colaPet = registro
+        pri, ult: listaPet
+    freg
+
+    listaLotes = ↑nodoLote
+    nodoLote = registro
+        sumaCostes: real
+        primeraPet, ultimaPet: listaPet
+        sigLote: listaLotes
+    freg
+
+    listaCategorias = ↑nodoCat
+    nodoCat = registro
+        nombreCat: cadena
+        priLote, ultLote: listaLotes
+        sigCat: listaCategorias
+    freg
+
+procedimiento agruparColaPrioridadEnListasPorTramo(e/s c: colaPet; ent maxPresupuesto: real;
+                                                   sal Lcat: listaCategorias)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Si \texttt{maxPresupuesto = 100.0} y en la cola vienen tres peticiones de \texttt{"libros"} con costes $60.0$, $30.0$ y $50.0$, y una de \texttt{"arte"} con coste $40.0$, entonces \texttt{Lcat} tendrá primero \texttt{"arte"} (con 1 lote de suma $40.0$) y luego \texttt{"libros"} con 2 lotes: el primero agrupará los dos primeros nodos ($60.0 + 30.0 = 90.0 \le 100.0$) y el segundo contendrá el tercer nodo ($50.0$).
+
+\textbf{Requisitos de eficiencia:}
+Inserción en el último lote de cada categoría en tiempo $O(1)$ gracias a los punteros \texttt{ultLote} y \texttt{ultimaPet}. Cero llamadas a \texttt{nuevoDato} para nodos de petición.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 92: indexarArbolBinarioEnTablaHashNiveles}{Nivel 3 --- Híbrido Árbol Binario + Tabla Hash}
+\textbf{Descripción del problema:}
+Se dispone de un árbol binario general \texttt{a} cuyos nodos almacenan pares \texttt{(clave: cadena, valor: entero)} y de una tabla hash abierta \texttt{T} representada como un vector de $M$ listas enlazadas de desbordamiento (\texttt{vector [1..M] de listaHash}). Se dispone asimismo de una función ya implementada \texttt{funcion h(ent c: cadena) devuelve natural} que devuelve un índice entre $1$ y $M$ en tiempo $O(1)$.
+
+Implementar el procedimiento \texttt{indexarArbolBinarioEnTablaHashNiveles} que recorra el árbol \texttt{a}, \textbf{desenganche y elimine únicamente las hojas originales} de \texttt{a} (sin eliminar los nodos internos que se queden sin hijos como consecuencia de borrar sus hojas), e incorpore la información de cada hoja eliminada en la tabla hash \texttt{T} de acuerdo con la siguiente regla:
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item Si la \texttt{clave} de la hoja ya existe en la lista de colisiones \texttt{T[h(clave)]}, se suma su \texttt{valor} al campo \texttt{valorAcumulado} del nodo existente en la tabla hash y se incrementa en $1$ su contador \texttt{numApariciones}.
+    \item Si la \texttt{clave} no existía en \texttt{T[h(clave)]}, se inserta un nuevo nodo en dicha cubeta con \texttt{valorAcumulado = valor} y \texttt{numApariciones = 1}.
+    \item En ambos casos, el nodo hoja del árbol binario debe liberarse con \texttt{disponer} y el puntero desde su padre en el árbol debe quedar a \texttt{nil}.
+\end{itemize}
+
+\begin{lstlisting}
+constantes
+    M = 101
+
+tipos
+    arbin = ↑nodoArbin
+    nodoArbin = registro
+        clave: cadena
+        valor: entero
+        izq, der: arbin
+    freg
+
+    listaHash = ↑nodoHash
+    nodoHash = registro
+        clave: cadena
+        valorAcumulado: entero
+        numApariciones: natural
+        sig: listaHash
+    freg
+    tablaHash = vector [1..M] de listaHash
+
+funcion h(ent c: cadena) devuelve natural {Ya implementada, devuelve 1..M}
+
+procedimiento indexarArbolBinarioEnTablaHashNiveles(e/s a: arbin; e/s T: tablaHash;
+                                                    sal hojasProcesadas: natural)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Si \texttt{a} tiene raíz \texttt{("A", 10)} con hijo izquierdo hoja \texttt{("B", 5)} e hijo derecho hoja \texttt{("B", 7)}, ambas hojas se eliminan del árbol (quedando \texttt{a} solo con la raíz \texttt{("A", 10)}), en la cubeta \texttt{T[h("B")]} se registra \texttt{("B", valorAcumulado = 12, numApariciones = 2)} y se devuelve \texttt{hojasProcesadas = 2}.
+
+\textbf{Requisitos de eficiencia:}
+Un único recorrido del árbol binario $O(N)$ (distinguiendo si un nodo era hoja antes de modificar sus hijos).
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 93: filtrarTrieConABBDeProhibidas}{Nivel 3 --- Híbrido Trie + ABB}
+\textbf{Descripción del problema:}
+Se dispone de un Trie \texttt{t} (con representación \texttt{primogenito}--\texttt{sigHermano} y marca \texttt{'\$'}) y de un Árbol Binario de Búsqueda (ABB) \texttt{prohibidas} que almacena cadenas ordenadas lexicográficamente.
+
+Se desea implementar el procedimiento \texttt{filtrarTrieConABBDeProhibidas} que elimine del Trie \texttt{t} (liberando con \texttt{disponer} todos los nodos que queden huérfanos o pertenezcan a subárboles eliminados) toda palabra $w$ del Trie que cumpla cualquiera de estas dos condiciones:
+\begin{enumerate}[leftmargin=1.8em, itemsep=0.1em]
+    \item La palabra completa $w$ aparece en el ABB \texttt{prohibidas} en un nodo interno (un nodo del ABB que tiene al menos un hijo).
+    \item Algún prefijo de $w$ (incluida la propia $w$) coincide con una cadena situada en un \textbf{nodo hoja} del ABB \texttt{prohibidas} (es decir, las hojas del ABB actúan como \textit{prefijos prohibidos} que invalidan cualquier palabra del Trie que empiece por ellas, permitiendo podar de golpe todo el subárbol del Trie bajo dicho prefijo).
+\end{enumerate}
+
+\begin{lstlisting}
+tipos
+    trie = ↑nodoTrie
+    nodoTrie = registro
+        car: caracter
+        primogenito: trie
+        sigHermano: trie
+    freg
+
+    abbCadenas = ↑nodoABB
+    nodoABB = registro
+        palabra: cadena
+        izq, der: abbCadenas
+    freg
+
+procedimiento filtrarTrieConABBDeProhibidas(e/s t: trie; ent prohibidas: abbCadenas)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Si el ABB \texttt{prohibidas} tiene raíz \texttt{"mar"} e hijo derecho hoja \texttt{"sol"}, y el Trie contiene \texttt{"mar"}, \texttt{"marea"}, \texttt{"sol"}, \texttt{"solar"} y \texttt{"luna"}:
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item Como \texttt{"mar"} es un nodo interno en el ABB, se elimina la palabra exacta \texttt{"mar"} del Trie (borrando su \texttt{'\$'}), pero se conserva \texttt{"marea"}.
+    \item Como \texttt{"sol"} es una \textbf{hoja} en el ABB, en cuanto el recorrido del Trie forma el prefijo \texttt{"sol"}, se poda y libera íntegramente todo el subárbol de \texttt{'l'} (eliminando tanto \texttt{"sol"} como \texttt{"solar"} de una vez).
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Búsqueda en el ABB en tiempo $O(\log |\text{ABB}|)$ en cada comprobación y liberación completa en el Trie sin dejar nodos huérfanos.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 94: reconstruirArbolNarioDesdeListaAristas}{Nivel 3 --- Híbrido Lista + Árbol $n$-ario}
+\textbf{Descripción del problema:}
+Se tiene una lista enlazada simple no ordenada \texttt{L} cuyos nodos representan las aristas dirigidas \texttt{(idPadre, idHijo)} de un árbol $n$-ario sin identificadores repetidos, junto con el natural \texttt{idRaiz} que identifica la raíz del árbol.
+
+Implementar el procedimiento \texttt{reconstruirArbolNarioDesdeListaAristas} que construya el árbol $n$-ario \texttt{a} correspondiente (en representación \texttt{primogenito}--\texttt{sigHermano}, manteniendo los hijos de cada nodo ordenados de menor a mayor por su campo \texttt{id}). A medida que una arista \texttt{(idPadre, idHijo)} de la lista \texttt{L} se utilice para añadir un hijo al nodo con identificador \texttt{idPadre}, dicho nodo de la lista \texttt{L} debe ser \textbf{desenganchado y liberado con \texttt{disponer}} inmediatamente, de modo que las búsquedas posteriores en \texttt{L} recorran cada vez menos elementos. Si el árbol es conexo y todas las aristas pertenecen a él, al finalizar \texttt{L} quedará vacía (\texttt{L = nil}).
+
+\begin{lstlisting}
+tipos
+    listaAristas = ↑nodoArista
+    nodoArista = registro
+        idPadre, idHijo: natural
+        sig: listaAristas
+    freg
+
+    arbolNario = ↑nodoNario
+    nodoNario = registro
+        id: natural
+        primogenito, sigHermano: arbolNario
+    freg
+
+procedimiento reconstruirArbolNarioDesdeListaAristas(e/s L: listaAristas; ent idRaiz: natural;
+                                                     sal a: arbolNario)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Si \texttt{idRaiz = 1} y \texttt{L = (2, 5) -> (1, 3) -> (1, 2) -> (2, 4) -> nil}, al construir la raíz $1$ se extraen y liberan de \texttt{L} las aristas \texttt{(1, 3)} y \texttt{(1, 2)}, insertando como hijos de $1$ los nodos $2$ y $3$ en orden ($2$ como \texttt{primogenito} y $3$ como \texttt{sigHermano}). A continuación, al expandir recursivamente el nodo $2$, sólo quedan en \texttt{L} las aristas \texttt{(2, 5)} y \texttt{(2, 4)}, que se extraen y liberan para colgar los hijos $4$ y $5$ bajo $2$.
+
+\textbf{Requisitos de eficiencia:}
+Liberación inmediata con \texttt{disponer} de cada arista consumida de \texttt{L} durante la extracción de hijos de cada nodo e inserción ordenada en la lista de hermanos.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 95: sincronizarABBConListaModificaciones}{Nivel 3 --- Híbrido ABB + Lista Ordenada}
+\textbf{Descripción del problema:}
+El inventario de un almacén está almacenado en un Árbol Binario de Búsqueda \texttt{inventario} ordenado por \texttt{codigo} de producto (con \texttt{stock > 0}). Al final del día se recibe una lista enlazada \texttt{Lmod} de transacciones \texttt{(codigo, variacion: entero)}, ordenada de menor a mayor por \texttt{codigo}, donde \texttt{variacion} puede ser positiva (entrada de mercancía) o negativa (venta), y \textbf{pueden aparecer varios nodos consecutivos con el mismo \texttt{codigo}}.
+
+Implementar el procedimiento \texttt{sincronizarABBConListaModificaciones} que aplique los lotes de transacciones sobre el ABB \texttt{inventario} cumpliendo las siguientes reglas:
+\begin{enumerate}[leftmargin=1.8em, itemsep=0.1em]
+    \item Todas las transacciones consecutivas de \texttt{Lmod} que compartan un mismo \texttt{codigo} deben agruparse sumando sus variaciones netas $\Delta$ antes de acceder al ABB (un único acceso al ABB por cada código distinto de la lista).
+    \item Si el \texttt{codigo} \textbf{existe} en el ABB, se actualiza su \texttt{stock := stock + }$\Delta$. Si tras la actualización resulta $\text{stock} \le 0$, el producto debe \textbf{eliminarse del ABB} (manteniendo la propiedad de ABB y usando \texttt{disponer}). Todos los nodos de \texttt{Lmod} de ese código se eliminan y liberan con \texttt{disponer}.
+    \item Si el \texttt{codigo} \textbf{no existe} en el ABB y la variación neta acumulada es estrictamente positiva ($\Delta > 0$), se inserta un nuevo producto en el ABB con \texttt{(codigo, stock = }$\Delta$\texttt{)} y se eliminan y liberan de \texttt{Lmod} los nodos de ese código.
+    \item Si el \texttt{codigo} \textbf{no existe} en el ABB y $\Delta \le 0$ (incidencia: intento de dejar en negativo o cero un producto inexistente), el ABB no se modifica y en la lista \texttt{Lmod} debe \textbf{conservarse exactamente un nodo} con ese \texttt{codigo} y con \texttt{variacion = }$\Delta$ (liberando los nodos repetidos sobrantes de ese código si había más de uno), para que \texttt{Lmod} contenga al terminar el registro compacto de incidencias.
+\end{enumerate}
+
+\begin{lstlisting}
+tipos
+    abbStock = ↑nodoProducto
+    nodoProducto = registro
+        codigo: natural
+        stock: entero
+        izq, der: abbStock
+    freg
+
+    listaMod = ↑nodoMod
+    nodoMod = registro
+        codigo: natural
+        variacion: entero
+        sig: listaMod
+    freg
+
+procedimiento sincronizarABBConListaModificaciones(e/s inventario: abbStock;
+                                                   e/s Lmod: listaMod)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Si el ABB tiene el producto $(10, \text{stock } 5)$ y \texttt{Lmod} es \texttt{(10, -3) -> (10, -4) -> (20, -2) -> (20, -1) -> (30, +8) -> nil}:
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item Código $10$: $\Delta = -7$. Existe en ABB $\to \text{stock} = 5 - 7 = -2 \le 0 \to$ se borra el nodo $10$ del ABB y se liberan ambos nodos de $10$ en \texttt{Lmod}.
+    \item Código $20$: $\Delta = -3 \le 0$. No existe en ABB $\to$ incidencia: se compacta en un solo nodo \texttt{(20, -3)} que permanece en \texttt{Lmod}.
+    \item Código $30$: $\Delta = +8 > 0$. No existe en ABB $\to$ se inserta $(30, 8)$ en el ABB y se libera de \texttt{Lmod}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Un único recorrido lineal sobre \texttt{Lmod} $O(|L_{\text{mod}}|)$ y a lo sumo una operación en el ABB $O(h)$ por cada código distinto presente en \texttt{Lmod}.
+\end{cajaEjercicio}
+
+% =========================================================================
+% NIVEL 4: EJERCICIOS 96 AL 100
+% =========================================================================
+\newpage
+\section*{Nivel 4 --- Simulacros ``Boss'' de Examen Completo (Ejercicios 96--100)}
+
+\begin{cajaEjercicio}{Ejercicio 96: purgarYRebalancearABBAumentadoConHistorico}{Nivel 4 --- Simulacro Boss de Examen}
+\textbf{Descripción del problema:}
+Se dispone de un Árbol Binario de Búsqueda (ABB) aumentado \texttt{a}, ordenado estrictamente de menor a mayor por el campo \texttt{clave}. Cada nodo almacena además una \texttt{prioridad} entera y dos campos aumentados que resumen la información de su subárbol (incluyéndose a sí mismo):
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \texttt{cardinal}: número total de nodos en su subárbol ($1 + \text{cardinal}(\text{izq}) + \text{cardinal}(\text{der})$).
+    \item \texttt{maxPrioSub}: el valor máximo del campo \texttt{prioridad} entre todos los nodos de su subárbol.
+\end{itemize}
+Implementar el procedimiento \texttt{purgarYRebalancearABBAumentadoConHistorico} que, dado el ABB aumentado \texttt{a} y un entero \texttt{minPrio}, elimine del ABB todos los nodos cuya \texttt{prioridad} sea estrictamente menor que \texttt{minPrio} ($\text{prioridad} < \text{minPrio}$) y construya con ellos una lista simple \texttt{Lpurgados} ordenada de menor a mayor por \texttt{clave}, cumpliendo simultáneamente las tres condiciones siguientes:
+\begin{enumerate}[leftmargin=1.8em, itemsep=0.1em]
+    \item \textbf{Poda en $O(1)$ mediante el campo aumentado:} Si un subárbol tiene $\texttt{maxPrioSub} < \texttt{minPrio}$, significa que \textbf{todos} los nodos de ese subárbol deben ser purgados. En cambio, si todos los nodos de un subárbol superan o igualan el umbral (o para evitar explorar ramas innecesarias si el enunciado pidiera el caso complementario), debe aprovechar la estructura. En particular, cuando $\texttt{maxPrioSub} < \texttt{minPrio}$, todo el subárbol se desengancha del ABB y se aplana en in-orden directamente a la lista \texttt{Lpurgados} sin realizar reenganches intermedios de borrado en el ABB.
+    \item \textbf{Cero llamadas a \texttt{nuevoDato} y cero llamadas a \texttt{disponer}:} Los nodos eliminados del ABB \textbf{no se liberan ni se copian}; se reutilizan exactamente los mismos registros \texttt{nodoABB} para formar la lista \texttt{Lpurgados} encadenándolos a través de su puntero \texttt{der} (y poniendo \texttt{izq = nil}, \texttt{cardinal = 1} y \texttt{maxPrioSub = prioridad} en cada nodo de la lista).
+    \item \textbf{Restauración exacta del invariante aumentado:} Todos los nodos que permanezcan en el ABB \texttt{a} deben conservar la propiedad de orden por \texttt{clave} y tener sus campos \texttt{cardinal} y \texttt{maxPrioSub} perfectamente actualizados al finalizar.
+\end{enumerate}
+
+\begin{lstlisting}
+tipos
+    abbAum = ↑nodoABB
+    nodoABB = registro
+        clave: natural
+        prioridad: entero
+        cardinal: natural
+        maxPrioSub: entero
+        izq, der: abbAum
+    freg
+
+procedimiento purgarYRebalancearABBAumentadoConHistorico(e/s a: abbAum; ent minPrio: entero;
+                                                         sal Lpurgados: abbAum)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Si la raíz tiene \texttt{(clave=50, prio=20)}, su subárbol izquierdo tiene raíz \texttt{(25, prio=5, maxPrioSub=8)} con hijos \texttt{(10, prio=8)} y \texttt{(30, prio=3)}, y su hijo derecho es \texttt{(70, prio=15)}, al invocar con \texttt{minPrio = 10}: el subárbol izquierdo completo tiene $\text{maxPrioSub} = 8 < 10$, por lo que se desengancha de la raíz $50$ y se convierte in-place en la lista ordenada \texttt{10 -> 25 -> 30 -> nil} usando los punteros \texttt{der}; la raíz $50$ actualiza su \texttt{cardinal = 2} y \texttt{maxPrioSub = 20}.
+
+\textbf{Requisitos de eficiencia:}
+Un único recorrido en orden (o in-orden inverso para insertar por cabeza en $O(1)$) sin usar \texttt{nuevoDato} ni \texttt{disponer}, reajustando \texttt{cardinal} y \texttt{maxPrioSub} en tiempo $O(1)$ por nodo visitado en el camino de regreso.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 97: reorganizarAlmacenNarioEnPallets}{Nivel 4 --- Simulacro Boss de Examen}
+\textbf{Descripción del problema:}
+La estructura jerárquica de un almacén logístico se modela como un árbol $n$-ario en representación \texttt{primogenito}--\texttt{sigHermano}. En este árbol:
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item Los \textbf{nodos hoja} (\texttt{primogenito = nil} en el árbol de entrada) representan \textbf{cajas individuales}, identificadas por su \texttt{codigo}, su \texttt{peso} (real $> 0$) y un booleano \texttt{esFragil}.
+    \item Los \textbf{nodos internos} (\texttt{primogenito $\neq$ nil} en el árbol de entrada) representan \textbf{contenedores o estanterías} (en ellos \texttt{esFragil = falso}) cuyo campo \texttt{peso} almacena la suma total de los pesos de todas las cajas contenidas en su subárbol.
+\end{itemize}
+Por motivos de seguridad, se desea ejecutar el procedimiento \texttt{reorganizarAlmacenNarioEnPallets} que realice, en una única pasada en postorden sobre el almacén \texttt{almacen}, las siguientes operaciones:
+\begin{enumerate}[leftmargin=1.8em, itemsep=0.1em]
+    \item \textbf{Extracción in-place de cajas frágiles:} Toda hoja que tenga \texttt{esFragil = verdad} debe desengancharse del árbol y pasarse (reutilizando el propio nodo sin usar \texttt{nuevoDato} ni \texttt{disponer}) a una lista enlazada \texttt{palletFragil} encadenada mediante el puntero \texttt{sigHermano} (con \texttt{primogenito = nil}) y \textbf{ordenada de menor a mayor por el campo \texttt{peso}}.
+    \item \textbf{Poda de contenedores vacíos:} Si, tras extraer las cajas frágiles de sus descendientes, un contenedor interno se queda sin ningún hijo (\texttt{primogenito = nil}), dicho contenedor vacío no debe confundirse con una caja, sino que debe \textbf{eliminarse del árbol y liberarse con \texttt{disponer}} (pudiendo dejar a su vez vacío a su contenedor padre, lo que se propaga hacia arriba).
+    \item \textbf{Actualización de pesos:} Todo contenedor interno que sobreviva debe quedar con su campo \texttt{peso} actualizado exactamente a la suma de los pesos de los hijos que conserve.
+\end{enumerate}
+
+\begin{lstlisting}
+tipos
+    arbolAlmacen = ↑nodoAlmacen
+    nodoAlmacen = registro
+        codigo: natural
+        peso: real
+        esFragil: booleano
+        primogenito, sigHermano: arbolAlmacen
+    freg
+
+procedimiento reorganizarAlmacenNarioEnPallets(e/s almacen: arbolAlmacen;
+                                               sal palletFragil: arbolAlmacen)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Si el contenedor raíz $C_1$ contiene dos subcontenedores $C_2$ (con dos cajas frágiles de pesos $5.0$ y $2.0$) y $C_3$ (con una caja frágil de peso $4.0$ y una caja normal de peso $10.0$):
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item Las tres cajas frágiles se desenganchan y forman la lista ordenada \texttt{palletFragil} con pesos \texttt{2.0 -> 4.0 -> 5.0 -> nil}.
+    \item El subcontenedor $C_2$ queda vacío (\texttt{primogenito = nil}) y se libera con \texttt{disponer}.
+    \item El subcontenedor $C_3$ actualiza su \texttt{peso = 10.0}, y la raíz $C_1$ queda solo con hijo $C_3$ y \texttt{peso = 10.0}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Un único recorrido en postorden del árbol $n$-ario. Prohibido usar \texttt{nuevoDato}. Distinguir rigurosamente entre una hoja original no frágil (que se conserva) y un contenedor interno cuyos hijos han sido todos extraídos (que debe liberarse con \texttt{disponer}).
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 98: comprimirTrieEnArbolPatricia}{Nivel 4 --- Simulacro Boss de Examen}
+\textbf{Descripción del problema:}
+En un Trie comprimido (\textit{Radix Tree} o árbol \textit{PATRICIA}), cada nodo almacena una cadena \texttt{prefijo} (de uno o más caracteres) en lugar de un único carácter. Partiendo de un Trie no comprimido \texttt{t} donde inicialmente el campo \texttt{prefijo} de cada nodo contiene una cadena de longitud $1$ (una letra o la marca de fin de palabra \texttt{"\$"}), se desea comprimir el árbol in-place eliminando las cadenas lineales redundantes.
+
+Implementar el procedimiento \texttt{comprimirTrieEnArbolPatricia} que contraiga in-place todo nodo $u$ que cumpla simultáneamente:
+\begin{enumerate}[leftmargin=1.8em, itemsep=0.1em]
+    \item $u$ tiene \textbf{exactamente un único hijo} $v$ (es decir, \texttt{u↑.primogenito = v} y \texttt{v↑.sigHermano = nil}), y
+    \item ese único hijo $v$ \textbf{no es el nodo de marca de fin de palabra} (\texttt{v↑.prefijo $\neq$ "\$"}). (La marca \texttt{"\$"} siempre debe permanecer como un nodo hoja separado para distinguir claramente el fin de palabra).
+\end{enumerate}
+Cuando $u$ y $v$ se contraen, se concatena \texttt{u↑.prefijo := concat(u↑.prefijo, v↑.prefijo)}, el nodo $u$ adopta toda la lista de hijos de $v$ (\texttt{u↑.primogenito := v↑.primogenito}) y el nodo $v$ se libera con \texttt{disponer}. La contracción debe aplicarse exhaustivamente (si una rama tiene $4$ letras seguidas con un único hijo cada una, los $4$ nodos deben fundirse en un único nodo con un \texttt{prefijo} de longitud $4$ y $3$ llamadas a \texttt{disponer}). Dispone de la función primitiva \texttt{concat(c1, c2: cadena) devuelve cadena}.
+
+\begin{lstlisting}
+tipos
+    triePatricia = ↑nodoPatricia
+    nodoPatricia = registro
+        prefijo: cadena
+        primogenito, sigHermano: triePatricia
+    freg
+
+funcion concat(ent c1, c2: cadena) devuelve cadena {Ya disponible}
+
+procedimiento comprimirTrieEnArbolPatricia(e/s t: triePatricia;
+                                           sal nodosLiberados: natural)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Si el Trie almacena \texttt{"romano"}, \texttt{"romanus"} y \texttt{"romulus"} (con un carácter por nodo):
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item Los nodos iniciales \texttt{"r" -> "o" -> "m"} tienen cada uno un único hijo, por lo que se contraen en un solo nodo raíz con \texttt{prefijo = "rom"} ($2$ nodos liberados).
+    \item Su primer hijo contrae \texttt{"a" -> "n"} en \texttt{"an"} ($1$ nodo liberado), del que cuelgan \texttt{"o"} (con hijo \texttt{"\$"}) y \texttt{"u" -> "s"} contraído en \texttt{"us"} ($1$ nodo liberado, con hijo \texttt{"\$"}).
+    \item Su segundo hijo contrae \texttt{"u" -> "l" -> "u" -> "s"} en \texttt{"ulus"} ($3$ nodos liberados, con hijo \texttt{"\$"}). Total: \texttt{nodosLiberados = 7}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Coste temporal $O(N)$ en una sola pasada por el árbol, sin usar \texttt{nuevoDato}.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 99: planificadorMultinivelConEnvejecimiento}{Nivel 4 --- Simulacro Boss de Examen}
+\textbf{Descripción del problema:}
+El planificador de un sistema operativo organiza los procesos listos para ejecutar en una lista enlazada de niveles de prioridad \texttt{L}, ordenada estrictamente de menor a mayor por el campo \texttt{nivel} ($1 \le \text{nivel}_1 < \text{nivel}_2 < \dots$, donde el nivel $1$ es la prioridad máxima). Es posible que algunos niveles intermedios no existan en la lista \texttt{L} si actualmente no tienen procesos. Cada nodo de nivel contiene una cola dinámica (\texttt{pri}, \texttt{ult}) de procesos \texttt{(idProc, esperaActual, esperaMax)}.
+
+Para evitar la inanición (\textit{starvation}), periódicamente se ejecuta el procedimiento de envejecimiento \texttt{planificadorMultinivelConEnvejecimiento(L, promovidos)}:
+\begin{enumerate}[leftmargin=1.8em, itemsep=0.1em]
+    \item Para todo proceso situado en cualquier nivel $p \ge 1$, se incrementa primero su tiempo de espera en $1$: \texttt{esperaActual := esperaActual + 1}.
+    \item Si el proceso se encuentra en un nivel $p > 1$ y tras el incremento cumple $\texttt{esperaActual} \ge \texttt{esperaMax}$, el proceso \textbf{asciende inmediatamente al nivel $p - 1$}: se desencola de la cola del nivel $p$, se reinicia su contador \texttt{esperaActual := 0} y se encola al final de la cola del nivel $p - 1$. (Los procesos que ya estaban en el nivel $1$ no pueden subir a nivel $0$, por lo que permanecen en el nivel $1$).
+    \item \textbf{Importante:} Un proceso que acaba de ser promovido del nivel $p$ al nivel $p - 1$ en esta llamada \textbf{no debe volver a incrementar su espera ni volver a ser promovido} al nivel $p - 2$ durante la misma ejecución del procedimiento.
+    \item Si el nivel destino $p - 1$ no existía en la lista de niveles \texttt{L}, debe crearse e insertarse su nodo de nivel en la posición ordenada exacta. Por el contrario, si tras las promociones la cola de un nivel $p$ se queda completamente vacía, el nodo del nivel $p$ debe eliminarse de \texttt{L} y liberarse con \texttt{disponer}.
+\end{enumerate}
+\textbf{Restricción de memoria:} Prohibido usar \texttt{nuevoDato} o \texttt{disponer} sobre nodos de tipo \texttt{nodoProceso} (deben moverse mediante cirugía de punteros).
+
+\begin{lstlisting}
+tipos
+    listaProc = ↑nodoProceso
+    nodoProceso = registro
+        idProc: natural
+        esperaActual, esperaMax: natural
+        sig: listaProc
+    freg
+    colaProc = registro
+        pri, ult: listaProc
+    freg
+
+    listaNiveles = ↑nodoNivel
+    nodoNivel = registro
+        nivel: natural
+        cola: colaProc
+        sigNivel: listaNiveles
+    freg
+
+procedimiento planificadorMultinivelConEnvejecimiento(e/s L: listaNiveles;
+                                                      sal promovidos: natural)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Si \texttt{L} tiene el nivel $2$ con un proceso $P_1(id=10, espera=4, max=5)$ y el nivel $5$ con $P_2(id=20, espera=9, max=10)$: al ejecutar el procedimiento, $P_1$ pasa a espera $5 \ge 5$, por lo que se crea el nodo de nivel $1$, se mueve $P_1$ al nivel $1$ con $espera=0$ y se elimina y libera el nivel $2$ (que quedó vacío). Análogamente, se crea el nivel $4$, se mueve $P_2$ al nivel $4$ con $espera=0$ y se libera el nivel $5$. Resultado: niveles $1$ y $4$, \texttt{promovidos = 2}.
+
+\textbf{Requisitos de eficiencia:}
+Un único recorrido ascendente por la lista de niveles \texttt{L} y las colas de procesos en tiempo lineal $O(\text{total de procesos} + \text{niveles})$.
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Ejercicio 100: auditoriaCompletaArbolExpresionesConTablaSimbolos}{Nivel 4 --- Simulacro Boss de Examen}
+\textbf{Descripción del problema:}
+Un compilador representa una expresión aritmética mediante un árbol binario \texttt{expr} donde cada nodo tiene un campo \texttt{tipoNodo} (\texttt{'C'} para constante numérica real, \texttt{'V'} para variable identificada por \texttt{nombreVar}, u \texttt{'O'} para operador binario \texttt{'+'}, \texttt{'-'}, \texttt{'*'}, \texttt{'/'}) y mantiene además una tabla de símbolos organizada como un Árbol Binario de Búsqueda \texttt{tabla} ordenado alfabéticamente por \texttt{nombreVar}. Cada entrada de la tabla de símbolos contiene \texttt{(nombreVar, definida: booleano, valor: real, usos: natural)}.
+
+Implementar el procedimiento \texttt{auditoriaCompletaArbolExpresionesConTablaSimbolos} que realice en dos fases sobre \texttt{expr} y \texttt{tabla} la siguiente auditoría y optimización (\textit{constant folding}):
+\begin{enumerate}[leftmargin=1.8em, itemsep=0.1em]
+    \item \textbf{Fase 1 (Recorrido postorden y plegado de constantes in-place en \texttt{expr}):}
+    \begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+        \item Cada vez que se visite una hoja de tipo variable (\texttt{tipoNodo = 'V'}) en \texttt{expr}, se debe buscar su \texttt{nombreVar} en el ABB \texttt{tabla} (si la variable no figuraba en \texttt{tabla}, se inserta en el ABB con \texttt{definida = falso, valor = 0.0, usos = 1}; si ya existía, se incrementa en $1$ su contador \texttt{usos}). Si la variable tiene \texttt{definida = verdad}, la propia hoja del árbol de expresión se transforma in-place en un nodo constante (\texttt{tipoNodo := 'C'}, \texttt{valConst := valor} de la tabla).
+        \item Para todo nodo operador (\texttt{tipoNodo = 'O'}), una vez procesados recursivamente sus hijos izquierdo y derecho, si \textbf{ambos hijos son ahora hojas constantes (\texttt{tipoNodo = 'C'})}:
+        \begin{itemize}[leftmargin=1.2em, itemsep=0.05em]
+            \item Si el operador es \texttt{'/'} y el valor del hijo derecho es $0.0$, \textbf{no se evalúa} la división, se activa el flag de salida \texttt{errorDivCero := verdad} y se deja el nodo operador sin contraer.
+            \item En cualquier otro caso, se calcula el resultado real de aplicar el operador a ambos hijos, se liberan ambos nodos hijos con \texttt{disponer}, se ponen \texttt{izq := nil} y \texttt{der := nil}, y el propio nodo operador se transforma in-place en una hoja constante (\texttt{tipoNodo := 'C'}, \texttt{valConst := resultado}).
+        \end{itemize}
+    \end{itemize}
+    \item \textbf{Fase 2 (Informe de anomalías desde \texttt{tabla}):} Una vez simplificado el árbol \texttt{expr}, se recorre el ABB \texttt{tabla} en in-orden para devolver una lista enlazada \texttt{Lincidencias} ordenada alfabéticamente con todas las variables anómalas: aquellas que sean \textbf{variables muertas} (\texttt{usos = 0}) o \textbf{variables usadas sin inicializar} (\texttt{definida = falso} y \texttt{usos > 0}).
+\end{enumerate}
+
+\begin{lstlisting}
+tipos
+    arbinExpr = ↑nodoExpr
+    nodoExpr = registro
+        tipoNodo: caracter       {'C': constante, 'V': variable, 'O': operador}
+        operador: caracter       {'+', '-', '*', '/' cuando tipoNodo = 'O'}
+        nombreVar: cadena        {cuando tipoNodo = 'V'}
+        valConst: real           {cuando tipoNodo = 'C'}
+        izq, der: arbinExpr
+    freg
+
+    abbSimbolos = ↑nodoSimbolo
+    nodoSimbolo = registro
+        nombreVar: cadena
+        definida: booleano
+        valor: real
+        usos: natural
+        izq, der: abbSimbolos
+    freg
+
+    listaAnomalias = ↑nodoAnomalia
+    nodoAnomalia = registro
+        nombreVar: cadena
+        esNoInicializada: booleano {verdad: usada sin definir; falso: usos = 0}
+        sig: listaAnomalias
+    freg
+
+procedimiento auditoriaCompletaArbolExpresionesConTablaSimbolos(
+                  e/s expr: arbinExpr; e/s tabla: abbSimbolos;
+                  sal Lincidencias: listaAnomalias; sal errorDivCero: booleano)
+\end{lstlisting}
+
+\textbf{Ejemplo:}
+Sea la expresión $(X + 3.0) * Y$, donde en \texttt{tabla} figuran $X$ (\texttt{definida=verdad, valor=2.0, usos=0}), $Y$ (\texttt{definida=falso, valor=0.0, usos=0}) y $Z$ (\texttt{definida=verdad, valor=9.0, usos=0}):
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item La hoja $X$ incrementa \texttt{usos(X)=1} y pasa a ser constante $2.0$. El subárbol $(2.0 + 3.0)$ libera sus dos hijos y se contrae en la hoja constante $5.0$.
+    \item La hoja $Y$ incrementa \texttt{usos(Y)=1}, pero al tener \texttt{definida=falso} permanece como variable $Y$. La expresión queda simplificada a $5.0 * Y$ con \texttt{errorDivCero = falso}.
+    \item En la Fase 2, \texttt{Lincidencias} devuelve \texttt{("Y", esNoInicializada=verdad) -> ("Z", esNoInicializada=falso) -> nil}.
+\end{itemize}
+
+\textbf{Requisitos de eficiencia:}
+Fase 1 en un único recorrido postorden de \texttt{expr} de coste $O(|expr| \cdot h_{\text{tabla}})$ con cero llamadas a \texttt{nuevoDato} sobre el árbol de expresiones; Fase 2 en un único recorrido in-orden de \texttt{tabla} de coste $O(|tabla|)$.
+\end{cajaEjercicio}
+
+\end{document}

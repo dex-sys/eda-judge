@@ -1,0 +1,1414 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{estilo_eda}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\textbf{EDA --- 100 Ejercicios (Solucionario)}}
+\rhead{\small\textbf{Bloque 1: Listas, Pilas y Colas (Ej. 1--20)}}
+\cfoot{Página \thepage}
+
+\begin{document}
+
+\begin{center}
+    {\LARGE\bfseries\color{edaBlue} Estructuras de Datos y Algoritmos (EDA)}\\[0.4em]
+    {\Large\bfseries Colección de 100 Ejercicios Inéditos de Pseudocódigo}\\[0.5em]
+    {\large\textbf{BLOQUE 1: Listas Enlazadas, Pilas y Colas Dinámicas (Ejercicios 1 al 20)}}\\[0.3em]
+    \textit{Solucionario Completo comentando Estrategia, Pseudocódigo Oficial y Costes}
+\end{center}
+\vspace{0.5em}
+\hrule
+\vspace{1em}
+
+% =========================================================================
+% NIVEL 1: SOLUCIONES EJERCICIOS 1 AL 5
+% =========================================================================
+\section*{Soluciones del Nivel 1 --- Calentamiento y Mecánica de Punteros (Ej. 1--5)}
+
+\begin{cajaEjercicio}{Solución Ejercicio 1: \texttt{compactarSignos}}{Nivel 1}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} El primer nodo de una lista no vacía nunca se elimina porque no tiene predecesor. A partir de él, mantenemos un puntero \texttt{act} sobre el último nodo consolidado y examinamos \texttt{act↑.sig}. Si \texttt{act↑.dato} y \texttt{act↑.sig↑.dato} tienen el mismo signo —lo que se comprueba de forma limpia comparando \texttt{(act↑.dato > 0) = (act↑.sig↑.dato > 0)} para evitar desbordamientos de multiplicación—, desenganchamos \texttt{act↑.sig}, lo liberamos con \texttt{disponer} y \textbf{no avanzamos} \texttt{act} (pues el nuevo \texttt{act↑.sig} podría volver a tener el mismo signo). También mostramos la versión recursiva pasando los punteros por \texttt{e/s}.
+
+\textbf{Trampa habitual de examen:} Avanzar el puntero \texttt{act := act↑.sig} en la misma iteración en que se borra \texttt{act↑.sig}. Si hay tres positivos seguidos (\texttt{[4, 7, 2]}), al borrar el \texttt{7} y avanzar \texttt{act} al \texttt{2}, se dejarían dos positivos consecutivos (\texttt{4} y \texttt{2}).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+{ --- VERSION 1: ITERATIVA --- }
+procedimiento compactarSignos(e/s L: lista; sal borrados: natural)
+variables
+    act, aBorrar: lista
+principio
+    borrados := 0
+    si L ≠ nil entonces
+        act := L
+        mientrasQue act↑.sig ≠ nil hacer
+            si (act↑.dato > 0) = (act↑.sig↑.dato > 0) entonces
+                aBorrar := act↑.sig
+                act↑.sig := aBorrar↑.sig
+                disponer(aBorrar)
+                borrados := borrados + 1
+            sino
+                act := act↑.sig
+            fsi
+        fmq
+    fsi
+fin
+
+{ --- VERSION 2: RECURSIVA (pasando el enlace por e/s) --- }
+procedimiento compactarSignosRec(e/s L: lista; sal borrados: natural)
+variables
+    aBorrar: lista
+principio
+    si L = nil orelse L↑.sig = nil entonces
+        borrados := 0
+    sino
+        compactarSignosRec(L↑.sig, borrados)
+        si (L↑.dato > 0) = (L↑.sig↑.dato > 0) entonces
+            aBorrar := L↑.sig
+            L↑.sig := aBorrar↑.sig
+            disponer(aBorrar)
+            borrados := borrados + 1
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} En cada iteración del bucle \texttt{mientrasQue}, o bien se elimina un nodo de la lista (reduciendo en $1$ el número de nodos restantes) o bien el puntero \texttt{act} avanza un nodo hacia el final. Como cada uno de los $N$ nodos se visita o elimina a lo sumo una vez y las operaciones internas son $O(1)$, el coste temporal en el caso peor, mejor y medio es $\Theta(N)$.
+    \item \textbf{Coste espacial:} La versión iterativa utiliza dos punteros locales (\texttt{act}, \texttt{aBorrar}), por lo que su memoria adicional es $\Theta(1)$. La versión recursiva apila $N$ marcos de activación, requiriendo espacio adicional $\Theta(N)$ en la pila de ejecución.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 2: \texttt{rotarBloqueCabecera}}{Nivel 1}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Primero reducimos $k$ módulo \texttt{L.numElem} para evitar dar vueltas completas innecesarias. Si el desplazamiento efectivo \texttt{pasos} es $0$, no hay nada que hacer. En caso contrario, localizamos el $k$-ésimo nodo (\texttt{corte}) avanzando $k-1$ veces desde \texttt{L.pri}. El nodo siguiente a \texttt{corte} pasará a ser el nuevo primero (\texttt{L.pri}), el antiguo último (\texttt{L.ult↑.sig}) se engancha al antiguo primero, \texttt{corte↑.sig} se pone a \texttt{nil} y \texttt{L.ult} pasa a apuntar a \texttt{corte}.
+
+\textbf{Trampa habitual de examen:} Olvidar poner \texttt{corte↑.sig := nil} (lo que convertiría la lista en un anillo circular infinito) o no actualizar el puntero \texttt{L.ult} de la cabecera.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento rotarBloqueCabecera(e/s L: listaCab; ent k: natural)
+variables
+    pasos, i: natural
+    corte: pNodo
+principio
+    si L.numElem > 1 entonces
+        pasos := k mod L.numElem
+        si pasos > 0 entonces
+            corte := L.pri
+            para i := 1 hasta pasos - 1 hacer
+                corte := corte↑.sig
+            fpara
+            { Enganchar el final actual con el principio antiguo }
+            L.ult↑.sig := L.pri
+            { El nuevo primero es el siguiente al punto de corte }
+            L.pri := corte↑.sig
+            { Cerrar el nuevo final de la lista }
+            corte↑.sig := nil
+            L.ult := corte
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} El bucle \texttt{para} realiza exactamente $(k \bmod N) - 1$ iteraciones de coste $O(1)$, y el reenganche de cabecera/cola es $O(1)$ gracias a disponer de \texttt{L.ult}. Por tanto, el coste temporal es $\Theta(k \bmod N)$ (y $O(1)$ en el mejor caso cuando $k \bmod N = 0$).
+    \item \textbf{Coste espacial:} $\Theta(1)$, ya que solo emplea variables escalares y un puntero auxiliar \texttt{corte}.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 3: \texttt{intercalarColas}}{Nivel 1}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Si \texttt{c2} está vacía, no hay nada que hacer. Si \texttt{c1} está vacía, basta con copiar los punteros \texttt{pri} y \texttt{ult} de \texttt{c2} en \texttt{c1} y vaciar \texttt{c2} en $O(1)$. Si ambas tienen elementos, avanzamos con \texttt{p1} por \texttt{c1}: en cada paso desenganchamos el primer nodo de \texttt{c2} y lo insertamos entre \texttt{p1} y \texttt{p1↑.sig}. Si llegamos al último nodo de \texttt{c1} (\texttt{p1↑.sig = nil}) y aún quedan nodos en \texttt{c2}, enganchamos de golpe toda la cadena restante de \texttt{c2} al final de \texttt{c1} y actualizamos \texttt{c1.ult := c2.ult}.
+
+\textbf{Trampa habitual de examen:} No actualizar \texttt{c1.ult} cuando \texttt{c2} tiene igual o mayor longitud que \texttt{c1}. Si \texttt{c1} tenía 3 nodos y \texttt{c2} tenía 3 nodos, el sexto nodo final procede de \texttt{c2}, por lo que \texttt{c1.ult} debe cambiar a \texttt{c2.ult}.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento intercalarColas(e/s c1, c2: cola)
+variables
+    p1, sig1, nodo2: pNodo
+principio
+    si c2.pri ≠ nil entonces
+        si c1.pri = nil entonces
+            c1.pri := c2.pri
+            c1.ult := c2.ult
+        sino
+            p1 := c1.pri
+            mientrasQue p1↑.sig ≠ nil andthen c2.pri ≠ nil hacer
+                sig1 := p1↑.sig
+                nodo2 := c2.pri
+                c2.pri := nodo2↑.sig
+                p1↑.sig := nodo2
+                nodo2↑.sig := sig1
+                p1 := sig1
+            fmq
+            { Si aún quedan elementos en c2 y p1 está en el último de c1 }
+            si c2.pri ≠ nil entonces
+                p1↑.sig := c2.pri
+                c1.ult := c2.ult
+            fsi
+        fsi
+        c2.pri := nil
+        c2.ult := nil
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} El bucle avanza simultáneamente por \texttt{c1} y \texttt{c2}, deteniéndose en cuanto una de las dos colas se agota. El resto de \texttt{c2} (si lo hubiera) se enlaza en $O(1)$. Por tanto, el coste temporal es $\Theta(\min(N_1, N_2))$.
+    \item \textbf{Coste espacial:} $\Theta(1)$ memoria adicional.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 4: \texttt{invertirTramosPila}}{Nivel 1}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Al no poder usar estructuras auxiliares, empleamos doble recursión sobre la propia pila de ejecución. El procedimiento principal \texttt{invertirTramosPila(P, k)} desapila la cima \texttt{x}, invierte recursivamente los $k-1$ elementos siguientes y luego llama a un procedimiento auxiliar recursivo \texttt{insertarEnProfundidad(P, x, prof)} que baja \texttt{x} exactamente hasta la profundidad de los elementos recién invertidos. Como el tamaño real de la pila puede ser menor que $k$, \texttt{invertirTramosPila} o una función con parámetro de salida devuelve cuántos elementos reales se han invertido para saber a qué profundidad exacta hundir \texttt{x}.
+
+\textbf{Trampa habitual de examen:} Asumir que la pila siempre tiene al menos $k$ elementos e intentar bajar la cima $k-1$ posiciones cuando en realidad había menos de $k$ elementos.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento insertarEnProfundidad(e/s P: pila; ent x: elemento; ent prof: natural)
+variables
+    tope: elemento
+principio
+    si prof = 0 orelse esVacia(P) entonces
+        apilar(P, x)
+    sino
+        tope := cima(P)
+        desapilar(P)
+        insertarEnProfundidad(P, x, prof - 1)
+        apilar(P, tope)
+    fsi
+fin
+
+procedimiento invertirKRec(e/s P: pila; ent k: natural; sal tamInvertido: natural)
+variables
+    x: elemento
+    subTam: natural
+principio
+    si k = 0 orelse esVacia(P) entonces
+        tamInvertido := 0
+    sino
+        x := cima(P)
+        desapilar(P)
+        invertirKRec(P, k - 1, subTam)
+        insertarEnProfundidad(P, x, subTam)
+        tamInvertido := subTam + 1
+    fsi
+fin
+
+procedimiento invertirTramosPila(e/s P: pila; ent k: natural)
+variables
+    invertidos: natural
+principio
+    invertirKRec(P, k, invertidos)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} Sea $m = \min(k, N)$. La recurrencia para \texttt{invertirKRec} es $T(m) = T(m-1) + \Theta(m)$ debido a que \texttt{insertarEnProfundidad} realiza $2 \cdot \text{subTam} + 1$ operaciones del TAD Pila. Resolviendo la suma aritmética $\sum_{i=0}^{m-1} \Theta(i)$, el coste temporal es $\Theta(\min(k, N)^2)$.
+    \item \textbf{Coste espacial:} La profundidad máxima de la pila de llamadas recursivas es $\Theta(\min(k, N))$, sin utilizar ninguna estructura de datos auxiliar.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 5: \texttt{insertarDiferenciaEntrePares}}{Nivel 1}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Recorremos la lista con un puntero \texttt{act}. Mientras \texttt{act} y \texttt{act↑.sig} no sean \texttt{nil}, verificamos si ambos datos son pares mediante \texttt{(act↑.dato mod 2 = 0) and (act↑.sig↑.dato mod 2 = 0)}. Si lo son, creamos el nodo intermedio \texttt{nuevo}, lo enlazamos entre \texttt{act} y \texttt{act↑.sig}, y avanzamos \texttt{act := nuevo↑.sig} (saltándonos el nodo recién creado para no emparejarlo consigo mismo y pero sí evaluar el segundo nodo original con el que le sigue).
+
+\textbf{Trampa habitual de examen:} Hacer \texttt{act := act↑.sig} tras insertar \texttt{nuevo}, lo cual posicionaría \texttt{act} sobre el nodo recién insertado; si dicho nodo tuviera valor par, volvería a generar otro nodo espurio entre él y el siguiente en bucle infinito.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento insertarDiferenciaEntrePares(e/s L: lista)
+variables
+    act, sigOrig, nuevo: lista
+principio
+    act := L
+    mientrasQue act ≠ nil andthen act↑.sig ≠ nil hacer
+        sigOrig := act↑.sig
+        si (act↑.dato mod 2 = 0) and (sigOrig↑.dato mod 2 = 0) entonces
+            nuevoDato(nuevo)
+            nuevo↑.dato := (act↑.dato - sigOrig↑.dato) div 2
+            nuevo↑.sig := sigOrig
+            act↑.sig := nuevo
+        fsi
+        act := sigOrig
+    fmq
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} El puntero \texttt{act} visita exactamente una vez cada uno de los $N$ nodos originales de la lista, realizando un trabajo constante $O(1)$ por paso. El coste temporal es $\Theta(N)$.
+    \item \textbf{Coste espacial:} Espacio auxiliar $\Theta(1)$ (tres punteros locales), más los a lo sumo $N-1$ nodos reservados en el montículo mediante \texttt{nuevoDato} que forman parte del resultado.
+\end{itemize}
+\end{cajaEjercicio}
+
+\newpage
+% =========================================================================
+% NIVEL 2: SOLUCIONES EJERCICIOS 6 AL 10
+% =========================================================================
+\section*{Soluciones del Nivel 2 --- Intermedio: Centinelas, Cabeceras y Listas Ordenadas (Ej. 6--10)}
+
+\begin{cajaEjercicio}{Solución Ejercicio 6: \texttt{extraerMesetas}}{Nivel 2}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Como \texttt{L} está ordenada, todos los elementos iguales están contiguos formando tramos maximales. Procesamos la lista tramo a tramo: para cada valor distinto, contamos cuántos nodos consecutivos tienen ese valor.
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item Si la longitud del tramo es $1$ o $2$, dejamos esos nodos en \texttt{L} y avanzamos el puntero previo (\texttt{antL}) hasta el final de dicho tramo.
+    \item Si la longitud del tramo es $\ge 3$, hemos detectado una meseta: desenganchamos el primer nodo del tramo para añadirlo al final de \texttt{Lmesetas}, y eliminamos con \texttt{disponer} todos los demás nodos de ese mismo valor, reconectando el enlace anterior de \texttt{L} con el primer nodo de valor distinto.
+\end{itemize}
+Incluimos tanto la versión iterativa con nodo centinela como la versión recursiva pasando punteros por \texttt{e/s}.
+
+\textbf{Trampa habitual de examen:} Dejar una copia del valor en \texttt{L} cuando hay meseta, o usar \texttt{nuevoDato} para insertar en \texttt{Lmesetas} en lugar de reciclar uno de los nodos de la meseta.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+{ --- VERSION 1: ITERATIVA CON NODO CENTINELA --- }
+procedimiento extraerMesetas(e/s L: lista; sal Lmesetas: lista)
+variables
+    centL, antL, iniTramo, act, aBorrar, ultMeseta: lista
+    valTramo: entero
+    cont: natural
+principio
+    nuevoDato(centL)
+    centL↑.sig := L
+    antL := centL
+    Lmesetas := nil
+    ultMeseta := nil
+
+    mientrasQue antL↑.sig ≠ nil hacer
+        iniTramo := antL↑.sig
+        valTramo := iniTramo↑.dato
+        cont := 1
+        act := iniTramo↑.sig
+        mientrasQue act ≠ nil andthen act↑.dato = valTramo hacer
+            cont := cont + 1
+            act := act↑.sig
+        fmq
+
+        si cont < 3 entonces
+            { Conservar el tramo de 1 o 2 elementos en L }
+            si cont = 1 entonces
+                antL := iniTramo
+            sino
+                antL := iniTramo↑.sig
+            fsi
+        sino
+            { Es meseta (cont >= 3): reutilizar iniTramo para Lmesetas }
+            aBorrar := iniTramo↑.sig
+            mientrasQue aBorrar ≠ act hacer
+                iniTramo↑.sig := aBorrar↑.sig
+                disponer(aBorrar)
+                aBorrar := iniTramo↑.sig
+            fmq
+            { Desenganchar iniTramo de L y pasarlo al final de Lmesetas }
+            antL↑.sig := act
+            iniTramo↑.sig := nil
+            si Lmesetas = nil entonces
+                Lmesetas := iniTramo
+            sino
+                ultMeseta↑.sig := iniTramo
+            fsi
+            ultMeseta := iniTramo
+        fsi
+    fmq
+
+    L := centL↑.sig
+    disponer(centL)
+fin
+
+{ --- VERSION 2: RECURSIVA (pasando punteros por e/s) --- }
+procedimiento extraerMesetasRec(e/s L: lista; sal Lmesetas: lista)
+variables
+    iniTramo, act, aBorrar, subMesetas: lista
+    valTramo: entero
+    cont: natural
+principio
+    si L = nil entonces
+        Lmesetas := nil
+    sino
+        iniTramo := L
+        valTramo := iniTramo↑.dato
+        cont := 1
+        act := iniTramo↑.sig
+        mientrasQue act ≠ nil andthen act↑.dato = valTramo hacer
+            cont := cont + 1
+            act := act↑.sig
+        fmq
+
+        si cont < 3 entonces
+            si cont = 1 entonces
+                extraerMesetasRec(L↑.sig, Lmesetas)
+            sino
+                extraerMesetasRec(L↑.sig↑.sig, Lmesetas)
+            fsi
+        sino
+            { Liberar los cont - 1 nodos duplicados de la meseta }
+            aBorrar := iniTramo↑.sig
+            mientrasQue aBorrar ≠ act hacer
+                iniTramo↑.sig := aBorrar↑.sig
+                disponer(aBorrar)
+                aBorrar := iniTramo↑.sig
+            fmq
+            { El resto de L empieza en act }
+            L := act
+            extraerMesetasRec(L, subMesetas)
+            iniTramo↑.sig := subMesetas
+            Lmesetas := iniTramo
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} Aunque hay bucles anidados, el puntero \texttt{act} avanza estrictamente hacia adelante sobre los nodos de \texttt{L} sin retroceder jamás, y el bucle de borrado solo visita los nodos ya recorridos por \texttt{act} en esa meseta. Cada uno de los $N$ nodos es inspeccionado a lo sumo dos veces, por lo que el coste temporal es estrictamente lineal $\Theta(N)$.
+    \item \textbf{Coste espacial:} $\Theta(1)$ en la versión iterativa (el nodo centinela se libera al final) y $O(N)$ en la pila de recursión para la versión recursiva.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 7: \texttt{diferenciaSimetricaInPlace}}{Nivel 2}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Al estar \texttt{L1} y \texttt{L2} ordenadas sin repetidos internos, aplicamos un esquema de fusión ordenada (\textit{merge}) de tres casos comparando la cabeza de \texttt{L1} y la cabeza de \texttt{L2}:
+\begin{enumerate}[leftmargin=1.8em, itemsep=0.1em]
+    \item Si \texttt{L1↑.dato < L2↑.dato}: el elemento solo está en \texttt{L1}; se conserva en \texttt{L1} y se avanza en \texttt{L1}.
+    \item Si \texttt{L2↑.dato < L1↑.dato}: el elemento solo está en \texttt{L2}; desenganchamos el nodo de \texttt{L2} y lo insertamos en \texttt{L1} delante del nodo actual de \texttt{L1}.
+    \item Si \texttt{L1↑.dato = L2↑.dato}: el elemento pertenece a la intersección $L_1 \cap L_2$; desenganchamos y liberamos con \texttt{disponer} \textbf{ambos} nodos (el de \texttt{L1} y el de \texttt{L2}).
+\end{enumerate}
+Mostramos la solución iterativa con nodo centinela y la solución recursiva que modifica \texttt{L1} por \texttt{e/s}.
+
+\textbf{Trampa habitual de examen:} Liberar solo uno de los dos nodos cuando son iguales, o no enlazar el resto de \texttt{L2} cuando \texttt{L1} se termina antes que \texttt{L2}.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+{ --- VERSION 1: ITERATIVA CON NODO CENTINELA --- }
+procedimiento diferenciaSimetricaInPlace(e/s L1, L2: lista)
+variables
+    cent, ult, p1, p2, aBorrar: lista
+principio
+    nuevoDato(cent)
+    cent↑.sig := nil
+    ult := cent
+    p1 := L1
+    p2 := L2
+
+    mientrasQue p1 ≠ nil and p2 ≠ nil hacer
+        si p1↑.dato < p2↑.dato entonces
+            ult↑.sig := p1
+            ult := p1
+            p1 := p1↑.sig
+        sino_si p2↑.dato < p1↑.dato entonces
+            ult↑.sig := p2
+            ult := p2
+            p2 := p2↑.sig
+        sino
+            { Elementos iguales: eliminar ambos con disponer }
+            aBorrar := p1
+            p1 := p1↑.sig
+            disponer(aBorrar)
+
+            aBorrar := p2
+            p2 := p2↑.sig
+            disponer(aBorrar)
+        fsi
+    fmq
+
+    si p1 ≠ nil entonces
+        ult↑.sig := p1
+    sino
+        ult↑.sig := p2
+    fsi
+
+    L1 := cent↑.sig
+    L2 := nil
+    disponer(cent)
+fin
+
+{ --- VERSION 2: RECURSIVA (pasando L1 y L2 por e/s) --- }
+procedimiento diferenciaSimetricaRec(e/s L1, L2: lista)
+variables
+    aux1, aux2: lista
+principio
+    si L1 = nil entonces
+        L1 := L2
+        L2 := nil
+    sino_si L2 ≠ nil entonces
+        si L1↑.dato < L2↑.dato entonces
+            diferenciaSimetricaRec(L1↑.sig, L2)
+        sino_si L2↑.dato < L1↑.dato entonces
+            aux2 := L2
+            L2 := L2↑.sig
+            aux2↑.sig := L1
+            L1 := aux2
+            diferenciaSimetricaRec(L1↑.sig, L2)
+        sino
+            aux1 := L1
+            L1 := L1↑.sig
+            disponer(aux1)
+            aux2 := L2
+            L2 := L2↑.sig
+            disponer(aux2)
+            diferenciaSimetricaRec(L1, L2)
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} En cada paso se consume al menos un nodo de \texttt{L1} o de \texttt{L2} en tiempo $O(1)$. Cuando una lista se vacía, el sufijo sobrante de la otra se enlaza en $O(1)$. Por tanto, el coste es $\Theta(\min(N_1, N_2))$ en el mejor caso y $\Theta(N_1 + N_2)$ en el caso peor.
+    \item \textbf{Coste espacial:} $\Theta(1)$ en la versión iterativa y $O(N_1 + N_2)$ en la recursiva.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 8: \texttt{particionarPorPivoteEstable}}{Nivel 2}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Mantenemos tres sublistas temporales independientes mediante pares de punteros primero/último: \texttt{(priMen, ultMen)} para los menores que \texttt{pivote}, \texttt{(priIgu, ultIgu)} para los iguales y \texttt{(priMay, ultMay)} para los mayores. Recorremos la lista \texttt{L} desenganchando cada nodo y añadiéndolo en $O(1)$ al final de su sublista correspondiente (lo que garantiza la estabilidad). Al terminar, concatenamos las tres sublistas cuidando de que cualquiera de ellas (o varias) puede estar vacía, y actualizamos \texttt{L.pri} y \texttt{L.ult}.
+
+\textbf{Trampa habitual de examen:} Asumir que las tres sublistas tendrán al menos un nodo al concatenarlas al final (por ejemplo, hacer \texttt{ultMen↑.sig := priIgu} cuando no había ningún elemento menor que el pivote o ningún elemento igual al pivote).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento anexarNodo(e/s pri, ult: pNodo; ent p: pNodo)
+principio
+    p↑.sig := nil
+    si pri = nil entonces
+        pri := p
+    sino
+        ult↑.sig := p
+    fsi
+    ult := p
+fin
+
+procedimiento concatenarSublista(e/s priTotal, ultTotal: pNodo; ent priSub, ultSub: pNodo)
+principio
+    si priSub ≠ nil entonces
+        si priTotal = nil entonces
+            priTotal := priSub
+        sino
+            ultTotal↑.sig := priSub
+        fsi
+        ultTotal := ultSub
+    fsi
+fin
+
+procedimiento particionarPorPivoteEstable(e/s L: listaCab; ent pivote: entero)
+variables
+    priMen, ultMen, priIgu, ultIgu, priMay, ultMay: pNodo
+    act, sig: pNodo
+principio
+    priMen := nil; ultMen := nil
+    priIgu := nil; ultIgu := nil
+    priMay := nil; ultMay := nil
+
+    act := L.pri
+    mientrasQue act ≠ nil hacer
+        sig := act↑.sig
+        si act↑.dato < pivote entonces
+            anexarNodo(priMen, ultMen, act)
+        sino_si act↑.dato = pivote entonces
+            anexarNodo(priIgu, ultIgu, act)
+        sino
+            anexarNodo(priMay, ultMay, act)
+        fsi
+        act := sig
+    fmq
+
+    L.pri := nil
+    L.ult := nil
+    concatenarSublista(L.pri, L.ult, priMen, ultMen)
+    concatenarSublista(L.pri, L.ult, priIgu, ultIgu)
+    concatenarSublista(L.pri, L.ult, priMay, ultMay)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} Se recorren los $N$ nodos exactamente una vez, realizando una inserción al final en $O(1)$ por nodo, y tres concatenaciones finales en $O(1)$. Coste total $\Theta(N)$.
+    \item \textbf{Coste espacial:} $\Theta(1)$, usando únicamente 8 punteros locales.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 9: \texttt{emparejarSumaObjetivo}}{Nivel 2}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Como la lista es estrictamente creciente, todos sus elementos son distintos. Para cada nodo actual $x$ (mientras $2 \cdot x < S$), buscamos en el resto de la lista si existe el complemento $y = S - x$. Aprovechando que a medida que $x$ crece su complemento $S - x$ decrece, podemos resolverlo de forma muy elegante de manera recursiva o iterativa desenganchando ambos nodos cuando existe el complemento y enlazándolos consecutivamente $x \to y$ al principio del resultado de los siguientes pares.
+
+\textbf{Trampa habitual de examen:} Emparejar un nodo consigo mismo cuando $x + x = S$ (por ejemplo, el nodo \texttt{5} para $S = 10$): la búsqueda del complemento debe realizarse estrictamente en la sublista posterior \texttt{L↑.sig}.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+{ Busca y desengancha el nodo con valor 'buscado' en una lista creciente L }
+procedimiento extraerComplemento(e/s L: lista; ent buscado: entero; sal nodoExtraido: lista)
+principio
+    si L = nil orelse L↑.dato > buscado entonces
+        nodoExtraido := nil
+    sino_si L↑.dato = buscado entonces
+        nodoExtraido := L
+        L := L↑.sig
+        nodoExtraido↑.sig := nil
+    sino
+        extraerComplemento(L↑.sig, buscado, nodoExtraido)
+    fsi
+fin
+
+procedimiento emparejarSumaObjetivo(e/s L: lista; ent S: entero; sal Lpares: lista)
+variables
+    primero, pareja, subPares: lista
+principio
+    si L = nil orelse L↑.sig = nil orelse (2 * L↑.dato >= S) entonces
+        Lpares := nil
+    sino
+        { Intentamos buscar el complemento de L↑.dato en L↑.sig }
+        extraerComplemento(L↑.sig, S - L↑.dato, pareja)
+        si pareja ≠ nil entonces
+            { Desenganchamos también el primero de L }
+            primero := L
+            L := L↑.sig
+            emparejarSumaObjetivo(L, S, subPares)
+            primero↑.sig := pareja
+            pareja↑.sig := subPares
+            Lpares := primero
+        sino
+            { L↑.dato se queda en L y probamos con los siguientes }
+            emparejarSumaObjetivo(L↑.sig, S, Lpares)
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} La poda \texttt{2 * L↑.dato >= S} y la parada temprana \texttt{L↑.dato > buscado} cortan la exploración. En el caso peor (sin estructura de doble enlace hacia atrás), buscar el complemento en una lista simple cuesta $O(N)$ por elemento menor que $S/2$, dando un coste $O(N^2)$ en lista simple sin memoria auxiliar. (Nota: si se invirtiera temporalmente la segunda mitad como en el Ej. 11, podría hacerse en $O(N)$ y luego restaurar).
+    \item \textbf{Coste espacial:} $O(N)$ por la pila de llamadas recursivas, con cero reservas dinámicas (\texttt{nuevoDato}).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 10: \texttt{clonarVentanaDeslizante}}{Nivel 2}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Avanzamos un puntero \texttt{act} junto con un contador de posición \texttt{pos} inicializado a $1$. Primero saltamos nodos hasta llegar a la posición $i$ (o hasta que la lista se acabe). Una vez en $i$, mientras $\texttt{pos} < j$ y exista el nodo siguiente \texttt{act↑.sig}, calculamos la media $(\texttt{act↑.valor} + \texttt{act↑.sig↑.valor}) / 2.0$, creamos un nuevo nodo y lo añadimos en $O(1)$ al final de \texttt{Lmedias} usando un puntero \texttt{ult}.
+
+\textbf{Trampa habitual de examen:} Incluir en la media la pareja $(j, j+1)$: si la ventana es $[i..j]$, ambos elementos del par consecutivo $(k, k+1)$ deben caer dentro de $[i..j]$, por lo que el índice $k$ del primer elemento del par debe verificar $i \le k \le j - 1$.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento clonarVentanaDeslizante(ent L: listaReales; ent i, j: natural;
+                                      sal Lmedias: listaReales)
+variables
+    act, nuevo, ult: listaReales
+    pos: natural
+principio
+    Lmedias := nil
+    ult := nil
+    act := L
+    pos := 1
+
+    { 1. Avanzar hasta la posición inicial i }
+    mientrasQue act ≠ nil and pos < i hacer
+        act := act↑.sig
+        pos := pos + 1
+    fmq
+
+    { 2. Generar las medias de los pares (pos, pos+1) dentro de [i..j] }
+    mientrasQue act ≠ nil andthen act↑.sig ≠ nil andthen pos < j hacer
+        nuevoDato(nuevo)
+        nuevo↑.valor := (act↑.valor + act↑.sig↑.valor) / 2.0
+        nuevo↑.sig := nil
+        si Lmedias = nil entonces
+            Lmedias := nuevo
+        sino
+            ult↑.sig := nuevo
+        fsi
+        ult := nuevo
+        act := act↑.sig
+        pos := pos + 1
+    fmq
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} El primer bucle da a lo sumo $\min(i-1, N)$ pasos y el segundo da a lo sumo $\min(j-i, N-i)$ pasos, deteniéndose inmediatamente al alcanzar $j$. Coste temporal total $\Theta(\min(j, N))$.
+    \item \textbf{Coste espacial:} $\Theta(1)$ espacio auxiliar, más los $\max(0, \min(j, N) - i)$ nodos creados para la lista de salida \texttt{Lmedias}.
+\end{itemize}
+\end{cajaEjercicio}
+
+\newpage
+% =========================================================================
+% NIVEL 3: SOLUCIONES EJERCICIOS 11 AL 15
+% =========================================================================
+\section*{Soluciones del Nivel 3 --- Nivel Examen Estándar: Cirugía Compleja de Punteros (Ej. 11--15)}
+
+\begin{cajaEjercicio}{Solución Ejercicio 11: \texttt{reordenarAlternandoExtremos}}{Nivel 3}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Descomponemos el problema en tres fases secuenciales de coste $O(N)$ y espacio $O(1)$:
+\begin{enumerate}[leftmargin=1.8em, itemsep=0.1em]
+    \item \textbf{Corte en punto medio (Tortuga y Liebre):} \texttt{lento} avanza de 1 en 1 y \texttt{rapido} de 2 en 2 desde \texttt{L↑.sig}. Al terminar, \texttt{lento} apunta al final de la primera mitad (de longitud $\lceil N/2 \rceil$) y \texttt{lento↑.sig} es el inicio de la segunda mitad (de longitud $\lfloor N/2 \rfloor$). Cortamos con \texttt{lento↑.sig := nil}.
+    \item \textbf{Inversión \textit{in-place} de la segunda mitad:} Invertimos los enlaces de la segunda mitad con tres punteros (\texttt{ant}, \texttt{act}, \texttt{sig}) para tener acceso desde $a_n$ hacia atrás.
+    \item \textbf{Entrelazado en cremallera:} Alternamos un nodo de la primera mitad y uno de la segunda mitad invertida hasta agotar la segunda mitad.
+\end{enumerate}
+
+\textbf{Trampa habitual de examen:} No cortar la primera mitad poniendo \texttt{lento↑.sig := nil} antes de invertir y entrelazar, lo que provoca un ciclo cerrado en el nodo central de la lista.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento invertirListaInPlace(e/s L: lista)
+variables
+    ant, act, sig: lista
+principio
+    ant := nil
+    act := L
+    mientrasQue act ≠ nil hacer
+        sig := act↑.sig
+        act↑.sig := ant
+        ant := act
+        act := sig
+    fmq
+    L := ant
+fin
+
+procedimiento reordenarAlternandoExtremos(e/s L: lista)
+variables
+    lento, rapido, mitad2, p1, p2, sig1, sig2: lista
+principio
+    si L ≠ nil andthen L↑.sig ≠ nil andthen L↑.sig↑.sig ≠ nil entonces
+        { Fase 1: Localizar el punto medio }
+        lento := L
+        rapido := L↑.sig
+        mientrasQue rapido ≠ nil andthen rapido↑.sig ≠ nil hacer
+            lento := lento↑.sig
+            rapido := rapido↑.sig↑.sig
+        fmq
+
+        mitad2 := lento↑.sig
+        lento↑.sig := nil
+
+        { Fase 2: Invertir in-place la segunda mitad }
+        invertirListaInPlace(mitad2)
+
+        { Fase 3: Entrelazar primera mitad (L) y segunda mitad invertida (mitad2) }
+        p1 := L
+        p2 := mitad2
+        mientrasQue p2 ≠ nil hacer
+            sig1 := p1↑.sig
+            sig2 := p2↑.sig
+            p1↑.sig := p2
+            p2↑.sig := sig1
+            p1 := sig1
+            p2 := sig2
+        fmq
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} La Fase 1 realiza $\lfloor N/2 \rfloor$ iteraciones, la Fase 2 invierte $\lfloor N/2 \rfloor$ nodos en tiempo $\Theta(N)$ y la Fase 3 entrelaza $\lfloor N/2 \rfloor$ parejas en tiempo $\Theta(N)$. Coste total $\Theta(N)$.
+    \item \textbf{Coste espacial:} $\Theta(1)$ estricto (solo punteros locales, sin recursión ni \texttt{nuevoDato}).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 12: \texttt{fusionarIntervalosSolapados}}{Nivel 3}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Como la lista está ordenada por \texttt{ini} creciente, si el nodo actual \texttt{act} se solapa o es contiguo con algún intervalo posterior, necesariamente se solapará primero con su sucesor inmediato \texttt{act↑.sig}. Mientras \texttt{act↑.sig} exista y cumpla $\texttt{act↑.sig↑.ini} \le \texttt{act↑.fin} + 1$, ampliamos el extremo derecho de \texttt{act} haciendo $\texttt{act↑.fin} := \max(\texttt{act↑.fin}, \texttt{act↑.sig↑.fin})$, desenganchamos \texttt{act↑.sig} y lo liberamos con \texttt{disponer}. Solo cuando \texttt{act↑.sig} sea disjunto ($\texttt{ini} > \texttt{act↑.fin} + 1$) avanzamos \texttt{act}.
+
+\textbf{Trampa habitual de examen:} Asignar directamente \texttt{act↑.fin := act↑.sig↑.fin} al fusionar, olvidando que el segundo intervalo puede estar completamente contenido dentro del primero (como \texttt{[10, 15]} y \texttt{[12, 13]}, donde el fin debe seguir siendo \texttt{15}, no \texttt{13}).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+{ --- VERSION 1: ITERATIVA --- }
+procedimiento fusionarIntervalosSolapados(e/s L: listaInterv)
+variables
+    act, aBorrar: listaInterv
+principio
+    act := L
+    mientrasQue act ≠ nil andthen act↑.sig ≠ nil hacer
+        si act↑.sig↑.ini <= act↑.fin + 1 entonces
+            si act↑.sig↑.fin > act↑.fin entonces
+                act↑.fin := act↑.sig↑.fin
+            fsi
+            aBorrar := act↑.sig
+            act↑.sig := aBorrar↑.sig
+            disponer(aBorrar)
+        sino
+            act := act↑.sig
+        fsi
+    fmq
+fin
+
+{ --- VERSION 2: RECURSIVA --- }
+procedimiento fusionarIntervalosRec(e/s L: listaInterv)
+variables
+    aBorrar: listaInterv
+principio
+    si L ≠ nil andthen L↑.sig ≠ nil entonces
+        si L↑.sig↑.ini <= L↑.fin + 1 entonces
+            si L↑.sig↑.fin > L↑.fin entonces
+                L↑.fin := L↑.sig↑.fin
+            fsi
+            aBorrar := L↑.sig
+            L↑.sig := aBorrar↑.sig
+            disponer(aBorrar)
+            { Llamada sobre el mismo L por si el nuevo L↑.sig también se solapa }
+            fusionarIntervalosRec(L)
+        sino
+            fusionarIntervalosRec(L↑.sig)
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} En cada paso del bucle, o se destruye un nodo con \texttt{disponer} o se avanza \texttt{act}. Con $N$ nodos iniciales, se ejecutan exactamente $N-1$ comparaciones de intervalos en tiempo $O(1)$. Coste temporal $\Theta(N)$.
+    \item \textbf{Coste espacial:} $\Theta(1)$ en la versión iterativa y $\Theta(N)$ en la versión recursiva.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 13: \texttt{descomprimirRLEInPlace}}{Nivel 3}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Como los primeros nodos de \texttt{L} pueden tener \texttt{rep = 0} y requerir ser eliminados cambiando la cabeza \texttt{L}, utilizamos un nodo centinela \texttt{cent} al principio de la lista. Mantenemos un puntero \texttt{ant} al último nodo ya procesado:
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item Si \texttt{ant↑.sig↑.rep = 0}, desenganchamos \texttt{ant↑.sig} y lo liberamos con \texttt{disponer} (sin mover \texttt{ant}).
+    \item Si \texttt{ant↑.sig↑.rep >= 1}, guardamos su número de repeticiones $k$, ponemos su \texttt{rep := 1}, y en un bucle insertamos $k-1$ nodos nuevos detrás de él, avanzando \texttt{ant} sobre cada nodo insertado hasta dejarlo en el último clon de esa racha.
+\end{itemize}
+
+\textbf{Trampa habitual de examen:} No usar centinela o perder la referencia a la cabeza de la lista cuando todos los nodos iniciales tienen \texttt{rep = 0}.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento descomprimirRLEInPlace(e/s L: listaRLE)
+variables
+    cent, ant, act, nuevo: listaRLE
+    k, i: natural
+    simb: caracter
+principio
+    nuevoDato(cent)
+    cent↑.sig := L
+    ant := cent
+
+    mientrasQue ant↑.sig ≠ nil hacer
+        act := ant↑.sig
+        si act↑.rep = 0 entonces
+            ant↑.sig := act↑.sig
+            disponer(act)
+        sino
+            k := act↑.rep
+            simb := act↑.simbolo
+            act↑.rep := 1
+            ant := act
+            para i := 1 hasta k - 1 hacer
+                nuevoDato(nuevo)
+                nuevo↑.simbolo := simb
+                nuevo↑.rep := 1
+                nuevo↑.sig := ant↑.sig
+                ant↑.sig := nuevo
+                ant := nuevo
+            fpara
+        fsi
+    fmq
+
+    L := cent↑.sig
+    disponer(cent)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} Cada nodo con $\texttt{rep} = 0$ se elimina en $O(1)$, y cada nodo con $\texttt{rep} = k \ge 1$ realiza $k-1$ iteraciones de coste $O(1)$. Por tanto, el tiempo total es proporcional al número de nodos iniciales más el número de nodos finales: $\Theta(N_{\text{original}} + N_{\text{final}})$.
+    \item \textbf{Coste espacial:} Espacio auxiliar $\Theta(1)$ (el nodo centinela se libera al terminar).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 14: \texttt{purgarSubsecuenciasDecrecientes}}{Nivel 3}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Inspeccionamos el nodo candidato \texttt{ini := antL↑.sig}. Si existe su siguiente ($\texttt{ini↑.sig} \neq \texttt{nil}$) y cumple $\texttt{ini↑.dato} > \texttt{ini↑.sig↑.dato}$, entonces comienza una racha estrictamente decreciente de al menos 2 nodos. Avanzamos un puntero \texttt{finRacha} mientras el siguiente nodo siga siendo estrictamente menor que \texttt{finRacha↑.dato}. Cuando la racha termina, desenganchamos el bloque entero \texttt{[ini .. finRacha]} en $O(1)$ de \texttt{L} (\texttt{antL↑.sig := finRacha↑.sig}) y lo enganchamos al final de \texttt{Lpurgados}. Presentamos tanto la versión iterativa con centinela como la versión recursiva por \texttt{e/s}.
+
+\textbf{Trampa habitual de examen:} Eliminar los nodos de la racha uno a uno mientras se compara con el siguiente: si borras el penúltimo nodo de la racha antes de compararlo con el último, pierdes el valor de referencia y dejas el último nodo de la racha decreciente sin borrar en \texttt{L}.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+{ --- VERSION 1: ITERATIVA CON NODO CENTINELA --- }
+procedimiento purgarSubsecuenciasDecrecientes(e/s L: lista; sal Lpurgados: lista)
+variables
+    centL, antL, iniRacha, finRacha, ultPurg: lista
+principio
+    nuevoDato(centL)
+    centL↑.sig := L
+    antL := centL
+    Lpurgados := nil
+    ultPurg := nil
+
+    mientrasQue antL↑.sig ≠ nil hacer
+        iniRacha := antL↑.sig
+        si iniRacha↑.sig ≠ nil andthen iniRacha↑.dato > iniRacha↑.sig↑.dato entonces
+            { Localizar el final de la racha estrictamente decreciente }
+            finRacha := iniRacha↑.sig
+            mientrasQue finRacha↑.sig ≠ nil andthen finRacha↑.dato > finRacha↑.sig↑.dato hacer
+                finRacha := finRacha↑.sig
+            fmq
+            { Desenganchar el tramo [iniRacha .. finRacha] de L }
+            antL↑.sig := finRacha↑.sig
+            finRacha↑.sig := nil
+            { Enganchar el tramo al final de Lpurgados }
+            si Lpurgados = nil entonces
+                Lpurgados := iniRacha
+            sino
+                ultPurg↑.sig := iniRacha
+            fsi
+            ultPurg := finRacha
+        sino
+            { El nodo iniRacha no inicia racha decreciente: se queda en L }
+            antL := iniRacha
+        fsi
+    fmq
+
+    L := centL↑.sig
+    disponer(centL)
+fin
+
+{ --- VERSION 2: RECURSIVA (pasando L por e/s) --- }
+procedimiento purgarDecrecientesRec(e/s L: lista; sal Lpurgados: lista)
+variables
+    iniRacha, finRacha, subPurgados: lista
+principio
+    si L = nil orelse L↑.sig = nil entonces
+        Lpurgados := nil
+    sino_si L↑.dato > L↑.sig↑.dato entonces
+        iniRacha := L
+        finRacha := L↑.sig
+        mientrasQue finRacha↑.sig ≠ nil andthen finRacha↑.dato > finRacha↑.sig↑.dato hacer
+            finRacha := finRacha↑.sig
+        fmq
+        L := finRacha↑.sig
+        purgarDecrecientesRec(L, subPurgados)
+        finRacha↑.sig := subPurgados
+        Lpurgados := iniRacha
+    sino
+        purgarDecrecientesRec(L↑.sig, Lpurgados)
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} Cada nodo es visitado una sola vez (bien por \texttt{antL} cuando no forma racha, o bien por \texttt{finRacha} cuando pertenece a una racha decreciente, tras lo cual todo el bloque se extrae en $O(1)$). Coste temporal $\Theta(N)$.
+    \item \textbf{Coste espacial:} $\Theta(1)$ en la versión iterativa y $O(N)$ en la versión recursiva.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 15: \texttt{sincronizarLogsTemporales}}{Nivel 3}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Como \texttt{logA} y \texttt{logB} están ordenadas por instante de tiempo \texttt{t}, usamos avance simultáneo de dos punteros (\texttt{antA} sobre \texttt{logA} con centinela, y \texttt{pB} sobre \texttt{logB}). Para el evento actual $t_A = \texttt{actA↑.t}$:
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item Mientras el evento actual de \texttt{logB} esté demasiado atrás en el pasado ($\texttt{pB↑.t} + \Delta t < t_A$), ese evento de \texttt{logB} ya tampoco podrá servir para ningún evento futuro de \texttt{logA} (pues $t_A$ crece), así que avanzamos \texttt{pB := pB↑.sig}.
+    \item Al salir de ese avance, o bien $\texttt{pB} = \texttt{nil}$, o bien se cumple $\texttt{pB↑.t} + \Delta t \ge t_A$. Por tanto, $t_A$ coincide con \texttt{pB} si y solo si además $t_A + \Delta t \ge \texttt{pB↑.t}$. En tal caso desenganchamos \texttt{actA} y lo movemos a \texttt{Lcoincidentes} (¡sin avanzar \texttt{pB}, porque ese mismo evento de \texttt{logB} podría coincidir también con el siguiente evento de \texttt{logA}!).
+\end{itemize}
+
+\textbf{Trampa habitual de examen:} Avanzar \texttt{pB} después de emparejarlo con un nodo de \texttt{logA}, lo que impediría que dos eventos cercanos de \texttt{logA} (ej. $t=25$ y $t=30$) coincidan ambos con el mismo evento de \texttt{logB} ($t=28$ con $\Delta t = 3$).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento sincronizarLogsTemporales(e/s logA: listaEventos; ent logB: listaEventos;
+                                        ent delta: natural; sal Lcoincidentes: listaEventos)
+variables
+    centA, antA, actA, pB, ultCoinc: listaEventos
+principio
+    nuevoDato(centA)
+    centA↑.sig := logA
+    antA := centA
+    pB := logB
+    Lcoincidentes := nil
+    ultCoinc := nil
+
+    mientrasQue antA↑.sig ≠ nil and pB ≠ nil hacer
+        actA := antA↑.sig
+        { Descartar eventos de logB que queden estrictamente a la izquierda de actA.t - delta }
+        mientrasQue pB ≠ nil andthen (pB↑.t + delta < actA↑.t) hacer
+            pB := pB↑.sig
+        fmq
+
+        si pB ≠ nil entonces
+            { Aquí sabemos seguro que pB↑.t + delta >= actA↑.t }
+            si actA↑.t + delta >= pB↑.t entonces
+                { Coincidencia dentro de la ventana: mover actA a Lcoincidentes }
+                antA↑.sig := actA↑.sig
+                actA↑.sig := nil
+                si Lcoincidentes = nil entonces
+                    Lcoincidentes := actA
+                sino
+                    ultCoinc↑.sig := actA
+                fsi
+                ultCoinc := actA
+            sino
+                { actA está demasiado a la izquierda de pB: actA se queda en logA }
+                antA := actA
+            fsi
+        fsi
+    fmq
+
+    logA := centA↑.sig
+    disponer(centA)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} El puntero \texttt{pB} solo avanza hacia adelante (a lo sumo $N_B$ veces en total durante toda la ejecución del algoritmo) y en cada iteración del bucle externo se procesa un nodo de \texttt{logA} (a lo sumo $N_A$ iteraciones). Coste temporal en el caso peor $O(N_A + N_B)$.
+    \item \textbf{Coste espacial:} $\Theta(1)$ memoria adicional.
+\end{itemize}
+\end{cajaEjercicio}
+
+\newpage
+% =========================================================================
+% NIVEL 4: SOLUCIONES EJERCICIOS 16 AL 20
+% =========================================================================
+\section*{Soluciones del Nivel 4 --- Nivel Examen Difícil / Boss (Ej. 16--20)}
+
+\begin{cajaEjercicio}{Solución Ejercicio 16: \texttt{aplanarListaMultinivelPorPrioridad}}{Nivel 4}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Dividimos el problema modularmente en tres subproblemas limpios:
+\begin{enumerate}[leftmargin=1.8em, itemsep=0.1em]
+    \item \texttt{extraerTareasUrgentes(tareas, umbral, extraidas)}: recorre la sublista de una categoría (que ya viene ordenada por \texttt{idTarea}) y desengancha aquellas con $\texttt{prioridad} \ge \texttt{umbral}$, devolviéndolas en \texttt{extraidas} (que conserva automáticamente el orden creciente de \texttt{idTarea}).
+    \item \texttt{fusionarListasTareas(L1, L2)}: fusiona \textit{in-place} por \texttt{idTarea} las tareas extraídas de la categoría actual dentro de \texttt{Lurgentes}.
+    \item En el bucle principal sobre las categorías \texttt{L}, si tras extraer las tareas urgentes de una categoría su campo \texttt{tareas} queda a \texttt{nil}, desenganchamos el nodo categoría y lo liberamos con \texttt{disponer}.
+\end{enumerate}
+
+\textbf{Trampa habitual de examen:} Insertar cada tarea urgente una a una desde el principio de \texttt{Lurgentes} en lugar de aprovechar que las tareas extraídas de una misma categoría ya salen ordenadas y pueden fusionarse en una sola pasada con \texttt{Lurgentes}.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+procedimiento extraerTareasUrgentes(e/s tareas: listaTareas; ent umbral: entero;
+                                    sal extraidas: listaTareas)
+variables
+    cent, ant, act, ultExt: listaTareas
+principio
+    nuevoDato(cent)
+    cent↑.sig := tareas
+    ant := cent
+    extraidas := nil
+    ultExt := nil
+
+    mientrasQue ant↑.sig ≠ nil hacer
+        act := ant↑.sig
+        si act↑.prioridad >= umbral entonces
+            ant↑.sig := act↑.sig
+            act↑.sig := nil
+            si extraidas = nil entonces
+                extraidas := act
+            sino
+                ultExt↑.sig := act
+            fsi
+            ultExt := act
+        sino
+            ant := act
+        fsi
+    fmq
+
+    tareas := cent↑.sig
+    disponer(cent)
+fin
+
+procedimiento fusionarListasTareas(e/s L1: listaTareas; ent L2: listaTareas)
+variables
+    cent, ult, p1, p2: listaTareas
+principio
+    nuevoDato(cent)
+    cent↑.sig := nil
+    ult := cent
+    p1 := L1
+    p2 := L2
+
+    mientrasQue p1 ≠ nil and p2 ≠ nil hacer
+        si p1↑.idTarea < p2↑.idTarea entonces
+            ult↑.sig := p1
+            ult := p1
+            p1 := p1↑.sig
+        sino
+            ult↑.sig := p2
+            ult := p2
+            p2 := p2↑.sig
+        fsi
+    fmq
+    si p1 ≠ nil entonces
+        ult↑.sig := p1
+    sino
+        ult↑.sig := p2
+    fsi
+    L1 := cent↑.sig
+    disponer(cent)
+fin
+
+procedimiento aplanarListaMultinivelPorPrioridad(e/s L: listaCat; ent umbralPrio: entero;
+                                                 sal Lurgentes: listaTareas)
+variables
+    centCat, antCat, actCat: listaCat
+    urgentesCat: listaTareas
+principio
+    nuevoDato(centCat)
+    centCat↑.sig := L
+    antCat := centCat
+    Lurgentes := nil
+
+    mientrasQue antCat↑.sig ≠ nil hacer
+        actCat := antCat↑.sig
+        extraerTareasUrgentes(actCat↑.tareas, umbralPrio, urgentesCat)
+        si urgentesCat ≠ nil entonces
+            fusionarListasTareas(Lurgentes, urgentesCat)
+        fsi
+
+        { Si la categoría se quedó sin tareas, borrar el nodo categoría }
+        si actCat↑.tareas = nil entonces
+            antCat↑.sig := actCat↑.sig
+            disponer(actCat)
+        sino
+            antCat := actCat
+        fsi
+    fmq
+
+    L := centCat↑.sig
+    disponer(centCat)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} Si hay $C$ categorías, $T$ tareas totales y $U$ tareas urgentes extraídas, la extracción recorre cada tarea una vez en $\Theta(T)$, y las fusiones acumuladas toman a lo sumo $O(C \cdot U)$ (o $\Theta(T + C \cdot U)$).
+    \item \textbf{Coste espacial:} $\Theta(1)$ espacio adicional (los nodos centinela se liberan inmediatamente).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 17: \texttt{repartirAnilloEnTurnos}}{Nivel 4}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} En una lista circular referenciada por su último nodo \texttt{anillo}, para procesar exactamente una ronda de los $N$ nodos que hay al inicio de la ronda primero contamos cuántos nodos tiene actualmente el anillo (o recordamos cuál era el último nodo de la ronda). Mantenemos un puntero \texttt{ant} (inicialmente \texttt{anillo}) y \texttt{act := ant↑.sig}. Al eliminar \texttt{act} del anillo hay dos subcasos críticos:
+\begin{enumerate}[leftmargin=1.8em, itemsep=0.1em]
+    \item \textbf{Quedaba un único nodo (\texttt{act = ant}):} el anillo queda vacío (\texttt{anillo := nil}).
+    \item \textbf{Quedaban $\ge 2$ nodos:} puenteamos \texttt{ant↑.sig := act↑.sig}. Si además el nodo eliminado \texttt{act} era precisamente \texttt{anillo} (el último nodo del anillo), actualizamos \texttt{anillo := ant}.
+\end{enumerate}
+
+\textbf{Trampa habitual de examen:} No actualizar el puntero externo \texttt{anillo} cuando el proceso que termina es justamente el último nodo del anillo (\texttt{act = anillo}), dejando \texttt{anillo} apuntando a un nodo que ya ha sido movido a la cola \texttt{finalizados}.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+funcion contarNodosAnillo(ent anillo: pProceso) devuelve natural
+variables
+    cont: natural
+    p: pProceso
+principio
+    si anillo = nil entonces
+        cont := 0
+    sino
+        cont := 1
+        p := anillo↑.sig
+        mientrasQue p ≠ anillo hacer
+            cont := cont + 1
+            p := p↑.sig
+        fmq
+    fsi
+    devuelve cont
+fin
+
+procedimiento repartirAnilloEnTurnos(e/s anillo: pProceso; ent Q, R: natural;
+                                     sal finalizados: colaProcesos)
+variables
+    ronda, numProc, i: natural
+    ant, act, sigAct: pProceso
+principio
+    finalizados.pri := nil
+    finalizados.ult := nil
+    numProc := contarNodosAnillo(anillo)
+    ronda := 1
+
+    mientrasQue ronda <= R and numProc > 0 hacer
+        ant := anillo
+        para i := 1 hasta numProc hacer
+            act := ant↑.sig
+            sigAct := act↑.sig
+            act↑.rafagaRestante := act↑.rafagaRestante - Q
+
+            si act↑.rafagaRestante <= 0 entonces
+                act↑.rafagaRestante := 0
+                { Desenganchar act del anillo }
+                si act = ant entonces
+                    { Era el único nodo que quedaba en el anillo }
+                    anillo := nil
+                sino
+                    ant↑.sig := sigAct
+                    si act = anillo entonces
+                        anillo := ant
+                    fsi
+                fsi
+                numProc := numProc - 1
+
+                { Encolar act al final de finalizados }
+                act↑.sig := nil
+                si finalizados.pri = nil entonces
+                    finalizados.pri := act
+                sino
+                    finalizados.ult↑.sig := act
+                fsi
+                finalizados.ult := act
+            sino
+                { El proceso sigue vivo: ant avanza a act }
+                ant := act
+            fsi
+        fpara
+        ronda := ronda + 1
+    fmq
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} El conteo inicial cuesta $\Theta(N)$ y luego el contador \texttt{numProc} se mantiene actualizado en $O(1)$ al borrar cada nodo. Cada una de las $R$ rondas visita los procesos vivos (a lo sumo $N$) en $O(1)$ por proceso. Coste total $O(R \cdot N)$.
+    \item \textbf{Coste espacial:} $\Theta(1)$ espacio adicional.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 18: \texttt{multiplicarPolinomiosDispersos}}{Nivel 4}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Multiplicamos cada monomio $(c_1, g_1)$ de \texttt{P1} por cada monomio $(c_2, g_2)$ de \texttt{P2} e insertamos o acumulamos el término $(c_1 \cdot c_2, g_1 + g_2)$ en el polinomio resultado \texttt{Prod} (ordenado por grado decreciente). Si al sumar el producto a un nodo existente de igual grado el coeficiente resultante se anula ($|\texttt{coef}| \le 10^{-9}$), desenganchamos inmediatamente ese nodo de \texttt{Prod} y lo liberamos con \texttt{disponer}.
+
+\textbf{Trampa habitual de examen:} Dejar nodos con coeficiente $0.0$ cuando dos productos cruzados de igual grado se cancelan mutuamente, o no mantener la lista ordenada de mayor a menor grado.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+constantes
+    EPS = 0.000000001
+
+funcion valorAbs(ent x: real) devuelve real
+principio
+    si x < 0.0 entonces
+        devuelve -x
+    sino
+        devuelve x
+    fsi
+fin
+
+procedimiento sumarMonomioOrdenado(e/s P: polinomio; ent c: real; ent g: natural)
+variables
+    cent, ant, act, nuevo: polinomio
+principio
+    si valorAbs(c) > EPS entonces
+        nuevoDato(cent)
+        cent↑.sig := P
+        ant := cent
+        mientrasQue ant↑.sig ≠ nil andthen ant↑.sig↑.grado > g hacer
+            ant := ant↑.sig
+        fmq
+
+        act := ant↑.sig
+        si act ≠ nil andthen act↑.grado = g entonces
+            act↑.coef := act↑.coef + c
+            { Si el coeficiente se anula, eliminar el nodo con disponer }
+            si valorAbs(act↑.coef) <= EPS entonces
+                ant↑.sig := act↑.sig
+                disponer(act)
+            fsi
+        sino
+            nuevoDato(nuevo)
+            nuevo↑.coef := c
+            nuevo↑.grado := g
+            nuevo↑.sig := act
+            ant↑.sig := nuevo
+        fsi
+
+        P := cent↑.sig
+        disponer(cent)
+    fsi
+fin
+
+procedimiento multiplicarPolinomiosDispersos(ent P1, P2: polinomio; sal Prod: polinomio)
+variables
+    m1, m2: polinomio
+principio
+    Prod := nil
+    m1 := P1
+    mientrasQue m1 ≠ nil hacer
+        m2 := P2
+        mientrasQue m2 ≠ nil hacer
+            sumarMonomioOrdenado(Prod, m1↑.coef * m2↑.coef, m1↑.grado + m2↑.grado)
+            m2 := m2↑.sig
+        fmq
+        m1 := m1↑.sig
+    fmq
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} Sean $N_1$ y $N_2$ el número de términos no nulos de \texttt{P1} y \texttt{P2}. Se generan $N_1 \cdot N_2$ productos de monomios, y cada inserción ordenada en \texttt{Prod} recorre a lo sumo $|Prod| \le N_1 \cdot N_2$ nodos. El coste temporal en el caso peor es $O((N_1 \cdot N_2)^2)$.
+    \item \textbf{Coste espacial:} $\Theta(N_{\text{prod}})$ nodos para el polinomio de salida y $\Theta(1)$ variables auxiliares.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 19: \texttt{reconstruirSaltosAdelante}}{Nivel 4}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Para lograr coste estrictamente lineal $O(N)$ evitando buscar hacia adelante desde cada nodo, utilizamos una \textbf{pila enlazada auxiliar de punteros a nodos de la lista} (\texttt{pilaPendientes}) que mantiene invariante de monotonía decreciente:
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item Al visitar el nodo actual \texttt{act} de \texttt{L}, inicializamos \texttt{act↑.salto := nil}.
+    \item Mientras la pila no esté vacía y el nodo apuntado por la cima de la pila tenga $\texttt{cima↑.nodoRef↑.dato} < \texttt{act↑.dato}$, hemos descubierto que \texttt{act} es el primer nodo posterior estrictamente mayor para esa cima: asignamos \texttt{cima↑.nodoRef↑.salto := act}, desapilamos la cima y liberamos el nodo de la pila con \texttt{disponer}.
+    \item Finalmente, apilamos un puntero a \texttt{act} en la pila de pendientes.
+    \item Al acabar el recorrido de \texttt{L}, vaciamos y liberamos con \texttt{disponer} los nodos restantes de la pila (sus campos \texttt{salto} ya quedaron a \texttt{nil}).
+\end{itemize}
+
+\textbf{Trampa habitual de examen:} Olvidar liberar con \texttt{disponer} los nodos restantes que quedan en la pila auxiliar al finalizar el recorrido de la lista (aquellos para los que no existía ningún elemento mayor a su derecha, que siempre incluyen al menos al máximo y al último nodo de la lista).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    pilaPtr = ↑nodoPila
+    nodoPila = registro
+        nodoRef: listaSaltos
+        sig: pilaPtr
+    freg
+
+procedimiento reconstruirSaltosAdelante(e/s L: listaSaltos)
+variables
+    pila, tope, nuevoTope: pilaPtr
+    act: listaSaltos
+principio
+    pila := nil
+    act := L
+
+    mientrasQue act ≠ nil hacer
+        act↑.salto := nil
+        { Resolver todos los nodos pendientes menores que act↑.dato }
+        mientrasQue pila ≠ nil andthen pila↑.nodoRef↑.dato < act↑.dato hacer
+            tope := pila
+            pila := pila↑.sig
+            tope↑.nodoRef↑.salto := act
+            disponer(tope)
+        fmq
+
+        { Apilar act como pendiente }
+        nuevoDato(nuevoTope)
+        nuevoTope↑.nodoRef := act
+        nuevoTope↑.sig := pila
+        pila := nuevoTope
+
+        act := act↑.sig
+    fmq
+
+    { Liberar la memoria de los nodos que quedaron sin mayor en la pila }
+    mientrasQue pila ≠ nil hacer
+        tope := pila
+        pila := pila↑.sig
+        disponer(tope)
+    fmq
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal (análisis amortizado):} Cada uno de los $N$ nodos de \texttt{L} se apila exactamente una vez en \texttt{pila} ($N$ operaciones \texttt{nuevoDato}) y se desapila exactamente una vez (bien en el bucle interno al encontrar su mayor, o bien en el bucle de limpieza final; $N$ operaciones \texttt{disponer}). Por tanto, el número total de iteraciones entre todos los bucles es exactamente $2N$, logrando un coste temporal en el caso peor de $\Theta(N)$.
+    \item \textbf{Coste espacial:} $O(N)$ espacio auxiliar en el caso peor (por ejemplo, si la lista es estrictamente decreciente), quedando completamente liberado al finalizar.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 20: \texttt{compactarMatrizDispersaFilas}}{Nivel 4}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Utilizamos un procedimiento auxiliar \texttt{procesarColumnasFila(cols, numFila, eps)} que procesa la lista de columnas de la fila $i$ usando un nodo centinela:
+\begin{enumerate}[leftmargin=1.8em, itemsep=0.1em]
+    \item En una primera pasada por las columnas de la fila $i$, elimina todas las celdas no diagonales ($\texttt{indiceCol} \neq i$) con $|\texttt{valor}| < \varepsilon$ acumulando su suma en \texttt{sumaElim}.
+    \item En la segunda fase sobre esa misma fila, busca la posición ordenada de la diagonal $\texttt{indiceCol} = i$: si existe el nodo diagonal, le suma \texttt{sumaElim} y comprueba si su nuevo valor absoluto cae por debajo de $\varepsilon$ (en cuyo caso lo elimina con \texttt{disponer}); si no existía el nodo diagonal y $|\texttt{sumaElim}| \ge \varepsilon$, crea e inserta el nodo diagonal $(i, \texttt{sumaElim})$ en su posición ordenada.
+    \item Finalmente, en el bucle externo sobre las filas, si \texttt{actFila↑.columnas} queda igual a \texttt{nil}, se elimina también el nodo de la fila con \texttt{disponer}.
+\end{enumerate}
+
+\textbf{Trampa habitual de examen:} Crear el nodo diagonal $(i, i)$ cuando $\texttt{sumaElim} \neq 0.0$ pero $|\texttt{sumaElim}| < \varepsilon$, olvidando la regla 3 del enunciado según la cual si el elemento diagonal resultante tiene $|\texttt{valor}| < \varepsilon$ tampoco debe permanecer en la fila.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+funcion absReal(ent x: real) devuelve real
+principio
+    si x < 0.0 entonces
+        devuelve -x
+    sino
+        devuelve x
+    fsi
+fin
+
+procedimiento procesarColumnasFila(e/s cols: listaCols; ent i: natural; ent eps: real)
+variables
+    cent, ant, act, nuevaDiag: listaCols
+    sumaElim: real
+principio
+    nuevoDato(cent)
+    cent↑.sig := cols
+    ant := cent
+    sumaElim := 0.0
+
+    { 1. Filtrar celdas fuera de la diagonal con |valor| < eps }
+    mientrasQue ant↑.sig ≠ nil hacer
+        act := ant↑.sig
+        si act↑.indiceCol ≠ i and absReal(act↑.valor) < eps entonces
+            sumaElim := sumaElim + act↑.valor
+            ant↑.sig := act↑.sig
+            disponer(act)
+        sino
+            ant := act
+        fsi
+    fmq
+
+    { 2. Actualizar o insertar el elemento diagonal (i, i) y verificar su umbral }
+    ant := cent
+    mientrasQue ant↑.sig ≠ nil andthen ant↑.sig↑.indiceCol < i hacer
+        ant := ant↑.sig
+    fmq
+
+    act := ant↑.sig
+    si act ≠ nil andthen act↑.indiceCol = i entonces
+        { El nodo diagonal ya existía: acumular sumaElim y comprobar umbral }
+        act↑.valor := act↑.valor + sumaElim
+        si absReal(act↑.valor) < eps entonces
+            ant↑.sig := act↑.sig
+            disponer(act)
+        fsi
+    sino_si absReal(sumaElim) >= eps entonces
+        { No existía la diagonal y la suma acumulada supera el umbral }
+        nuevoDato(nuevaDiag)
+        nuevaDiag↑.indiceCol := i
+        nuevaDiag↑.valor := sumaElim
+        nuevaDiag↑.sig := act
+        ant↑.sig := nuevaDiag
+    fsi
+
+    cols := cent↑.sig
+    disponer(cent)
+fin
+
+procedimiento compactarMatrizDispersaFilas(e/s M: listaFilas; ent eps: real)
+variables
+    centF, antF, actF: listaFilas
+principio
+    nuevoDato(centF)
+    centF↑.sig := M
+    antF := centF
+
+    mientrasQue antF↑.sig ≠ nil hacer
+        actF := antF↑.sig
+        procesarColumnasFila(actF↑.columnas, actF↑.indiceFila, eps)
+        si actF↑.columnas = nil entonces
+            antF↑.sig := actF↑.sig
+            disponer(actF)
+        sino
+            antF := actF
+        fsi
+    fmq
+
+    M := centF↑.sig
+    disponer(centF)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}[leftmargin=1.5em, itemsep=0.1em]
+    \item \textbf{Coste temporal:} Para cada fila no vacía $i$ con $C_i$ celdas no nulas, se realiza un recorrido de filtrado en $O(C_i)$ y una búsqueda ordenada de la diagonal en $O(C_i)$. Sumando para todas las $F$ filas no vacías de la matriz, el coste total es $\Theta(F + \sum C_i) = \Theta(\text{número total de celdas no nulas})$.
+    \item \textbf{Coste espacial:} $\Theta(1)$ espacio adicional (los nodos centinela de fila y columna se liberan).
+\end{itemize}
+\end{cajaEjercicio}
+
+\end{document}

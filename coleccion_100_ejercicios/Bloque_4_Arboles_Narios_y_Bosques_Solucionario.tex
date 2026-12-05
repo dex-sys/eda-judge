@@ -1,0 +1,1616 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{estilo_eda}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\textbf{EDA --- 100 Ejercicios (Solucionario)}}
+\rhead{\small\textbf{Bloque 4: Árboles n-arios y Bosques (Ej. 61--80)}}
+\cfoot{Página \thepage}
+
+\begin{document}
+
+\begin{center}
+    {\LARGE \textbf{Estructuras de Datos y Algoritmos (EDA)}}\\[0.4em]
+    {\Large \textbf{Colección de 100 Ejercicios Inéditos de Pseudocódigo de Examen}}\\[0.6em]
+    {\large \textbf{CUADERNO DE SOLUCIONARIO --- BLOQUE 4 (Ejercicios 61 al 80)}}\\[0.3em]
+    {\normalsize \textit{Soluciones Completas, Doble Enfoque (Recursivo en Bosque vs. Iterativo en Hermanos) y Costes}}
+\end{center}
+
+\vspace{0.5em}
+\hrule
+\vspace{0.8em}
+
+% =========================================================================
+% NIVEL 1 (Ejercicios 61 al 65)
+% =========================================================================
+\section*{Nivel 1 --- Calentamiento en Representación Primogénito--Siguiente Hermano (Ej. 61--65)}
+
+\begin{cajaEjercicio}{Solución Ejercicio 61: gradoMaximoYNumeroHojas}{Nivel 1}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} En representación \texttt{pri}--\texttt{sigHermano}, el grado de un nodo $u$ es exactamente la longitud de la lista enlazada que empieza en \texttt{u$\uparrow$.pri} y avanza por \texttt{sigHermano}. Si esa lista es vacía (\texttt{u$\uparrow$.pri = nil}), el nodo $u$ tiene grado $0$ y es, por definición, una hoja del árbol $n$-ario. Podemos recorrer para cada nodo su lista de hijos mediante un bucle \texttt{mientrasQue} para contar su número de hijos directos (\texttt{gradoActual}) e invocar recursivamente al procedimiento sobre cada hijo para acumular sus hojas y actualizar el máximo de los grados. También se muestra la alternativa puramente recursiva sobre el bosque.\\
+\textbf{Trampa habitual de examen:} Confundir hoja del árbol $n$-ario con hoja de la representación binaria (\texttt{pri = nil and sigHermano = nil}). ¡Un nodo con \texttt{pri = nil} y \texttt{sigHermano $\neq$ nil} \textbf{sí es una hoja} del árbol $n$-ario (simplemente tiene hermanos a su derecha)!
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbolN = ↑nodoArbolN
+    nodoArbolN = registro
+        dato: entero
+        pri, sigHermano: arbolN
+    freg
+
+{ --- VERSION 1: Bucle mientrasQue para hermanos + recursion en hijos --- }
+procedimiento gradoMaximoYNumeroHojas(ent a: arbolN; sal gradoMax, numHojas: natural)
+variables
+    hijo: arbolN
+    gradoActual, gMaxHijo, hojasHijo: natural
+principio
+    si a = nil entonces
+        gradoMax := 0
+        numHojas := 0
+    sino_si a↑.pri = nil entonces
+        { El nodo 'a' no tiene hijos: es una hoja de grado 0 }
+        gradoMax := 0
+        numHojas := 1
+    sino
+        gradoActual := 0
+        gradoMax := 0
+        numHojas := 0
+        hijo := a↑.pri
+        mientrasQue hijo ≠ nil hacer
+            gradoActual := gradoActual + 1
+            gradoMaximoYNumeroHojas(hijo, gMaxHijo, hojasHijo)
+            si gMaxHijo > gradoMax entonces
+                gradoMax := gMaxHijo
+            fsi
+            numHojas := numHojas + hojasHijo
+            hijo := hijo↑.sigHermano
+        fmq
+        si gradoActual > gradoMax entonces
+            gradoMax := gradoActual
+        fsi
+    fsi
+fin
+
+{ --- VERSION 2: Doble recursion sobre el bosque (pri y sigHermano) --- }
+procedimiento statsBosqueRec(ent b: arbolN; sal numHermanos, gradoMax, numHojas: natural)
+variables
+    hermanosResto, gMaxPri, gMaxResto, hojasPri, hojasResto: natural
+principio
+    si b = nil entonces
+        numHermanos := 0
+        gradoMax := 0
+        numHojas := 0
+    sino
+        { 1. Procesar el bosque de hijos del nodo actual b }
+        statsBosqueRec(b↑.pri, gradoMax, gMaxPri, hojasPri)
+        { Al volver, el primer parametro 'gradoMax' trae el numero de hijos directos de b }
+        si gMaxPri > gradoMax entonces
+            gradoMax := gMaxPri
+        fsi
+        si b↑.pri = nil entonces
+            hojasPri := 1 { b es hoja }
+        fsi
+        { 2. Procesar los hermanos a la derecha de b }
+        statsBosqueRec(b↑.sigHermano, hermanosResto, gMaxResto, hojasResto)
+        numHermanos := 1 + hermanosResto
+        si gMaxResto > gradoMax entonces
+            gradoMax := gMaxResto
+        fsi
+        numHojas := hojasPri + hojasResto
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} En ambas versiones cada nodo del árbol se visita exactamente una vez realizando un número constante $O(1)$ de comparaciones y sumas por nodo. Por tanto, $T(N) \in \Theta(N)$, siendo $N$ el número total de nodos del árbol.
+    \item \textbf{Coste espacial:} En la Versión 1 la pila de recursión solo crece al bajar de padre a hijo, por lo que su espacio auxiliar es $O(h)$, siendo $h$ la altura del árbol $n$-ario. En la Versión 2 la recursión también avanza por \texttt{sigHermano}, pudiendo alcanzar $O(N)$ en árboles muy anchos.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 62: buscarCaminoEnArbolNario}{Nivel 1}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Utilizamos inmersión o el propio procedimiento con un booleano (o comprobando si \texttt{camino $\neq$ nil}) para detener la búsqueda en cuanto aparezca \texttt{x}. Al buscar en un nodo \texttt{a}: si \texttt{a$\uparrow$.dato = x}, creamos el último nodo de la lista \texttt{camino} con el valor \texttt{x}. Si no, recorremos sus hijos con un bucle \texttt{mientrasQue} que se detiene tan pronto como para algún hijo la llamada recursiva devuelva \texttt{camino $\neq$ nil}. Cuando un hijo devuelve \texttt{camino $\neq$ nil}, sabemos que \texttt{a} es ancestro de \texttt{x}, por lo que insertamos \texttt{a$\uparrow$.dato} en la cabeza de \texttt{camino} en $O(1)$.\\
+\textbf{Trampa habitual de examen:} Meter a un hermano anterior en el camino cuando se recurre directamente por \texttt{sigHermano}. ¡Los hermanos de un nodo \textbf{no} son sus ancestros en el árbol $n$-ario! Por eso es fundamental separar el avance entre hermanos del descenso a los hijos, o en la versión de bosque añadir a la lista únicamente cuando el valor se encuentra en el propio nodo o en su subárbol \texttt{pri} (nunca cuando se encuentra en \texttt{sigHermano}).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbolN = ↑nodoArbolN
+    nodoArbolN = registro
+        dato: entero
+        pri, sigHermano: arbolN
+    freg
+
+    lista = ↑nodoLista
+    nodoLista = registro
+        dato: entero
+        sig: lista
+    freg
+
+procedimiento buscarCaminoEnArbolNario(ent a: arbolN; ent x: entero; sal camino: lista)
+variables
+    hijo: arbolN
+    nuevo: lista
+principio
+    camino := nil
+    si a ≠ nil entonces
+        si a↑.dato = x entonces
+            nuevoDato(camino)
+            camino↑.dato := a↑.dato
+            camino↑.sig := nil
+        sino
+            hijo := a↑.pri
+            mientrasQue (hijo ≠ nil) and (camino = nil) hacer
+                buscarCaminoEnArbolNario(hijo, x, camino)
+                hijo := hijo↑.sigHermano
+            fmq
+            { Si alguno de los hijos encontro a 'x', prepender 'a' al camino }
+            si camino ≠ nil entonces
+                nuevoDato(nuevo)
+                nuevo↑.dato := a↑.dato
+                nuevo↑.sig := camino
+                camino := nuevo
+            fsi
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} En el caso mejor (\texttt{a$\uparrow$.dato = x} en la raíz) el coste es $\Theta(1)$. En el caso peor (\texttt{x} está en la última rama o no está en el árbol) se visitan todos los nodos una sola vez: $T(N) \in O(N)$. Además, solo se ejecuta \texttt{nuevoDato} para los ancestros verdaderos de \texttt{x}.
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión más los a lo sumo $h$ nodos creados para la lista resultado, siendo $h$ la altura del árbol.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 63: contarNodosEnNivelK\_Bosque}{Nivel 1}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} La regla de oro en bosques \texttt{pri}--\texttt{sigHermano} es: al bajar a \texttt{pri} descontamos $1$ a \texttt{k} (\texttt{k - 1}), mientras que al avanzar a \texttt{sigHermano} mantenemos el \textbf{mismo} \texttt{k}. Si \texttt{k = 0}, estamos exactamente en el nivel buscado: sumamos $1$ por el nodo actual, \textbf{no} bajamos a \texttt{pri} (poda del nivel $k+1$) y seguimos contando los hermanos de este mismo nivel (\texttt{sigHermano} con \texttt{k = 0}).\\
+\textbf{Trampa habitual de examen:} Llamar a \texttt{contar(b$\uparrow$.sigHermano, k - 1)} creyendo que moverse al hermano aumenta la profundidad, o devolver directamente $1$ cuando \texttt{k = 0} olvidando contar los demás hermanos que están al mismo nivel $0$ en la cadena \texttt{sigHermano}.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    bosque = ↑nodoBosque
+    nodoBosque = registro
+        dato: entero
+        pri, sigHermano: bosque
+    freg
+
+funcion contarNodosEnNivelK_Bosque(ent b: bosque; ent k: natural) devuelve natural
+variables
+    total: natural
+    act: bosque
+principio
+    total := 0
+    act := b
+    { Recorremos iterativamente la lista de hermanos del nivel actual }
+    mientrasQue act ≠ nil hacer
+        si k = 0 entonces
+            { Estamos en el nivel objetivo: contamos este nodo y PODAMOS sus hijos }
+            total := total + 1
+        sino
+            { k > 0: bajamos al bosque de hijos buscando el nivel k - 1 }
+            total := total + contarNodosEnNivelK_Bosque(act↑.pri, k - 1)
+        fsi
+        act := act↑.sigHermano
+    fmq
+    devuelve total
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} El algoritmo visita única y exclusivamente los nodos situados a profundidad $\le k$, dedicando $O(1)$ por nodo visitado. Por tanto, el coste temporal es $\Theta(N_{\le k}) \subseteq O(N)$.
+    \item \textbf{Coste espacial:} Gracias al bucle \texttt{mientrasQue} para recorrer los hermanos del mismo nivel, la profundidad de la pila de llamadas recursivas nunca supera $k+1$, por lo que el coste espacial es $\Theta(\min(k, h))$.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 64: insertarHermanoOrdenado}{Nivel 1}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Como los hijos directos de \texttt{padre} forman una lista simple enlazada cuya cabeza es \texttt{padre$\uparrow$.pri} y cuyo puntero de avance es \texttt{sigHermano}, el problema se reduce a insertar ordenadamente sin duplicados en una lista enlazada. Podemos resolverlo tanto de forma iterativa con punteros \texttt{ant} y \texttt{act} como delegando en un procedimiento auxiliar recursivo que reciba \texttt{padre$\uparrow$.pri} por \texttt{e/s}.\\
+\textbf{Trampa habitual de examen:} Olvidar inicializar \texttt{nuevo$\uparrow$.pri := nil} además de \texttt{nuevo$\uparrow$.sigHermano}, dejando basura en el puntero al primogénito del nuevo hijo hoja.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbolN = ↑nodoArbolN
+    nodoArbolN = registro
+        clave: entero
+        pri, sigHermano: arbolN
+    freg
+
+procedimiento insertarEnListaHermanos(e/s listaHijos: arbolN; ent nuevaClave: entero;
+                                      sal insertado: booleano)
+variables
+    nuevo: arbolN
+principio
+    si (listaHijos = nil) orelse (listaHijos↑.clave > nuevaClave) entonces
+        nuevoDato(nuevo)
+        nuevo↑.clave := nuevaClave
+        nuevo↑.pri := nil
+        nuevo↑.sigHermano := listaHijos
+        listaHijos := nuevo
+        insertado := verdad
+    sino_si listaHijos↑.clave = nuevaClave entonces
+        insertado := falso
+    sino
+        insertarEnListaHermanos(listaHijos↑.sigHermano, nuevaClave, insertado)
+    fsi
+fin
+
+procedimiento insertarHermanoOrdenado(e/s padre: arbolN; ent nuevaClave: entero;
+                                      sal insertado: booleano)
+principio
+    si padre = nil entonces
+        insertado := falso
+    sino
+        insertarEnListaHermanos(padre↑.pri, nuevaClave, insertado)
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} Recorre a lo sumo los $g$ hijos directos de \texttt{padre}, deteniéndose en cuanto encuentra una clave $\ge \texttt{nuevaClave}$. Coste en el caso peor: $O(g)$, donde $g$ es el grado de \texttt{padre}.
+    \item \textbf{Coste espacial:} En versión iterativa con \texttt{ant}/\texttt{act} es $O(1)$; en la versión recursiva mostrada es $O(g)$ en pila (ambas perfectamente válidas, o directamente sustituible por un bucle \texttt{mientrasQue} con \texttt{ant} y \texttt{act}).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 65: alturaArbolNario}{Nivel 1}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} En la representación \texttt{pri}--\texttt{sigHermano}, si estamos en un nodo $u$ de un bosque:
+\begin{itemize}
+    \item El subárbol cuya raíz es $u$ tiene altura $1 + \text{altura}(\texttt{u$\uparrow$.pri})$ (porque $u$ aporta $1$ nivel sobre sus hijos).
+    \item Los hermanos de $u$ (\texttt{u$\uparrow$.sigHermano}) están al \textbf{mismo nivel} que $u$, por lo que la altura máxima de todo el bosque que empieza en $u$ es $\max(1 + \text{altura}(\texttt{u$\uparrow$.pri}),\ \text{altura}(\texttt{u$\uparrow$.sigHermano}))$.
+\end{itemize}
+Presentamos las dos formulaciones canónicas de la asignatura: la Versión 1 (doble recursión en \texttt{pri} y \texttt{sigHermano}) y la Versión 2 (bucle \texttt{mientrasQue} sobre hermanos + recursión en \texttt{pri}).\\
+\textbf{Trampa habitual de examen:} Escribir \texttt{1 + max(altura(a$\uparrow$.pri), altura(a$\uparrow$.sigHermano))}, sumando erróneamente $1$ también a la altura de \texttt{sigHermano}.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbolN = ↑nodoArbolN
+    nodoArbolN = registro
+        dato: entero
+        pri, sigHermano: arbolN
+    freg
+
+{ --- VERSION 1: Doble recursion en pri y sigHermano --- }
+funcion alturaArbolNario(ent a: arbolN) devuelve natural
+variables
+    altHijosMasUno, altHermanos: natural
+principio
+    si a = nil entonces
+        devuelve 0
+    sino
+        altHijosMasUno := 1 + alturaArbolNario(a↑.pri)
+        altHermanos := alturaArbolNario(a↑.sigHermano)
+        si altHijosMasUno > altHermanos entonces
+            devuelve altHijosMasUno
+        sino
+            devuelve altHermanos
+        fsi
+    fsi
+fin
+
+{ --- VERSION 2: Bucle mientrasQue para los hermanos + recursion en pri --- }
+funcion alturaArbolNarioV2(ent a: arbolN) devuelve natural
+variables
+    hijo: arbolN
+    maxAltHijo, altHijo: natural
+principio
+    si a = nil entonces
+        devuelve 0
+    sino
+        maxAltHijo := 0
+        hijo := a↑.pri
+        mientrasQue hijo ≠ nil hacer
+            altHijo := alturaArbolNarioV2(hijo)
+            si altHijo > maxAltHijo entonces
+                maxAltHijo := altHijo
+            fsi
+            hijo := hijo↑.sigHermano
+        fmq
+        devuelve 1 + maxAltHijo
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} Ambas versiones visitan cada uno de los $N$ nodos del árbol exactamente una vez con trabajo constante $O(1)$ por nodo, logrando coste temporal óptimo $\Theta(N)$.
+    \item \textbf{Coste espacial:} La Versión 1 tiene coste espacial $O(h_{\text{bin}}) \subseteq O(N)$ (profundidad de la representación binaria), mientras que la Versión 2 tiene coste espacial estrictamente $O(h)$, siendo $h$ la altura real del árbol $n$-ario.
+\end{itemize}
+\end{cajaEjercicio}
+
+\newpage
+% =========================================================================
+% NIVEL 2 (Ejercicios 66 al 70)
+% =========================================================================
+\section*{Nivel 2 --- Intermedio: Transformación y Poda de Bosques (Ej. 66--70)}
+
+\begin{cajaEjercicio}{Solución Ejercicio 66: podarRamasSinValorObjetivo}{Nivel 2}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} ¡La decisión de borrar o conservar un nodo $u$ depende de si en su subárbol \texttt{u$\uparrow$.pri} quedó algún nodo tras podarlo! Si primero podamos recursivamente \texttt{u$\uparrow$.pri} (postorden sobre los hijos), al regresar ocurre algo maravilloso: \textbf{el subárbol de hijos de $u$ contenía alguna aparición de \texttt{v} si y solo si tras podar \texttt{u$\uparrow$.pri} resulta que \texttt{u$\uparrow$.pri $\neq$ nil}}. Por tanto, una vez podado \texttt{u$\uparrow$.pri}:
+\begin{itemize}
+    \item Si \texttt{u$\uparrow$.pri = nil} y además \texttt{u$\uparrow$.dato $\neq$ v}, significa que ni los descendientes de $u$ ni el propio $u$ tenían el valor \texttt{v}: desenganchamos a $u$ puenteando el puntero hacia \texttt{u$\uparrow$.sigHermano} y hacemos \texttt{disponer(u)}.
+    \item En caso contrario (\texttt{u$\uparrow$.pri $\neq$ nil} o bien \texttt{u$\uparrow$.dato = v}), $u$ debe conservarse.
+\end{itemize}
+Incluimos tanto la Versión 1 (doble recursión pasando el puntero de enlace por \texttt{e/s}) como la Versión 2 (bucle \texttt{mientrasQue} sobre los hermanos con nodo centinela o puntero anterior).\\
+\textbf{Trampa habitual de examen:} Pensar que hay que llamar a \texttt{liberar(u$\uparrow$.pri)} cuando se borra $u$. Como ya hemos podado primero \texttt{u$\uparrow$.pri} y hemos comprobado que \texttt{u$\uparrow$.pri = nil}, todos los descendientes inútiles de $u$ ¡ya han sido liberados de abajo arriba!
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    bosque = ↑nodoBosque
+    nodoBosque = registro
+        dato: entero
+        pri, sigHermano: bosque
+    freg
+
+{ Procedimiento auxiliar estandar de liberacion completa (incluido por completitud) }
+procedimiento liberar(e/s b: bosque)
+principio
+    si b ≠ nil entonces
+        liberar(b↑.pri)
+        liberar(b↑.sigHermano)
+        disponer(b)
+        b := nil
+    fsi
+fin
+
+{ --- VERSION 1: Doble recursion en pri y sigHermano pasando b por e/s --- }
+procedimiento podarRamasSinValorObjetivo(e/s b: bosque; ent v: entero)
+variables
+    aux: bosque
+principio
+    si b ≠ nil entonces
+        { 1. Podar primero el bosque de hijos y el resto de hermanos }
+        podarRamasSinValorObjetivo(b↑.pri, v)
+        podarRamasSinValorObjetivo(b↑.sigHermano, v)
+        { 2. Al volver en postorden, si b no tiene hijos supervivientes y no vale v, se borra }
+        si (b↑.pri = nil) and (b↑.dato ≠ v) entonces
+            aux := b
+            b := b↑.sigHermano
+            disponer(aux)
+        fsi
+    fsi
+fin
+
+{ --- VERSION 2: Bucle mientrasQue para los hermanos + recursion en pri --- }
+procedimiento podarRamasSinValorObjetivoV2(e/s b: bosque; ent v: entero)
+variables
+    ant, act, aBorrar: bosque
+principio
+    ant := nil
+    act := b
+    mientrasQue act ≠ nil hacer
+        { 1. Podar recursivamente el bosque de hijos del hermano actual }
+        podarRamasSinValorObjetivoV2(act↑.pri, v)
+        { 2. Decidir si el hermano actual sobrevive o se elimina de la lista }
+        si (act↑.pri = nil) and (act↑.dato ≠ v) entonces
+            aBorrar := act
+            act := act↑.sigHermano
+            si ant = nil entonces
+                b := act
+            sino
+                ant↑.sigHermano := act
+            fsi
+            disponer(aBorrar)
+        sino
+            ant := act
+            act := act↑.sigHermano
+        fsi
+    fmq
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} Ambas versiones recorren cada nodo del bosque exactamente una vez en postorden y realizan una comprobación y posible puenteo/liberación en $\Theta(1)$ por nodo. Coste total: $\Theta(N)$.
+    \item \textbf{Coste espacial:} $O(N)$ en la Versión 1 y $O(h)$ en la Versión 2.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 67: promocionarHijosDeNodosBorrados}{Nivel 2}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Si procesamos primero en postorden los hijos de un nodo $u$ (o si al encontrarnos con un nodo negativo $u$ lo sustituimos por su lista de hijos y volvemos a inspeccionar desde el primero de esos hijos recién promocionados), garantizamos que las promociones en cascada funcionen siempre. Veamos qué ocurre al eliminar un nodo $u$ (con \texttt{u$\uparrow$.dato < 0}):
+\begin{itemize}
+    \item Si $u$ no tenía hijos (\texttt{u$\uparrow$.pri = nil}), simplemente puenteamos el puntero que apuntaba a $u$ para que apunte a \texttt{u$\uparrow$.sigHermano} y hacemos \texttt{disponer(u)}.
+    \item Si $u$ sí tenía hijos (\texttt{u$\uparrow$.pri $\neq$ nil}), buscamos el último hijo de $u$ (avanzando por \texttt{sigHermano} desde \texttt{u$\uparrow$.pri}), conectamos el \texttt{sigHermano} de ese último hijo a \texttt{u$\uparrow$.sigHermano}, hacemos que el puntero que apuntaba a $u$ apunte ahora a \texttt{u$\uparrow$.pri} y liberamos $u$ con \texttt{disponer(u)}.
+\end{itemize}
+Mostramos tanto la Versión 1 (recursiva sobre el bosque) como la Versión 2 (con bucle \texttt{mientrasQue} sobre hermanos).\\
+\textbf{Trampa habitual de examen:} Avanzar al siguiente hermano después de promocionar los hijos de $u$ sin haber limpiado antes a los propios hijos de $u$ (que también podrían ser negativos). Si primero aplicamos la operación recursivamente a \texttt{u$\uparrow$.pri} (postorden) antes de promocionarlos, sabemos con certeza que todos los hijos de $u$ son ya positivos ($\ge 0$).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbolN = ↑nodoArbolN
+    nodoArbolN = registro
+        dato: entero
+        pri, sigHermano: arbolN
+    freg
+
+{ --- VERSION 1: Doble recursion sobre el bosque de hijos (pri y sigHermano) --- }
+procedimiento promocionarEnBosque(e/s b: arbolN)
+variables
+    aux, ultHijo: arbolN
+principio
+    si b ≠ nil entonces
+        { 1. Limpiar primero el bosque de hijos de b y los hermanos siguientes }
+        promocionarEnBosque(b↑.pri)
+        promocionarEnBosque(b↑.sigHermano)
+        { 2. Si el nodo actual b es negativo, reemplazarlo in-place por su lista de hijos }
+        si b↑.dato < 0 entonces
+            aux := b
+            si b↑.pri = nil entonces
+                b := b↑.sigHermano
+            sino
+                ultHijo := b↑.pri
+                mientrasQue ultHijo↑.sigHermano ≠ nil hacer
+                    ultHijo := ultHijo↑.sigHermano
+                fmq
+                ultHijo↑.sigHermano := b↑.sigHermano
+                b := b↑.pri
+            fsi
+            disponer(aux)
+        fsi
+    fsi
+fin
+
+procedimiento promocionarHijosDeNodosBorrados(e/s a: arbolN)
+principio
+    si a ≠ nil entonces
+        promocionarEnBosque(a↑.pri)
+    fsi
+fin
+
+{ --- VERSION 2: Bucle mientrasQue en hermanos (procesando hijos al vuelo) --- }
+procedimiento promocionarHijosDeNodosBorradosV2(e/s a: arbolN)
+variables
+    ant, act, ultHijo, aBorrar: arbolN
+principio
+    si a ≠ nil entonces
+        ant := nil
+        act := a↑.pri
+        mientrasQue act ≠ nil hacer
+            si act↑.dato < 0 entonces
+                { Empalmar los hijos de 'act' en el lugar de 'act' y reexaminar desde el primero }
+                aBorrar := act
+                si act↑.pri = nil entonces
+                    act := act↑.sigHermano
+                sino
+                    ultHijo := act↑.pri
+                    mientrasQue ultHijo↑.sigHermano ≠ nil hacer
+                        ultHijo := ultHijo↑.sigHermano
+                    fmq
+                    ultHijo↑.sigHermano := act↑.sigHermano
+                    act := act↑.pri
+                fsi
+                si ant = nil entonces
+                    a↑.pri := act
+                sino
+                    ant↑.sigHermano := act
+                fsi
+                disponer(aBorrar)
+                { Nota: no avanzamos 'ant', para que en la siguiente iteracion se verifique el nuevo 'act' }
+            sino
+                { 'act' es >= 0: limpiamos recursivamente su subarbol y avanzamos }
+                promocionarHijosDeNodosBorradosV2(act)
+                ant := act
+                act := act↑.sigHermano
+            fsi
+        fmq
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} Cada hijo que es promocionado sube un nivel en el árbol; en la Versión 1, si mantenemos o buscamos el último hijo, cada lista de hijos de un nodo borrado se recorre una vez al promocionarse. Para garantizar $\Theta(N)$ estricto incluso en cadenas degeneradas, basta observar que cada nodo visita sus hijos un número constante de veces (o bien el procedimiento auxiliar puede devolver un puntero al último hermano del bosque en $O(1)$).
+    \item \textbf{Coste espacial:} $O(h)$ en la Versión 2 y $O(N)$ en la Versión 1, sin ninguna llamada a \texttt{nuevoDato}.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 68: espejoArbolNarioInPlace}{Nivel 2}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Para reflejar un nodo \texttt{a}, recorremos su lista de hijos (\texttt{a$\uparrow$.pri}) con el algoritmo clásico de inversión de una lista simple enlazada mediante tres punteros (\texttt{invertida}, \texttt{act}, \texttt{sig}). Aprovechamos el propio bucle de inversión para invocar recursivamente \texttt{espejoArbolNarioInPlace(act)} sobre cada hijo antes de cambiar su puntero \texttt{sigHermano}. Al terminar el bucle, asignamos \texttt{a$\uparrow$.pri := invertida}.\\
+\textbf{Trampa habitual de examen:} Llamar a la recursión sobre \texttt{act} \emph{después} de haber machacado \texttt{act$\uparrow$.sigHermano := invertida} sin haber guardado antes el puntero \texttt{sig := act$\uparrow$.sigHermano}, perdiendo el resto de los hermanos.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbolN = ↑nodoArbolN
+    nodoArbolN = registro
+        dato: entero
+        pri, sigHermano: arbolN
+    freg
+
+procedimiento espejoArbolNarioInPlace(e/s a: arbolN)
+variables
+    invertida, act, sig: arbolN
+principio
+    si a ≠ nil entonces
+        invertida := nil
+        act := a↑.pri
+        mientrasQue act ≠ nil hacer
+            { 1. Guardar el siguiente hermano original antes de modificar punteros }
+            sig := act↑.sigHermano
+            { 2. Reflejar recursivamente el subarbol del hijo actual }
+            espejoArbolNarioInPlace(act)
+            { 3. Insertar 'act' en cabeza de la lista de hijos ya invertida }
+            act↑.sigHermano := invertida
+            invertida := act
+            { 4. Avanzar al siguiente hijo original }
+            act := sig
+        fmq
+        a↑.pri := invertida
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} Cada nodo es visitado exactamente una vez como raíz de su subárbol y una vez dentro del bucle \texttt{mientrasQue} de su padre, invirtiendo su puntero \texttt{sigHermano} en tiempo constante $\Theta(1)$. Coste total: $\Theta(N)$.
+    \item \textbf{Coste espacial:} $\Theta(h)$ en la pila de recursión, siendo $h$ la altura del árbol, con memoria dinámica adicional nula ($0$ llamadas a \texttt{nuevoDato}).
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 69: verificarArbolNarioOrdenadoPorNiveles}{Nivel 2}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Para cualquier nodo \texttt{a}, si tiene hijos (\texttt{a$\uparrow$.pri $\neq$ nil}):
+\begin{enumerate}
+    \item Comprobamos que su primogénito cumpla \texttt{a$\uparrow$.pri$\uparrow$.dato > a$\uparrow$.dato}.
+    \item Recorremos la lista de hijos \texttt{hijo := a$\uparrow$.pri}; en cada paso verificamos recursivamente el subárbol de \texttt{hijo} y, si tiene un hermano siguiente (\texttt{hijo$\uparrow$.sigHermano $\neq$ nil}), verificamos que \texttt{hijo$\uparrow$.dato < hijo$\uparrow$.sigHermano$\uparrow$.dato}. (Observa que por transitividad, si $\texttt{a$\uparrow$.dato} < h_1 < h_2 < \dots < h_k$, entonces todos los hijos son mayores que \texttt{a$\uparrow$.dato} y están ordenados entre sí).
+\end{enumerate}
+\textbf{Trampa habitual de examen:} Olvidar comprobar que el primogénito es mayor que su padre (comprobando solo \texttt{hijo < hijo$\uparrow$.sigHermano}), o bien exigir erróneamente que todos los nietos de \texttt{a} sean menores que el segundo hijo de \texttt{a} (el orden solo aplica entre un padre y sus hijos directos, y entre hermanos hijos del mismo padre).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbolN = ↑nodoArbolN
+    nodoArbolN = registro
+        dato: entero
+        pri, sigHermano: arbolN
+    freg
+
+funcion verificarArbolNarioOrdenadoPorNiveles(ent a: arbolN) devuelve booleano
+variables
+    hijo: arbolN
+    ordenado: booleano
+principio
+    si (a = nil) orelse (a↑.pri = nil) entonces
+        devuelve verdad
+    sino_si a↑.pri↑.dato ≤ a↑.dato entonces
+        { El primogenito viola el orden vertical respecto a su padre }
+        devuelve falso
+    sino
+        ordenado := verdad
+        hijo := a↑.pri
+        mientrasQue (hijo ≠ nil) and ordenado hacer
+            { 1. Verificar orden horizontal con su hermano inmediato derecho }
+            si (hijo↑.sigHermano ≠ nil) andthen (hijo↑.dato ≥ hijo↑.sigHermano↑.dato) entonces
+                ordenado := falso
+            sino
+                { 2. Verificar recursivamente el subarbol del hijo actual }
+                ordenado := verificarArbolNarioOrdenadoPorNiveles(hijo)
+            fsi
+            hijo := hijo↑.sigHermano
+        fmq
+        devuelve ordenado
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} En el caso mejor ($\texttt{a$\uparrow$.pri$\uparrow$.dato} \le \texttt{a$\uparrow$.dato}$) termina en $\Theta(1)$. En el caso peor (el árbol cumple la propiedad) visita cada nodo exactamente una vez en $\Theta(1)$ por nodo: $T(N) \in O(N)$.
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 70: listarHojasPorProfundidadMinima}{Nivel 2}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Utilizamos un procedimiento inmersivo que recibe la profundidad actual \texttt{profActual} y mantiene por \texttt{e/s} tanto la lista \texttt{L} como un puntero a su último nodo \texttt{ultL} (para insertar al final en $O(1)$ respetando el orden de izquierda a derecha) y la mejor profundidad de hoja encontrada \texttt{profMin}:
+\begin{itemize}
+    \item Si el nodo actual es hoja (\texttt{act$\uparrow$.pri = nil}):
+    \begin{itemize}
+        \item Si \texttt{L = nil} o \texttt{profActual < profMin}: hemos descubierto un nivel con hojas más cercano a la raíz. Llamamos a \texttt{liberarLista(L)}, creamos un único nodo con \texttt{act$\uparrow$.dato}, actualizamos \texttt{ultL := L} y \texttt{profMin := profActual}.
+        \item Si \texttt{profActual = profMin}: añadimos un nuevo nodo al final de \texttt{L} a través de \texttt{ultL$\uparrow$.sig}.
+    \end{itemize}
+    \item Si el nodo actual \textbf{no} es hoja (\texttt{act$\uparrow$.pri $\neq$ nil}): solo bajamos recursivamente a \texttt{act$\uparrow$.pri} si todavía no hemos encontrado ninguna hoja (\texttt{L = nil}) o si \texttt{profActual + 1 <= profMin} (¡poda por profundidad!).
+\end{itemize}
+\textbf{Trampa habitual de examen:} Olvidar liberar con \texttt{disponer} los nodos de la lista antigua cuando se encuentra una hoja a menor profundidad, dejando memoria colgada (memory leak), o insertar al final recorriendo la lista \texttt{L} desde el principio (coste $O(N^2)$).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbolN = ↑nodoArbolN
+    nodoArbolN = registro
+        dato: entero
+        pri, sigHermano: arbolN
+    freg
+
+    lista = ↑nodoLista
+    nodoLista = registro
+        dato: entero
+        sig: lista
+    freg
+
+procedimiento liberarLista(e/s L: lista)
+variables
+    aux: lista
+principio
+    mientrasQue L ≠ nil hacer
+        aux := L
+        L := L↑.sig
+        disponer(aux)
+    fmq
+fin
+
+procedimiento hojasMinRec(ent b: arbolN; ent profActual: natural;
+                          e/s L, ultL: lista; e/s profMin: natural)
+variables
+    act: arbolN
+    nuevo: lista
+principio
+    act := b
+    mientrasQue act ≠ nil hacer
+        si act↑.pri = nil entonces
+            { 'act' es una hoja en la profundidad 'profActual' }
+            si (L = nil) orelse (profActual < profMin) entonces
+                liberarLista(L)
+                nuevoDato(nuevo)
+                nuevo↑.dato := act↑.dato
+                nuevo↑.sig := nil
+                L := nuevo
+                ultL := nuevo
+                profMin := profActual
+            sino_si profActual = profMin entonces
+                nuevoDato(nuevo)
+                nuevo↑.dato := act↑.dato
+                nuevo↑.sig := nil
+                ultL↑.sig := nuevo
+                ultL := nuevo
+            fsi
+        sino
+            { 'act' es nodo interno: solo bajamos si sus hijos pueden alcanzar <= profMin }
+            si (L = nil) orelse (profActual + 1 ≤ profMin) entonces
+                hojasMinRec(act↑.pri, profActual + 1, L, ultL, profMin)
+            fsi
+        fsi
+        act := act↑.sigHermano
+    fmq
+fin
+
+procedimiento listarHojasPorProfundidadMinima(ent a: arbolN; sal L: lista;
+                                              sal profMin: natural)
+variables
+    ultL: lista
+principio
+    L := nil
+    ultL := nil
+    profMin := 0
+    si a ≠ nil entonces
+        { Nota: la raiz no tiene hermanos, pasamos 'a' a profundidad 0 }
+        hojasMinRec(a, 0, L, ultL, profMin)
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} Coste amortizado $\Theta(N)$ en el caso peor: cada hoja visitada inserta a lo sumo un nodo en \texttt{L} en $O(1)$ y cada nodo insertado en \texttt{L} puede ser destruido por \texttt{liberarLista} a lo sumo una única vez en toda la ejecución. Por tanto, el número total de llamadas a \texttt{nuevoDato} y \texttt{disponer} está acotado por el número de hojas del árbol ($\le N$).
+    \item \textbf{Coste espacial:} $O(h)$ en la pila de recursión más el tamaño de la lista \texttt{L} ($O(\text{anchura})$).
+\end{itemize}
+\end{cajaEjercicio}
+
+\newpage
+% =========================================================================
+% NIVEL 3 (Ejercicios 71 al 75)
+% =========================================================================
+\section*{Nivel 3 --- Nivel Examen Estándar: Sistemas Jerárquicos Complejos (Ej. 71--75)}
+
+\begin{cajaEjercicio}{Solución Ejercicio 71: recalcularPresupuestosDepartamentos}{Nivel 3}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} En una sola pasada postorden necesitamos subir dos informaciones sintetizadas desde cada subárbol hacia su padre:
+\begin{enumerate}
+    \item \texttt{costeReal: real}: la suma del \texttt{gastoPropio} del nodo y de los costes reales de todos sus hijos.
+    \item \texttt{hayDeficitEnSubarbol: booleano}: vale \texttt{verdad} si el propio nodo o alguno de sus descendientes resultó deficitario.
+\end{enumerate}
+De este modo, cuando estamos en el departamento $u$ y hemos procesado todos sus hijos acumulando \texttt{sumaCostesHijos} y el disyuntor booleano \texttt{algunDescendienteDeficitario}:
+\begin{itemize}
+    \item Calculamos \texttt{costeReal := u$\uparrow$.gastoPropio + sumaCostesHijos}.
+    \item Asignamos \texttt{u$\uparrow$.deficitario := (costeReal > u$\uparrow$.presupuestoTotalAsignado)}.
+    \item Si \texttt{u$\uparrow$.deficitario} es \texttt{verdad} y \texttt{not algunDescendienteDeficitario}, entonces $u$ es \textbf{crítico} y lo insertamos en cabeza de \texttt{listaCriticos} en $O(1)$.
+\end{itemize}
+Incluimos tanto la Versión 1 (doble recursión en \texttt{pri} y \texttt{sigHermano}) como la Versión 2 (bucle \texttt{mientrasQue} en hermanos).\\
+\textbf{Trampa habitual de examen:} Comprobar solo si los \emph{hijos directos} de $u$ tienen \texttt{hijo$\uparrow$.deficitario = falso}, olvidando que un hijo directo podría no ser deficitario pero tener a su vez un nieto que sí lo fuera. Por eso es imprescindible propagar hacia arriba el booleano \texttt{algunDescendienteDeficitario}.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    organigrama = ↑nodoDepto
+    nodoDepto = registro
+        nombre: cadena
+        gastoPropio: real
+        presupuestoTotalAsignado: real
+        deficitario: booleano
+        pri, sigHermano: organigrama
+    freg
+
+    listaNombres = ↑nodoNombre
+    nodoNombre = registro
+        nombre: cadena
+        sig: listaNombres
+    freg
+
+{ --- VERSION 1: Doble recursion sobre el bosque (pri y sigHermano) --- }
+procedimiento auditarBosqueRec(e/s b: organigrama; sal costeBosque: real;
+                               sal hayDeficitBosque: booleano; e/s criticos: listaNombres)
+variables
+    costeHijos, costeHermanos, costeDeptoActual: real
+    defHijos, defHermanos: booleano
+    nuevo: listaNombres
+principio
+    si b = nil entonces
+        costeBosque := 0.0
+        hayDeficitBosque := falso
+    sino
+        { 1. Auditar recursivamente el bosque de subdepartamentos de 'b' }
+        auditarBosqueRec(b↑.pri, costeHijos, defHijos, criticos)
+        costeDeptoActual := b↑.gastoPropio + costeHijos
+        b↑.deficitario := (costeDeptoActual > b↑.presupuestoTotalAsignado)
+        { Comprobar si 'b' es critico: deficitario pero sin ningun descendiente deficitario }
+        si b↑.deficitario and (not defHijos) entonces
+            nuevoDato(nuevo)
+            nuevo↑.nombre := b↑.nombre
+            nuevo↑.sig := criticos
+            criticos := nuevo
+        fsi
+        { 2. Auditar los departamentos hermanos del mismo nivel }
+        auditarBosqueRec(b↑.sigHermano, costeHermanos, defHermanos, criticos)
+        costeBosque := costeDeptoActual + costeHermanos
+        hayDeficitBosque := b↑.deficitario or defHijos or defHermanos
+    fsi
+fin
+
+procedimiento recalcularPresupuestosDepartamentos(e/s org: organigrama;
+                                                  sal costeTotalEmpresa: real;
+                                                  sal listaCriticos: listaNombres)
+variables
+    hayDeficit: booleano
+principio
+    listaCriticos := nil
+    auditarBosqueRec(org, costeTotalEmpresa, hayDeficit, listaCriticos)
+fin
+
+{ --- VERSION 2: Bucle mientrasQue para los hijos + recursion por nodo --- }
+procedimiento auditarNodoV2(e/s d: organigrama; sal costeDepto: real;
+                            sal hayDeficitSubarbol: booleano; e/s criticos: listaNombres)
+variables
+    hijo: organigrama
+    costeHijo: real
+    defHijo, algunDescDeficitario: booleano
+    nuevo: listaNombres
+principio
+    costeDepto := d↑.gastoPropio
+    algunDescDeficitario := falso
+    hijo := d↑.pri
+    mientrasQue hijo ≠ nil hacer
+        auditarNodoV2(hijo, costeHijo, defHijo, criticos)
+        costeDepto := costeDepto + costeHijo
+        algunDescDeficitario := algunDescDeficitario or defHijo
+        hijo := hijo↑.sigHermano
+    fmq
+    d↑.deficitario := (costeDepto > d↑.presupuestoTotalAsignado)
+    si d↑.deficitario and (not algunDescDeficitario) entonces
+        nuevoDato(nuevo)
+        nuevo↑.nombre := d↑.nombre
+        nuevo↑.sig := criticos
+        criticos := nuevo
+    fsi
+    hayDeficitSubarbol := d↑.deficitario or algunDescDeficitario
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} Cada departamento se procesa exactamente una vez en postorden realizando operaciones aritméticas y lógicas en $\Theta(1)$ (e inserción en cabeza de \texttt{criticos} en $\Theta(1)$). Coste total: $\Theta(N)$.
+    \item \textbf{Coste espacial:} $O(h)$ en la Versión 2 y $O(N)$ en la Versión 1 para la pila de llamadas recursivas.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 72: fusionarBosquesJerarquicosOrdenados}{Nivel 3}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Como cada nivel del bosque es una lista simple enlazada por \texttt{sigHermano} ordenada lexicográficamente por \texttt{nombre}, fusionar dos bosques \texttt{b1} y \texttt{b2} equivale a hacer un \emph{merge in-place} de dos listas ordenadas con una llamada recursiva en caso de empate:
+\begin{itemize}
+    \item \textbf{Caso 1 (\texttt{b1$\uparrow$.nombre < b2$\uparrow$.nombre}):} El primer nodo de \texttt{b1} va antes; lo dejamos en su sitio y fusionamos recursivamente \texttt{b1$\uparrow$.sigHermano} con \texttt{b2}.
+    \item \textbf{Caso 2 (\texttt{b1$\uparrow$.nombre > b2$\uparrow$.nombre}):} El primer nodo de \texttt{b2} (junto con todo su subárbol \texttt{b2$\uparrow$.pri}) debe insertarse delante de \texttt{b1}. Desenganchamos la cabeza de \texttt{b2}, la colocamos delante de \texttt{b1} y continuamos fusionando el antiguo \texttt{b1} con el resto de \texttt{b2}.
+    \item \textbf{Caso 3 (\texttt{b1$\uparrow$.nombre = b2$\uparrow$.nombre}):} Sumamos las visitas en \texttt{b1}, llamamos recursivamente a \texttt{fusionarBosquesJerarquicosOrdenados(b1$\uparrow$.pri, b2$\uparrow$.pri)} para fusionar sus bosques de hijos, avanzamos \texttt{b2} a \texttt{b2$\uparrow$.sigHermano}, liberamos el nodo duplicado de \texttt{b2} con \texttt{disponer}, y fusionamos \texttt{b1$\uparrow$.sigHermano} con el resto de \texttt{b2}.
+\end{itemize}
+\textbf{Trampa habitual de examen:} En el Caso 2 (\texttt{b1$\uparrow$.nombre > b2$\uparrow$.nombre}), olvidar que al mover el nodo \texttt{aux} de \texttt{b2} a \texttt{b1} su campo \texttt{aux$\uparrow$.pri} \textbf{se conserva intacto} (¡no hay que vaciarlo ni recorrerlo!). En el Caso 3, hacer \texttt{disponer(aux)} antes de haber fusionado \texttt{b1$\uparrow$.pri} con \texttt{aux$\uparrow$.pri}.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    bosque = ↑nodoBosque
+    nodoBosque = registro
+        nombre: cadena
+        visitas: natural
+        pri, sigHermano: bosque
+    freg
+
+procedimiento fusionarBosquesJerarquicosOrdenados(e/s b1, b2: bosque)
+variables
+    aux: bosque
+principio
+    si b2 ≠ nil entonces
+        si b1 = nil entonces
+            { Si b1 se agoto, enganchamos directamente toda la cadena restante de b2 }
+            b1 := b2
+            b2 := nil
+        sino_si b1↑.nombre < b2↑.nombre entonces
+            { b1 va antes: avanzamos por los hermanos de b1 }
+            fusionarBosquesJerarquicosOrdenados(b1↑.sigHermano, b2)
+        sino_si b1↑.nombre > b2↑.nombre entonces
+            { El nodo cabeza de b2 (con todo su subarbol pri) se inserta delante de b1 }
+            aux := b2
+            b2 := b2↑.sigHermano
+            aux↑.sigHermano := b1
+            b1 := aux
+            { Ahora fusionamos el resto de b1 (que cuelga de b1↑.sigHermano) con el nuevo b2 }
+            fusionarBosquesJerarquicosOrdenados(b1↑.sigHermano, b2)
+        sino
+            { b1↑.nombre = b2↑.nombre: colision de nombres en el mismo nivel }
+            aux := b2
+            b2 := b2↑.sigHermano
+            b1↑.visitas := b1↑.visitas + aux↑.visitas
+            { 1. Fusionar recursivamente sus respectivos bosques de hijos }
+            fusionarBosquesJerarquicosOrdenados(b1↑.pri, aux↑.pri)
+            { 2. Liberar el nodo redundante de b2 }
+            disponer(aux)
+            { 3. Continuar fusionando el resto de hermanos del nivel actual }
+            fusionarBosquesJerarquicosOrdenados(b1↑.sigHermano, b2)
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} En cada llamada recursiva al menos uno de los dos punteros de los bosques avanza al siguiente hermano o desciende a sus hijos, invirtiendo tiempo constante $O(1)$ por comparación de nombres. Por tanto, el coste temporal en el caso peor es $O(N_1 + N_2)$ (y significativamente menor si ramas completas de \texttt{b2} se enganchan en $O(1)$ sin colisión).
+    \item \textbf{Coste espacial:} $O(N_1 + N_2)$ en la pila de recursión (o $O(h_1 + h_2)$ si el avance por \texttt{sigHermano} se escribe mediante un bucle \texttt{mientrasQue} con puntero anterior), con $0$ llamadas a \texttt{nuevoDato}.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 73: extraerSubarbolesPesados}{Nivel 3}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Diseñamos un procedimiento inmersivo \texttt{procesarHijos(e/s b: arbolN; ent maxTiempo: natural; sal pesoTotalBosque: natural; e/s extraidos: arbolN)} que procesa en postorden un bosque de hijos \texttt{b} (pasado por \texttt{e/s} para poder desconectar nodos limpiamente). Para cada nodo \texttt{b} del bosque de hijos:
+\begin{enumerate}
+    \item Primero procesamos recursivamente su propio bosque de hijos \texttt{b$\uparrow$.pri}, obteniendo el \texttt{pesoHijos} que queda tras haber extraído cualquier subárbol descendiente pesado, y procesamos también a sus hermanos \texttt{b$\uparrow$.sigHermano}, obteniendo \texttt{pesoHermanos}.
+    \item Calculamos el peso actual del subárbol con raíz en \texttt{b}: \texttt{pesoSubarbol := b$\uparrow$.tiempoPropio + pesoHijos}.
+    \item Si \texttt{pesoSubarbol > maxTiempo}, desconectamos \texttt{b} de la lista de hijos de su padre (\texttt{aux := b; b := b$\uparrow$.sigHermano}), metemos \texttt{aux} en cabeza de \texttt{extraidos} (\texttt{aux$\uparrow$.sigHermano := extraidos; extraidos := aux}) y \textbf{no sumamos} \texttt{pesoSubarbol} al \texttt{pesoTotalBosque} que devolvemos al padre (solo devolvemos \texttt{pesoHermanos}).
+    \item Si \texttt{pesoSubarbol <= maxTiempo}, el nodo \texttt{b} permanece en el árbol y devolvemos \texttt{pesoTotalBosque := pesoSubarbol + pesoHermanos}.
+\end{enumerate}
+\textbf{Trampa habitual de examen:} Olvidar que la raíz principal \texttt{a} no puede desconectarse de ningún padre, o bien olvidar poner \texttt{aux$\uparrow$.sigHermano := extraidos} al desconectar un subárbol (Si se dejara \texttt{aux$\uparrow$.sigHermano} apuntando a sus antiguos hermanos del árbol, ¡arrastraríamos también a todos sus hermanos derechos hacia \texttt{bosqueExtraido}!).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbolN = ↑nodoTarea
+    nodoTarea = registro
+        id: natural
+        tiempoPropio: natural
+        pri, sigHermano: arbolN
+    freg
+
+procedimiento extraerEnBosqueHijos(e/s b: arbolN; ent maxTiempo: natural;
+                                   sal pesoBosqueSuperviviente: natural;
+                                   e/s bosqueExtraido: arbolN)
+variables
+    pesoHijos, pesoHermanos, pesoSubarbolActual: natural
+    extraido: arbolN
+principio
+    si b = nil entonces
+        pesoBosqueSuperviviente := 0
+    sino
+        { 1. Procesar en postorden los hijos de 'b' y los hermanos de 'b' }
+        extraerEnBosqueHijos(b↑.pri, maxTiempo, pesoHijos, bosqueExtraido)
+        extraerEnBosqueHijos(b↑.sigHermano, maxTiempo, pesoHermanos, bosqueExtraido)
+        { 2. Calcular el peso restante del subarbol de raiz 'b' }
+        pesoSubarbolActual := b↑.tiempoPropio + pesoHijos
+        si pesoSubarbolActual > maxTiempo entonces
+            { Desenganchar 'b' de su padre y pasarlo a bosqueExtraido }
+            extraido := b
+            b := b↑.sigHermano
+            extraido↑.sigHermano := bosqueExtraido
+            bosqueExtraido := extraido
+            { Como 'extraido' ya no cuelga del padre, aporta 0 al peso del padre }
+            pesoBosqueSuperviviente := pesoHermanos
+        sino
+            { 'b' permanece en el arbol y suma su peso al del bosque de hermanos }
+            pesoBosqueSuperviviente := pesoSubarbolActual + pesoHermanos
+        fsi
+    fsi
+fin
+
+procedimiento extraerSubarbolesPesados(e/s a: arbolN; ent maxTiempo: natural;
+                                       sal bosqueExtraido: arbolN)
+variables
+    pesoHijosRaiz: natural
+principio
+    bosqueExtraido := nil
+    si a ≠ nil entonces
+        { Procesamos el bosque de hijos de la raiz principal 'a' }
+        extraerEnBosqueHijos(a↑.pri, maxTiempo, pesoHijosRaiz, bosqueExtraido)
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} Recorrido único en postorden donde cada nodo es visitado exactamente una vez y cualquier desconexión e inserción en \texttt{bosqueExtraido} se realiza en $\Theta(1)$ moviendo punteros. Coste total: $\Theta(N)$.
+    \item \textbf{Coste espacial:} $O(N)$ en la pila de recursión (o $O(h)$ si se recorren los hermanos con un bucle \texttt{mientrasQue} usando puntero \texttt{ant}), sin reservar memoria nueva.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 74: compactarRutasUnicasDirectorios}{Nivel 3}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Podemos contraer cadenas de longitud arbitraria tanto de arriba abajo (con un bucle \texttt{mientrasQue} en el nodo actual mientras siga teniendo un único hijo que sea directorio) como de abajo arriba en postorden:
+\begin{itemize}
+    \item En \textbf{postorden}, si primero compactamos recursivamente \texttt{b$\uparrow$.pri} y \texttt{b$\uparrow$.sigHermano}, cuando regresamos al nodo \texttt{b} su único hijo \texttt{h := b$\uparrow$.pri} (en caso de tener uno) \textbf{ya ha absorbido toda la cadena unigénita que colgaba debajo de él}. Por tanto, en \texttt{b} basta un simple \texttt{si}: comprobar si \texttt{b$\uparrow$.esDirectorio}, \texttt{b$\uparrow$.pri $\neq$ nil}, \texttt{b$\uparrow$.pri$\uparrow$.sigHermano = nil} (es hijo único) y \texttt{b$\uparrow$.pri$\uparrow$.esDirectorio = verdad}. Si se cumple, concatenamos nombres, hacemos \texttt{b$\uparrow$.pri := h$\uparrow$.pri} y \texttt{disponer(h)}.
+    \item En \textbf{preorden / iterativo}, mientras el nodo actual cumpla la condición de directorio con único hijo directorio, absorbemos al hijo con un bucle \texttt{mientrasQue} y, una vez que ya no tiene único hijo directorio, bajamos a compactar sus hijos.
+\end{itemize}
+Mostramos ambas versiones.\\
+\textbf{Trampa habitual de examen:} Olvidar comprobar \texttt{b$\uparrow$.pri$\uparrow$.esDirectorio = verdad} (fusionando por error una carpeta con su único fichero hijo, p. ej. \texttt{"utils/math.c"} convertido en carpeta), u olvidar comprobar \texttt{b$\uparrow$.pri$\uparrow$.sigHermano = nil} (fusionando una carpeta con su primogénito cuando ese primogénito tenía hermanos).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    bosqueDir = ↑nodoDir
+    nodoDir = registro
+        nombre: cadena
+        esDirectorio: booleano
+        pri, sigHermano: bosqueDir
+    freg
+
+{ --- VERSION 1: Doble recursion en postorden (basta un 'si' en cada nodo) --- }
+procedimiento compactarRutasUnicasDirectorios(e/s b: bosqueDir)
+variables
+    hijoUnico: bosqueDir
+principio
+    si b ≠ nil entonces
+        { 1. Compactar primero recursivamente el bosque de hijos y los hermanos }
+        compactarRutasUnicasDirectorios(b↑.pri)
+        compactarRutasUnicasDirectorios(b↑.sigHermano)
+        { 2. Al volver, si 'b' es directorio y tiene un unico hijo que tambien es directorio, absorberlo }
+        si b↑.esDirectorio and (b↑.pri ≠ nil) andthen
+           (b↑.pri↑.sigHermano = nil) and (b↑.pri↑.esDirectorio) entonces
+            hijoUnico := b↑.pri
+            b↑.nombre := concatenar(b↑.nombre, "/", hijoUnico↑.nombre)
+            b↑.pri := hijoUnico↑.pri
+            disponer(hijoUnico)
+        fsi
+    fsi
+fin
+
+{ --- VERSION 2: Bucle mientrasQue para contraer top-down + bucle de hermanos --- }
+procedimiento compactarRutasUnicasDirectoriosV2(e/s b: bosqueDir)
+variables
+    act, hijoUnico: bosqueDir
+principio
+    act := b
+    mientrasQue act ≠ nil hacer
+        { 1. Mientras 'act' sea directorio con un unico hijo directorio, absorberlo }
+        mientrasQue act↑.esDirectorio and (act↑.pri ≠ nil) andthen
+                    (act↑.pri↑.sigHermano = nil) and (act↑.pri↑.esDirectorio) hacer
+            hijoUnico := act↑.pri
+            act↑.nombre := concatenar(act↑.nombre, "/", hijoUnico↑.nombre)
+            act↑.pri := hijoUnico↑.pri
+            disponer(hijoUnico)
+        fmq
+        { 2. Compactar recursivamente los hijos restantes de 'act' }
+        compactarRutasUnicasDirectoriosV2(act↑.pri)
+        { 3. Avanzar al siguiente hermano del nivel actual }
+        act := act↑.sigHermano
+    fmq
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} Cada nodo se visita una vez y cada nodo absorbido se elimina con \texttt{disponer} en una única ocasión. Coste temporal $\Theta(N)$ (asumiendo concatenación de cadenas acotadas en $O(1)$).
+    \item \textbf{Coste espacial:} $O(N)$ en la Versión 1 y $O(h)$ en la Versión 2.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 75: evaluarArbolJuegoMinimaxConPoda}{Nivel 3}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Utilizamos inmersión pasándole a cada nodo un booleano \texttt{esNivelMax} (que vale \texttt{verdad} en la raíz, nivel $0$, y se invierte con \texttt{not esNivelMax} al bajar a los hijos \texttt{pri}). Si un nodo \texttt{u} es interno (\texttt{u$\uparrow$.pri $\neq$ nil}):
+\begin{enumerate}
+    \item Evaluamos y podamos recursivamente a su primogénito \texttt{mejorHijo := u$\uparrow$.pri} con \texttt{not esNivelMax}. De entrada, \texttt{mejorHijo} es el candidato óptimo provisional. Desconectamos la cola de hermanos restantes en \texttt{act := mejorHijo$\uparrow$.sigHermano} y ponemos \texttt{mejorHijo$\uparrow$.sigHermano := nil}.
+    \item Recorremos los hermanos restantes con un bucle \texttt{mientrasQue act $\neq$ nil}:
+    \begin{itemize}
+        \item Guardamos \texttt{sig := act$\uparrow$.sigHermano} y aislamos \texttt{act$\uparrow$.sigHermano := nil}.
+        \item Evaluamos y podamos recursivamente \texttt{act} con \texttt{not esNivelMax}.
+        \item Comparamos \texttt{act$\uparrow$.puntos} con \texttt{mejorHijo$\uparrow$.puntos}: si \texttt{act} mejora estrictamente a \texttt{mejorHijo} (\texttt{act$\uparrow$.puntos > mejorHijo$\uparrow$.puntos} en nivel MAX, o \texttt{<} en nivel MIN), liberamos por completo el antiguo \texttt{liberarJuego(mejorHijo)} y hacemos \texttt{mejorHijo := act}. En caso contrario (si \texttt{act} es peor o empata), liberamos por completo \texttt{liberarJuego(act)}.
+    \end{itemize}
+    \item Al terminar el bucle, enganchamos \texttt{u$\uparrow$.pri := mejorHijo} y copiamos \texttt{u$\uparrow$.puntos := mejorHijo$\uparrow$.puntos}.
+\end{enumerate}
+\textbf{Trampa habitual de examen:} Llamar a \texttt{liberarJuego(act)} sin haber puesto antes \texttt{act$\uparrow$.sigHermano := nil}. Como \texttt{liberarJuego} libera tanto \texttt{pri} como \texttt{sigHermano}, si no aislamos antes a \texttt{act} de sus hermanos derechos, ¡\texttt{liberarJuego(act)} destruiría también todos los hermanos siguientes aún no evaluados!
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbolJuego = ↑nodoJuego
+    nodoJuego = registro
+        idJugada: natural
+        puntos: entero
+        pri, sigHermano: arbolJuego
+    freg
+
+procedimiento liberarJuego(e/s b: arbolJuego)
+principio
+    si b ≠ nil entonces
+        liberarJuego(b↑.pri)
+        liberarJuego(b↑.sigHermano)
+        disponer(b)
+        b := nil
+    fsi
+fin
+
+procedimiento minimaxRec(e/s u: arbolJuego; ent esNivelMax: booleano)
+variables
+    mejorHijo, act, sig: arbolJuego
+    mejora: booleano
+principio
+    si (u ≠ nil) andthen (u↑.pri ≠ nil) entonces
+        { 1. Tomar el primogenito como primer candidato optimo y aislarlo de sus hermanos }
+        mejorHijo := u↑.pri
+        act := mejorHijo↑.sigHermano
+        mejorHijo↑.sigHermano := nil
+        minimaxRec(mejorHijo, not esNivelMax)
+        { 2. Evaluar uno a uno los demas hijos y conservar solo el mejor }
+        mientrasQue act ≠ nil hacer
+            sig := act↑.sigHermano
+            act↑.sigHermano := nil
+            minimaxRec(act, not esNivelMax)
+            si esNivelMax entonces
+                mejora := (act↑.puntos > mejorHijo↑.puntos)
+            sino
+                mejora := (act↑.puntos < mejorHijo↑.puntos)
+            fsi
+            si mejora entonces
+                { 'act' supera estrictamente a 'mejorHijo': liberamos el antiguo mejorHijo }
+                liberarJuego(mejorHijo)
+                mejorHijo := act
+            sino
+                { 'act' no mejora (o empata): liberamos 'act' }
+                liberarJuego(act)
+            fsi
+            act := sig
+        fmq
+        { 3. Dejar como unico hijo de 'u' al mejorHijo y anotar su puntuacion }
+        u↑.pri := mejorHijo
+        u↑.puntos := mejorHijo↑.puntos
+    fsi
+fin
+
+procedimiento evaluarArbolJuegoMinimaxConPoda(e/s a: arbolJuego)
+principio
+    { La raiz esta en el nivel 0 (par), por lo que maximiza (esNivelMax = verdad) }
+    minimaxRec(a, verdad)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} Cada nodo se evalúa una vez en \texttt{minimaxRec} y, si es descartado, es liberado a lo sumo una única vez por \texttt{liberarJuego} (además, cuando un hijo se libera, ya había sido reducido previamente a una rama lineal de longitud $\le h$). Por tanto, cada nodo del árbol es visitado a lo sumo dos veces (una al evaluarse y otra al liberarse), dando un coste total estrictamente lineal $\Theta(N)$.
+    \item \textbf{Coste espacial:} $\Theta(h)$ en la pila de recursión.
+\end{itemize}
+\end{cajaEjercicio}
+
+\newpage
+% =========================================================================
+% NIVEL 4 (Ejercicios 76 al 80)
+% =========================================================================
+\section*{Nivel 4 --- Nivel Examen Difícil / Boss (Ej. 76--80)}
+
+\begin{cajaEjercicio}{Solución Ejercicio 76: moverSubdirectorioPorRuta}{Nivel 4}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Dividimos el problema de forma modular y limpia en cuatro pasos seguros antes de tocar ningún puntero del árbol:
+\begin{enumerate}
+    \item \textbf{Verificación de no-ciclo (\texttt{esPrefijoRuta}):} Comprobamos en $O(|L_1|)$ si la lista \texttt{rutaOrigen} es prefijo de \texttt{rutaDestino}. Si lo es, devolvemos \texttt{exito := falso} inmediatamente (esto evita tanto mover una carpeta a sí misma como moverla dentro de un subdirectorio suyo).
+    \item \textbf{Localización del nodo destino (\texttt{buscarNodoRuta}):} Buscamos el puntero \texttt{nodoDest} al final de \texttt{rutaDestino}. Verificamos que \texttt{nodoDest $\neq$ nil} y \texttt{nodoDest$\uparrow$.esDirectorio = verdad}.
+    \item \textbf{Verificación del origen y colisión:} Obtenemos el último nombre de \texttt{rutaOrigen} (o localizamos el nodo origen) y comprobamos que no exista ya un hijo directo de \texttt{nodoDest} con ese mismo nombre.
+    \item \textbf{Desenganche y reenganche (\texttt{extraerNodoPorRuta}):} Recorremos recursivamente \texttt{rutaOrigen} pasando el bosque actual por \texttt{e/s}; al llegar al último eslabón de \texttt{rutaOrigen}, buscamos el nodo en la lista de hermanos, lo desenganchamos puenteando a su \texttt{sigHermano}, lo devolvemos en \texttt{nodoExtraido}, y si no es \texttt{nil} lo insertamos en cabeza de \texttt{nodoDest$\uparrow$.pri}.
+\end{enumerate}
+\textbf{Trampa habitual de examen:} Desenganchar primero el subárbol origen antes de haber comprobado si \texttt{rutaDestino} existe o si hay colisión de nombres en el destino, viéndose obligado después a deshacer el cambio, o no verificar antes que \texttt{rutaOrigen} es prefijo de \texttt{rutaDestino}.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    bosqueDir = ↑nodoDir
+    nodoDir = registro
+        nombre: cadena
+        esDirectorio: booleano
+        pri, sigHermano: bosqueDir
+    freg
+
+    listaRuta = ↑nodoRuta
+    nodoRuta = registro
+        nombre: cadena
+        sig: listaRuta
+    freg
+
+{ 1. Comprueba si r1 es prefijo de r2 (ambas no vacias) }
+funcion esPrefijoRuta(ent r1, r2: listaRuta) devuelve booleano
+principio
+    si r1 = nil entonces
+        devuelve verdad
+    sino_si r2 = nil entonces
+        devuelve falso
+    sino_si r1↑.nombre ≠ r2↑.nombre entonces
+        devuelve falso
+    sino
+        devuelve esPrefijoRuta(r1↑.sig, r2↑.sig)
+    fsi
+fin
+
+{ 2. Busca un hermano por nombre en una lista de hermanos }
+funcion buscarHermano(ent b: bosqueDir; ent nom: cadena) devuelve bosqueDir
+variables
+    act: bosqueDir
+principio
+    act := b
+    mientrasQue (act ≠ nil) andthen (act↑.nombre ≠ nom) hacer
+        act := act↑.sigHermano
+    fmq
+    devuelve act
+fin
+
+{ 3. Busca el nodo situado al final de una ruta no vacia }
+funcion buscarNodoRuta(ent b: bosqueDir; ent ruta: listaRuta) devuelve bosqueDir
+variables
+    actual: bosqueDir
+principio
+    si ruta = nil entonces
+        devuelve nil
+    sino
+        actual := buscarHermano(b, ruta↑.nombre)
+        si (actual = nil) orelse (ruta↑.sig = nil) entonces
+            devuelve actual
+        sino
+            devuelve buscarNodoRuta(actual↑.pri, ruta↑.sig)
+        fsi
+    fsi
+fin
+
+{ 4. Desengancha y devuelve el nodo en 'ruta' solo si no colisiona en 'nodoDest' }
+procedimiento extraerPorRutaSiValido(e/s b: bosqueDir; ent ruta: listaRuta;
+                                     ent nodoDest: bosqueDir; sal extraido: bosqueDir)
+variables
+    ant, act: bosqueDir
+principio
+    extraido := nil
+    ant := nil
+    act := b
+    mientrasQue (act ≠ nil) andthen (act↑.nombre ≠ ruta↑.nombre) hacer
+        ant := act
+        act := act↑.sigHermano
+    fmq
+    si act ≠ nil entonces
+        si ruta↑.sig = nil entonces
+            { Hemos llegado al nodo origen 'act': verificar que no colisione en nodoDest }
+            si buscarHermano(nodoDest↑.pri, act↑.nombre) = nil entonces
+                extraido := act
+                si ant = nil entonces
+                    b := act↑.sigHermano
+                sino
+                    ant↑.sigHermano := act↑.sigHermano
+                fsi
+                extraido↑.sigHermano := nil
+            fsi
+        sino
+            { Seguir bajando por la ruta origen }
+            extraerPorRutaSiValido(act↑.pri, ruta↑.sig, nodoDest, extraido)
+        fsi
+    fsi
+fin
+
+procedimiento moverSubdirectorioPorRuta(e/s b: bosqueDir;
+                                        ent rutaOrigen, rutaDestino: listaRuta;
+                                        sal exito: booleano)
+variables
+    nodoDest, nodoMovido: bosqueDir
+principio
+    exito := falso
+    si (rutaOrigen ≠ nil) and (rutaDestino ≠ nil) andthen
+       (not esPrefijoRuta(rutaOrigen, rutaDestino)) entonces
+        nodoDest := buscarNodoRuta(b, rutaDestino)
+        si (nodoDest ≠ nil) andthen nodoDest↑.esDirectorio entonces
+            extraerPorRutaSiValido(b, rutaOrigen, nodoDest, nodoMovido)
+            si nodoMovido ≠ nil entonces
+                { Insertar en cabeza de los hijos de nodoDest en O(1) }
+                nodoMovido↑.sigHermano := nodoDest↑.pri
+                nodoDest↑.pri := nodoMovido
+                exito := verdad
+            fsi
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} Siendo $L_{\text{orig}}$ y $L_{\text{dest}}$ las longitudes de las dos rutas y $g_{\max}$ el grado máximo de un directorio en los caminos inspeccionados, el coste es $O((L_{\text{orig}} + L_{\text{dest}}) \cdot g_{\max})$, realizando el movimiento del subárbol entero en $\Theta(1)$ sin tocar sus descendientes.
+    \item \textbf{Coste espacial:} $O(L_{\text{orig}} + L_{\text{dest}})$ por la recursión en las rutas, con $0$ llamadas a \texttt{nuevoDato} y \texttt{disponer}.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 77: serializarYDeserializarArbolNarioEnLista}{Nivel 4}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:}
+\begin{itemize}
+    \item \textbf{Para \texttt{serializarArbolNario} en $O(N)$:} Llevamos por \texttt{e/s} tanto la cabeza \texttt{L} como el último nodo \texttt{ultL} de la lista para que cada operación \texttt{anadirAlFinal(L, ultL, x)} tenga coste $\Theta(1)$. Para serializar un nodo \texttt{u}: añadimos \texttt{u$\uparrow$.dato}, recorremos sus hijos de izquierda a derecha serializando recursivamente cada hijo, y al terminar sus hijos añadimos la marca \texttt{FIN\_HIJOS} ($0$).
+    \item \textbf{Para \texttt{deserializarArbolNario} en $O(N)$:} Pasamos la lista \texttt{L} por \texttt{e/s} como un flujo de lectura (token stream). Si el primer elemento de \texttt{L} es \texttt{FIN\_HIJOS} ($0$), consumimos (liberamos con \texttt{disponer}) ese nodo centinela de \texttt{L} y devolvemos \texttt{nil} (fin de la lista de hermanos actual). Si por el contrario \texttt{L$\uparrow$.dato $\neq$ FIN\_HIJOS}, creamos el nodo de árbol \texttt{u} con ese dato, consumimos el nodo de \texttt{L}, reconstruimos primero recursivamente toda su lista de hijos llamando a \texttt{deserializarBosqueHermanos(L, u$\uparrow$.pri)} (que leerá hijos hasta consumir el \texttt{0} de cierre de \texttt{u}), y después reconstruimos los siguientes hermanos de \texttt{u} llamando a \texttt{deserializarBosqueHermanos(L, u$\uparrow$.sigHermano)}.
+\end{itemize}
+\textbf{Trampa habitual de examen:} En la deserialización, olvidar que la raíz principal del árbol no tiene hermanos en la serialización (solo tiene su propio \texttt{0} de cierre de hijos al final de la lista), o no pasar \texttt{L} por \texttt{e/s} haciendo que las llamadas recursivas releen los mismos nodos de \texttt{L}.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+constantes
+    FIN_HIJOS = 0
+
+tipos
+    arbolN = ↑nodoArbolN
+    nodoArbolN = registro
+        dato: entero
+        pri, sigHermano: arbolN
+    freg
+
+    lista = ↑nodoLista
+    nodoLista = registro
+        dato: entero
+        sig: lista
+    freg
+
+procedimiento anadirFinal(e/s L, ult: lista; ent x: entero)
+variables
+    nuevo: lista
+principio
+    nuevoDato(nuevo)
+    nuevo↑.dato := x
+    nuevo↑.sig := nil
+    si L = nil entonces
+        L := nuevo
+    sino
+        ult↑.sig := nuevo
+    fsi
+    ult := nuevo
+fin
+
+procedimiento serializarNodoRec(ent u: arbolN; e/s L, ult: lista)
+variables
+    hijo: arbolN
+principio
+    { 1. Emitir el dato del nodo actual }
+    anadirFinal(L, ult, u↑.dato)
+    { 2. Serializar cada uno de sus hijos de izquierda a derecha }
+    hijo := u↑.pri
+    mientrasQue hijo ≠ nil hacer
+        serializarNodoRec(hijo, L, ult)
+        hijo := hijo↑.sigHermano
+    fmq
+    { 3. Emitir marca centinela de fin de hijos de 'u' }
+    anadirFinal(L, ult, FIN_HIJOS)
+fin
+
+procedimiento serializarArbolNario(ent a: arbolN; sal L: lista)
+variables
+    ult: lista
+principio
+    L := nil
+    ult := nil
+    si a ≠ nil entonces
+        serializarNodoRec(a, L, ult)
+    fsi
+fin
+
+{ Reconstruye una lista de hermanos hasta encontrar y consumir un FIN_HIJOS (0) }
+procedimiento deserializarBosqueHermanos(e/s L: lista; sal b: arbolN)
+variables
+    auxL: lista
+principio
+    si L = nil entonces
+        b := nil
+    sino
+        auxL := L
+        L := L↑.sig
+        si auxL↑.dato = FIN_HIJOS entonces
+            { Fin de la lista de hijos del padre actual }
+            disponer(auxL)
+            b := nil
+        sino
+            { Nuevo nodo hermano }
+            nuevoDato(b)
+            b↑.dato := auxL↑.dato
+            disponer(auxL)
+            { 1. Leer recursivamente todos los hijos de 'b' (hasta su propio 0) }
+            deserializarBosqueHermanos(L, b↑.pri)
+            { 2. Leer recursivamente los siguientes hermanos de 'b' }
+            deserializarBosqueHermanos(L, b↑.sigHermano)
+        fsi
+    fsi
+fin
+
+procedimiento deserializarArbolNario(e/s L: lista; sal a: arbolN)
+variables
+    auxL: lista
+principio
+    si L = nil entonces
+        a := nil
+    sino
+        { Consumir el primer nodo para crear la raiz del arbol }
+        auxL := L
+        L := L↑.sig
+        nuevoDato(a)
+        a↑.dato := auxL↑.dato
+        a↑.sigHermano := nil
+        disponer(auxL)
+        { Leer todo el bosque de hijos de la raiz (consume hasta el 0 final de la raiz) }
+        deserializarBosqueHermanos(L, a↑.pri)
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} Un árbol de $N$ nodos genera exactamente $2N$ nodos en la lista \texttt{L} (un dato y un centinela \texttt{FIN\_HIJOS} por nodo). Tanto \texttt{serializarArbolNario} (gracias al puntero \texttt{ult}) como \texttt{deserializarArbolNario} (consumiendo en cabeza de \texttt{L}) procesan cada uno de los $2N$ elementos en $\Theta(1)$. Coste temporal de ambos: $\Theta(N)$.
+    \item \textbf{Coste espacial:} $O(N)$ para almacenar la estructura de salida y la pila de recursión.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 78: balancearCargaServidoresNario}{Nivel 4}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} En un recorrido postorden, cada nodo \texttt{u} primero procesa recursivamente todos sus hijos directos (\texttt{u$\uparrow$.pri}, \texttt{u$\uparrow$.pri$\uparrow$.sigHermano}, \dots), recibiendo de cada hijo el exceso que ese hijo no pudo asumir y sumándolo a \texttt{u$\uparrow$.cargaActual}. Una vez sumados los excesos de todos sus hijos, \texttt{u} compara su nueva \texttt{u$\uparrow$.cargaActual} con \texttt{u$\uparrow$.capacidadMax}:
+\begin{itemize}
+    \item Si \texttt{u$\uparrow$.cargaActual > u$\uparrow$.capacidadMax} y \texttt{u} \textbf{no} es la raíz principal (tiene un padre a quien delegar), calcula \texttt{excesoDevuelto := u$\uparrow$.cargaActual - u$\uparrow$.capacidadMax} y recorta su carga a \texttt{u$\uparrow$.cargaActual := u$\uparrow$.capacidadMax}.
+    \item En la raíz principal, si \texttt{red$\uparrow$.cargaActual > red$\uparrow$.capacidadMax}, ese exceso es precisamente \texttt{excesoRaiz} y la red no es estable (\texttt{redEstable := falso}).
+\end{itemize}
+\textbf{Trampa habitual de examen:} Recortar la carga de un nodo padre \emph{antes} de haberle sumado los excesos procedentes de sus hijos (haciendo el ajuste en preorden en lugar de postorden).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    redServidores = ↑nodoServidor
+    nodoServidor = registro
+        idServidor: natural
+        cargaActual: entero
+        capacidadMax: entero
+        pri, sigHermano: redServidores
+    freg
+
+{ Procesa el subarbol de 'u', recorta u↑.cargaActual a su capacidadMax y devuelve su exceso }
+procedimiento propagarExcesosSubarbol(e/s u: redServidores; sal excesoNodo: entero)
+variables
+    hijo: redServidores
+    excesoHijo: entero
+principio
+    { 1. Recibir en postorden los excesos de todos los servidores hijos directos }
+    hijo := u↑.pri
+    mientrasQue hijo ≠ nil hacer
+        propagarExcesosSubarbol(hijo, excesoHijo)
+        u↑.cargaActual := u↑.cargaActual + excesoHijo
+        hijo := hijo↑.sigHermano
+    fmq
+    { 2. Calcular si 'u' supera su capacidad maxima y delegar exceso hacia arriba }
+    si u↑.cargaActual > u↑.capacidadMax entonces
+        excesoNodo := u↑.cargaActual - u↑.capacidadMax
+        u↑.cargaActual := u↑.capacidadMax
+    sino
+        excesoNodo := 0
+    fsi
+fin
+
+procedimiento balancearCargaServidoresNario(e/s red: redServidores;
+                                            sal excesoRaiz: entero;
+                                            sal redEstable: booleano)
+variables
+    hijo: redServidores
+    excesoHijo: entero
+principio
+    si red = nil entonces
+        excesoRaiz := 0
+        redEstable := verdad
+    sino
+        { La raiz recibe los excesos de sus hijos }
+        hijo := red↑.pri
+        mientrasQue hijo ≠ nil hacer
+            propagarExcesosSubarbol(hijo, excesoHijo)
+            red↑.cargaActual := red↑.cargaActual + excesoHijo
+            hijo := hijo↑.sigHermano
+        fmq
+        { Evaluar si la raiz pudo absorber toda la carga sin saturarse }
+        si red↑.cargaActual > red↑.capacidadMax entonces
+            excesoRaiz := red↑.cargaActual - red↑.capacidadMax
+            redEstable := falso
+        sino
+            excesoRaiz := 0
+            redEstable := verdad
+        fsi
+    fsi
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} Recorrido único en postorden con trabajo $\Theta(1)$ por nodo: $T(N) \in \Theta(N)$.
+    \item \textbf{Coste espacial:} $\Theta(h)$ en la pila de recursión gracias al uso de bucle \texttt{mientrasQue} para recorrer los hermanos de cada nivel.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 79: diferenciaEstructuralBosques}{Nivel 4}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} ¡La ordenación creciente de las listas de hermanos en \texttt{b1} y \texttt{b2} nos permite sincronizar el recorrido como en una intersección de listas ordenadas! Al comparar la cabeza actual de \texttt{b1} con la cabeza actual de \texttt{b2}:
+\begin{itemize}
+    \item \textbf{Si \texttt{b2 = nil}:} Ya no quedan nodos en este nivel de \texttt{b2} con los que \texttt{b1} pueda coincidir. ¡Ni siquiera hace falta seguir avanzando por \texttt{b1}! Terminamos en $O(1)$.
+    \item \textbf{Si \texttt{b1$\uparrow$.clave < b2$\uparrow$.clave}:} La clave \texttt{b1$\uparrow$.clave} no existe en este nivel de \texttt{b2}, por lo que ninguna hoja del subárbol \texttt{b1$\uparrow$.pri} puede estar en \texttt{b2}. Dejamos intacto \texttt{b1$\uparrow$.pri} en $O(1)$ y avanzamos solo en \texttt{b1} (\texttt{b1$\uparrow$.sigHermano} con \texttt{b2}).
+    \item \textbf{Si \texttt{b1$\uparrow$.clave > b2$\uparrow$.clave}:} Avanzamos solo en \texttt{b2} (\texttt{b1} con \texttt{b2$\uparrow$.sigHermano}).
+    \item \textbf{Si \texttt{b1$\uparrow$.clave = b2$\uparrow$.clave}:} Los nodos están en la misma ruta exacta. Distinguimos dos subcasos según si \texttt{b1} era originalmente hoja o nodo interno:
+    \begin{enumerate}
+        \item Si \texttt{b1} es hoja (\texttt{b1$\uparrow$.pri = nil}): se borra si y solo si \texttt{b2} también es hoja (\texttt{b2$\uparrow$.pri = nil}).
+        \item Si \texttt{b1} es nodo interno (\texttt{b1$\uparrow$.pri $\neq$ nil}): llamamos recursivamente sobre sus hijos (\texttt{b1$\uparrow$.pri} con \texttt{b2$\uparrow$.pri}). Si al volver resulta que \texttt{b1$\uparrow$.pri = nil} (se quedó huérfano de todos sus hijos), borramos también a \texttt{b1} e incrementamos \texttt{nodosBorrados}.
+    \end{enumerate}
+    Y en ambos subcasos continuamos sincronizando el resto de hermanos con \texttt{b2$\uparrow$.sigHermano}.
+\end{itemize}
+\textbf{Trampa habitual de examen:} No guardar antes de la llamada recursiva a \texttt{b1$\uparrow$.pri} si \texttt{b1} era originalmente interno o si ya era hoja, o bien recorrer todo \texttt{b1} cuando \texttt{b2 = nil} desaprovechando la poda por ordenación.
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    bosque = ↑nodoBosque
+    nodoBosque = registro
+        clave: entero
+        pri, sigHermano: bosque
+    freg
+
+procedimiento difBosquesRec(e/s b1: bosque; ent b2: bosque; e/s borrados: natural)
+variables
+    aux: bosque
+    debeBorrarse: booleano
+principio
+    si (b1 ≠ nil) and (b2 ≠ nil) entonces
+        si b1↑.clave < b2↑.clave entonces
+            { b1↑.clave no existe en b2: su subarbol pri queda intacto en O(1) }
+            difBosquesRec(b1↑.sigHermano, b2, borrados)
+        sino_si b1↑.clave > b2↑.clave entonces
+            { Avanzar en b2 buscando alcanzar a b1↑.clave }
+            difBosquesRec(b1, b2↑.sigHermano, borrados)
+        sino
+            { b1↑.clave = b2↑.clave: nodos homologos en la misma ruta }
+            si b1↑.pri = nil entonces
+                { b1 es hoja original: solo se borra si b2 tambien es hoja }
+                debeBorrarse := (b2↑.pri = nil)
+            sino
+                { b1 era nodo interno: podar sus hijos contra los hijos de b2 }
+                difBosquesRec(b1↑.pri, b2↑.pri, borrados)
+                { Si tras podar a sus hijos se quedo vacio, debe borrarse en cascada }
+                debeBorrarse := (b1↑.pri = nil)
+            fsi
+
+            si debeBorrarse entonces
+                aux := b1
+                b1 := b1↑.sigHermano
+                disponer(aux)
+                borrados := borrados + 1
+                { El nuevo 'b1' es el antiguo sigHermano; continuamos con b2↑.sigHermano }
+                difBosquesRec(b1, b2↑.sigHermano, borrados)
+            sino
+                { 'b1' sobrevive; continuamos con b1↑.sigHermano y b2↑.sigHermano }
+                difBosquesRec(b1↑.sigHermano, b2↑.sigHermano, borrados)
+            fsi
+        fsi
+    fsi
+fin
+
+procedimiento diferenciaEstructuralBosques(e/s b1: bosque; ent b2: bosque;
+                                           sal nodosBorrados: natural)
+principio
+    nodosBorrados := 0
+    difBosquesRec(b1, b2, nodosBorrados)
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} En cada paso de \texttt{difBosquesRec} se avanza al menos un nodo de \texttt{b1} o un nodo de \texttt{b2}, y solo se desciende a los subárboles cuyas raíces coinciden en clave. Por tanto, el coste temporal en el caso peor es $O(N_1 + N_2)$, y en casos con pocas claves comunes es sublineal.
+    \item \textbf{Coste espacial:} $O(N_1 + N_2)$ en la pila de recursión.
+\end{itemize}
+\end{cajaEjercicio}
+
+\begin{cajaEjercicio}{Solución Ejercicio 80: caminoMasLargoArbolNario}{Nivel 4}
+\begin{cajaEstrategia}
+\textbf{Estrategia e idea clave:} Definimos un procedimiento inmersivo \texttt{alturaYDiametro(ent u: arbolN; sal altura, diametro: natural)} que calcula en una sola pasada postorden la \texttt{altura} del subárbol de raíz \texttt{u} y su \texttt{diametro} (número máximo de nodos en un camino contenido íntegramente dentro del subárbol de \texttt{u}).
+Para ello, al recorrer con un bucle \texttt{mientrasQue} todos los hijos directos de \texttt{u} (\texttt{hijo := u$\uparrow$.pri}), mantenemos tres variables acumuladoras:
+\begin{enumerate}
+    \item \texttt{maxAlt1}: la mayor altura encontrada entre los hijos de \texttt{u} procesados hasta ahora.
+    \item \texttt{maxAlt2}: la segunda mayor altura encontrada entre los hijos de \texttt{u} (si hay dos hijos con la misma altura máxima, ambos valdrán lo mismo).
+    \item \texttt{maxDiamHijos}: el mayor diámetro encontrado dentro de cualquiera de los subárboles hijos.
+\end{enumerate}
+Al terminar de recorrer los hijos de \texttt{u}:
+\begin{itemize}
+    \item La altura del subárbol de \texttt{u} es \texttt{altura := 1 + maxAlt1}.
+    \item El camino más largo que pasa por \texttt{u} tiene longitud \texttt{caminoPorU := 1 + maxAlt1 + maxAlt2} (observa que esto funciona incluso si \texttt{u} es hoja [\texttt{1 + 0 + 0 = 1}] o si \texttt{u} tiene un solo hijo [\texttt{1 + maxAlt1 + 0}]).
+    \item El diámetro del subárbol de \texttt{u} es \texttt{max(maxDiamHijos, caminoPorU)}.
+\end{itemize}
+\textbf{Trampa habitual de examen:} Cuando aparece un hijo con \texttt{altHijo >= maxAlt1}, actualizar \texttt{maxAlt1 := altHijo} olvidando pasar antes el antiguo valor de \texttt{maxAlt1} a \texttt{maxAlt2} (\texttt{maxAlt2 := maxAlt1}).
+\end{cajaEstrategia}
+
+\begin{lstlisting}
+tipos
+    arbolN = ↑nodoArbolN
+    nodoArbolN = registro
+        dato: entero
+        pri, sigHermano: arbolN
+    freg
+
+procedimiento alturaYDiametro(ent u: arbolN; sal altura, diametro: natural)
+variables
+    hijo: arbolN
+    altHijo, diamHijo: natural
+    maxAlt1, maxAlt2, maxDiamHijos, caminoPorU: natural
+principio
+    si u = nil entonces
+        altura := 0
+        diametro := 0
+    sino
+        maxAlt1 := 0
+        maxAlt2 := 0
+        maxDiamHijos := 0
+        hijo := u↑.pri
+        mientrasQue hijo ≠ nil hacer
+            alturaYDiametro(hijo, altHijo, diamHijo)
+            { 1. Actualizar el mejor diametro visto dentro de un hijo }
+            si diamHijo > maxDiamHijos entonces
+                maxDiamHijos := diamHijo
+            fsi
+            { 2. Actualizar las dos mayores alturas de hijos (maxAlt1 >= maxAlt2) }
+            si altHijo ≥ maxAlt1 entonces
+                maxAlt2 := maxAlt1
+                maxAlt1 := altHijo
+            sino_si altHijo > maxAlt2 entonces
+                maxAlt2 := altHijo
+            fsi
+            hijo := hijo↑.sigHermano
+        fmq
+        altura := 1 + maxAlt1
+        caminoPorU := 1 + maxAlt1 + maxAlt2
+        si caminoPorU > maxDiamHijos entonces
+            diametro := caminoPorU
+        sino
+            diametro := maxDiamHijos
+        fsi
+    fsi
+fin
+
+funcion caminoMasLargoArbolNario(ent a: arbolN) devuelve natural
+variables
+    alt, diam: natural
+principio
+    alturaYDiametro(a, alt, diam)
+    devuelve diam
+fin
+\end{lstlisting}
+
+\textbf{Análisis justificado del coste temporal y espacial:}
+\begin{itemize}
+    \item \textbf{Coste temporal:} Cada nodo se visita una única vez en postorden y actualiza en $\Theta(1)$ las dos mayores alturas (\texttt{maxAlt1}, \texttt{maxAlt2}) de su padre. Coste temporal total en cualquier topología de árbol $n$-ario: $\Theta(N)$.
+    \item \textbf{Coste espacial:} $\Theta(h)$ en la pila de recursión, siendo $h$ la altura del árbol $n$-ario.
+\end{itemize}
+\end{cajaEjercicio}
+
+\end{document}
